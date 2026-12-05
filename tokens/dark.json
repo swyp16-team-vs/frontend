@@ -1,0 +1,136 @@
+{
+  "color": {
+    "bg-stage": {
+      "$type": "color",
+      "$value": "#05070B"
+    },
+    "bg-arena": {
+      "$type": "color",
+      "$value": "#0C0F14"
+    },
+    "surface": {
+      "$type": "color",
+      "$value": "#1A1E26"
+    },
+    "surface-2": {
+      "$type": "color",
+      "$value": "#222731"
+    },
+    "ink": {
+      "$type": "color",
+      "$value": "#EEF1F6"
+    },
+    "text-1": {
+      "$type": "color",
+      "$value": "#EEF1F6"
+    },
+    "text-2": {
+      "$type": "color",
+      "$value": "#EEF1F6E0"
+    },
+    "text-3": {
+      "$type": "color",
+      "$value": "#EEF1F69C"
+    },
+    "text-4": {
+      "$type": "color",
+      "$value": "#EEF1F647"
+    },
+    "text-disabled": {
+      "$type": "color",
+      "$value": "#EEF1F629"
+    },
+    "line": {
+      "$type": "color",
+      "$value": "#EEF1F614"
+    },
+    "line-strong": {
+      "$type": "color",
+      "$value": "#EEF1F638"
+    },
+    "fill-soft": {
+      "$type": "color",
+      "$value": "#252930"
+    },
+    "fill-soft-2": {
+      "$type": "color",
+      "$value": "#2B2F37"
+    },
+    "fill-strong": {
+      "$type": "color",
+      "$value": "#3C4047"
+    },
+    "scrim": {
+      "$type": "color",
+      "$value": "#000000BD"
+    },
+    "glass": {
+      "$type": "color",
+      "$value": "#1A1E26B8"
+    },
+    "a-text": {
+      "$type": "color",
+      "$value": "#FFB088"
+    },
+    "b-text": {
+      "$type": "color",
+      "$value": "#A9C0FF"
+    },
+    "a-axis": {
+      "$type": "color",
+      "$value": "#FF9A6B"
+    },
+    "b-axis": {
+      "$type": "color",
+      "$value": "#8FB0FF"
+    },
+    "a-tint": {
+      "$type": "color",
+      "$value": "#3A2B2A"
+    },
+    "b-tint": {
+      "$type": "color",
+      "$value": "#232D49"
+    },
+    "now-bg": {
+      "$type": "color",
+      "$value": "#4C322D"
+    },
+    "now-text": {
+      "$type": "color",
+      "$value": "#FF9F70"
+    },
+    "soon-bg": {
+      "$type": "color",
+      "$value": "#36242B"
+    },
+    "soon-text": {
+      "$type": "color",
+      "$value": "#FF8A8E"
+    },
+    "done-bg": {
+      "$type": "color",
+      "$value": "#2F3540"
+    },
+    "selected-bg": {
+      "$type": "color",
+      "$value": "#EEF1F6"
+    },
+    "selected-text": {
+      "$type": "color",
+      "$value": "#11141A"
+    },
+    "toast-pt-bg": {
+      "$type": "color",
+      "$value": "#EEF1F6"
+    },
+    "toast-pt-text": {
+      "$type": "color",
+      "$value": "#11141A"
+    },
+    "focus": {
+      "$type": "color",
+      "$value": "#EEF1F6"
+    }
+  }
+}

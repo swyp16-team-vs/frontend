@@ -1,0 +1,482 @@
+{
+  "color": {
+    "brand": {
+      "a": {
+        "$type": "color",
+        "$value": "#FF7A45",
+        "$description": "A편 기본색 (코랄)"
+      },
+      "b": {
+        "$type": "color",
+        "$value": "#4F7DFF",
+        "$description": "B편 기본색 (코발트)"
+      },
+      "a-sel": {
+        "$type": "color",
+        "$value": "#DB6636",
+        "$description": "A편 선택 채움 = a 78% + #5A1D00"
+      },
+      "b-sel": {
+        "$type": "color",
+        "$value": "#395ACC",
+        "$description": "B편 선택 채움 = b 62% + #14207A"
+      },
+      "pal-a": {
+        "$type": "color",
+        "$value": "#FF7A45",
+        "$description": "캐릭터 A 몸통"
+      },
+      "pal-b": {
+        "$type": "color",
+        "$value": "#5F8BFF",
+        "$description": "캐릭터 B 몸통"
+      },
+      "face": {
+        "$type": "color",
+        "$value": "#24296B",
+        "$description": "캐릭터 눈·입"
+      }
+    },
+    "status": {
+      "danger": {
+        "$type": "color",
+        "$value": "#C9333A",
+        "$description": "삭제·탈퇴·신고 버튼"
+      },
+      "danger-soft": {
+        "$type": "color",
+        "$value": "#E5484D",
+        "$description": "마감 임박 기준색"
+      },
+      "hot": {
+        "$type": "color",
+        "$value": "#FF6B5B"
+      },
+      "gold": {
+        "$type": "color",
+        "$value": "#FFC93C"
+      },
+      "epic": {
+        "$type": "color",
+        "$value": "#C59BFF"
+      },
+      "badge-dot": {
+        "$type": "color",
+        "$value": "#E5484D",
+        "$description": "필터 적용 개수 배지"
+      }
+    },
+    "coin": {
+      "face-hi": {
+        "$type": "color",
+        "$value": "#FFF7C2"
+      },
+      "face": {
+        "$type": "color",
+        "$value": "#FFD43B"
+      },
+      "face-lo": {
+        "$type": "color",
+        "$value": "#F2A100"
+      },
+      "rim-hi": {
+        "$type": "color",
+        "$value": "#FFE27A"
+      },
+      "rim-lo": {
+        "$type": "color",
+        "$value": "#D68A00"
+      },
+      "edge": {
+        "$type": "color",
+        "$value": "#B87400"
+      },
+      "mark": {
+        "$type": "color",
+        "$value": "#A86200"
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "body": {
+        "$type": "fontFamily",
+        "$value": [
+          "Pretendard Variable",
+          "Pretendard",
+          "-apple-system",
+          "system-ui",
+          "Apple SD Gothic Neo",
+          "Noto Sans KR",
+          "sans-serif"
+        ]
+      },
+      "num": {
+        "$type": "fontFamily",
+        "$value": ["Archivo Black", "sans-serif"]
+      },
+      "logo": {
+        "$type": "fontFamily",
+        "$value": "SVG 로고로 전달"
+      }
+    }
+  },
+  "radius": {
+    "xs": {
+      "$type": "dimension",
+      "$value": "6px",
+      "$description": "배지, 작은 표시"
+    },
+    "sm": {
+      "$type": "dimension",
+      "$value": "8px",
+      "$description": "작은 칩, 막대"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "8px",
+      "$description": "버튼, 입력칸, 탭"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "12px",
+      "$description": "통계 칸, 타일, 두 줄 선택 카드"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "16px",
+      "$description": "카드, 시트 위쪽, 모달"
+    },
+    "full": {
+      "$type": "dimension",
+      "$value": "999px",
+      "$description": "칩, 알약, 원형 버튼"
+    },
+    "bar": {
+      "$type": "dimension",
+      "$value": "24px",
+      "$description": "상단 GNB·하단 탭 (예외)"
+    }
+  },
+  "space": {
+    "1": {
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "2": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "3": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "4": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "5": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "6": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "8": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "10": {
+      "$type": "dimension",
+      "$value": "40px"
+    },
+    "12": {
+      "$type": "dimension",
+      "$value": "48px"
+    },
+    "gutter": {
+      "$type": "dimension",
+      "$value": "20px"
+    }
+  },
+  "size": {
+    "btn-lg": {
+      "$type": "dimension",
+      "$value": "48px"
+    },
+    "btn-md": {
+      "$type": "dimension",
+      "$value": "40px"
+    },
+    "btn-sm": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "hit": {
+      "$type": "dimension",
+      "$value": "44px",
+      "$description": "최소 터치 영역"
+    },
+    "icon-sm": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "icon-md": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "icon-lg": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "icon-stroke": {
+      "$type": "number",
+      "$value": 1.75
+    },
+    "nav": {
+      "$type": "dimension",
+      "$value": "66px",
+      "$description": "하단 탭 높이"
+    },
+    "content-max": {
+      "$type": "dimension",
+      "$value": "440px"
+    }
+  },
+  "state": {
+    "hover": {
+      "$type": "number",
+      "$value": 0.08
+    },
+    "pressed": {
+      "$type": "number",
+      "$value": 0.12
+    },
+    "focus": {
+      "$type": "number",
+      "$value": 0.12
+    },
+    "drag": {
+      "$type": "number",
+      "$value": 0.16
+    },
+    "disabled": {
+      "$type": "number",
+      "$value": 0.4
+    }
+  },
+  "duration": {
+    "fast": {
+      "$type": "duration",
+      "$value": "150ms"
+    },
+    "base": {
+      "$type": "duration",
+      "$value": "200ms"
+    },
+    "slow": {
+      "$type": "duration",
+      "$value": "300ms"
+    },
+    "sheet": {
+      "$type": "duration",
+      "$value": "280ms"
+    }
+  },
+  "easing": {
+    "out": {
+      "$type": "cubicBezier",
+      "$value": [0.2, 0, 0, 1]
+    },
+    "in-out": {
+      "$type": "cubicBezier",
+      "$value": [0.4, 0, 0.2, 1]
+    },
+    "sheet": {
+      "$type": "cubicBezier",
+      "$value": [0.2, 0.8, 0.2, 1]
+    }
+  },
+  "shadow": {
+    "xs": {
+      "$type": "shadow",
+      "$value": {
+        "offsetX": "0px",
+        "offsetY": "1px",
+        "blur": "2px",
+        "spread": "-1px",
+        "color": "#1717171A"
+      }
+    },
+    "lg": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "offsetX": "0px",
+          "offsetY": "6px",
+          "blur": "10px",
+          "spread": "-4px",
+          "color": "#17171714"
+        },
+        {
+          "offsetX": "0px",
+          "offsetY": "16px",
+          "blur": "24px",
+          "spread": "-6px",
+          "color": "#17171714"
+        }
+      ]
+    }
+  },
+  "blur": {
+    "glass": {
+      "$type": "dimension",
+      "$value": "28px",
+      "$description": "GNB·칩 줄 유리 효과"
+    }
+  },
+  "typography": {
+    "num-lg": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.num}",
+        "fontSize": "44px",
+        "lineHeight": "48px",
+        "fontWeight": 400,
+        "letterSpacing": "-0.02em"
+      },
+      "$description": "결과 비율 숫자 7:3"
+    },
+    "title-lg": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "24px",
+        "lineHeight": "32px",
+        "fontWeight": 800,
+        "letterSpacing": "-0.025em"
+      },
+      "$description": "모달·상태 화면 제목, 사연 쓰기 단계 제목"
+    },
+    "title-md": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "20px",
+        "lineHeight": "28px",
+        "fontWeight": 800,
+        "letterSpacing": "-0.025em"
+      },
+      "$description": "판결 카드·결과 시트 제목"
+    },
+    "title-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "18px",
+        "lineHeight": "26px",
+        "fontWeight": 800,
+        "letterSpacing": "-0.025em"
+      },
+      "$description": "화면 머리 제목(내 사연, 사연 올리기, 배지), 메뉴 시트 제목"
+    },
+    "title-xs": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "fontWeight": 800,
+        "letterSpacing": "-0.025em"
+      },
+      "$description": "섹션 제목(진행 중인 내 사연, 내 기록, 배지)"
+    },
+    "body-reading": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "16px",
+        "lineHeight": "26px",
+        "fontWeight": 450,
+        "letterSpacing": "-0.025em"
+      },
+      "$description": "사연 본문"
+    },
+    "body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "fontWeight": 400,
+        "letterSpacing": "-0.025em"
+      }
+    },
+    "button": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "fontWeight": 700,
+        "letterSpacing": "-0.025em"
+      }
+    },
+    "card-title": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "15px",
+        "lineHeight": "22px",
+        "fontWeight": 800,
+        "letterSpacing": "-0.025em"
+      },
+      "$description": "피드 카드 제목"
+    },
+    "label": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "14px",
+        "lineHeight": "20px",
+        "fontWeight": 700,
+        "letterSpacing": "-0.025em"
+      },
+      "$description": "폼 라벨, 질문 줄, 이유 선택"
+    },
+    "label-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "13px",
+        "lineHeight": "18px",
+        "fontWeight": 700,
+        "letterSpacing": "-0.025em"
+      },
+      "$description": "전체 보기, 작은 버튼, 탭"
+    },
+    "caption": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "12px",
+        "lineHeight": "16px",
+        "fontWeight": 600,
+        "letterSpacing": "-0.01em"
+      },
+      "$description": "메타(조회·판결 수, 남은 시간)"
+    },
+    "chip": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": "11px",
+        "lineHeight": "14px",
+        "fontWeight": 700,
+        "letterSpacing": "-0.01em"
+      },
+      "$description": "칩, 하단 탭, 배지 조건"
+    }
+  }
+}
