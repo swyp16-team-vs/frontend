@@ -1,5 +1,14 @@
 import type { Metadata } from 'next';
+import { Archivo_Black } from 'next/font/google';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './globals.css';
+
+const archivoBlack = Archivo_Black({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--loaded-archivo-black',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: '',
@@ -8,7 +17,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="ko" data-theme="light" className="h-full antialiased" suppressHydrationWarning>
+    <html
+      lang="ko"
+      data-theme="light"
+      className={`h-full antialiased ${archivoBlack.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{

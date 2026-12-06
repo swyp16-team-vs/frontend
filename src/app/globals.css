@@ -1,10 +1,38 @@
 @import 'tailwindcss';
-@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 @import '../../tokens/tokens.css';
+
+/* Archivo Black — next/font/google 로드 후 CSS 변수 연결 */
+:root {
+  --font-family-num: var(--loaded-archivo-black), 'Archivo Black', sans-serif;
+}
 
 /* data-theme="dark" 속성 기반 다크모드 */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* 기본 폰트 — Pretendard를 전역 기본으로, 숫자만 font-num 명시 */
+@layer base {
+  body {
+    font-family: var(--font-body);
+  }
+
+  /* 접근성 — 포커스 링 (DESIGN_SYSTEM.md 8절) */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* 접근성 — 모션 줄이기 (AGENTS.md) */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ── 색상 · 반경 · 그림자 · 모션 — tokens.css CSS 변수 참조 ── */
 @theme inline {
   /* 색상 — 브랜드 */
   --color-brand-a: var(--color-brand-a);
@@ -16,7 +44,7 @@
   --color-a-tint: var(--color-a-tint);
   --color-b-tint: var(--color-b-tint);
 
-  /* 색상 — 서피스·텍스트 */
+  /* 색상 — 서피스 · 텍스트 */
   --color-ink: var(--color-ink);
   --color-surface: var(--color-surface);
   --color-text-1: var(--color-text-1);
@@ -24,7 +52,7 @@
   --color-text-3: var(--color-text-3);
   --color-text-4: var(--color-text-4);
 
-  /* 색상 — 선·채움·선택 */
+  /* 색상 — 선 · 채움 · 선택 */
   --color-line: var(--color-line);
   --color-line-strong: var(--color-line-strong);
   --color-fill-soft: var(--color-fill-soft);
@@ -45,6 +73,9 @@
   --color-scrim: var(--color-scrim);
   --color-bg-stage: var(--color-bg-stage);
   --color-bg-arena: var(--color-bg-arena);
+  --color-a-axis: var(--color-a-axis);
+  --color-b-axis: var(--color-b-axis);
+  --color-focus: var(--color-focus);
 
   /* 반경 */
   --radius-md: var(--radius-md);
@@ -53,34 +84,21 @@
   --radius-full: var(--radius-full);
   --radius-bar: var(--radius-bar);
 
-  /* 여백 */
-  --spacing-1: var(--space-1);
-  --spacing-2: var(--space-2);
-  --spacing-3: var(--space-3);
-  --spacing-4: var(--space-4);
-  --spacing-5: var(--space-5);
-  --spacing-6: var(--space-6);
-  --spacing-8: var(--space-8);
-  --spacing-10: var(--space-10);
-  --spacing-12: var(--space-12);
-  --spacing-gutter: var(--space-gutter);
+  /* 여백 — 기본 Tailwind spacing(4px 단위)과 일치하므로 커스텀만 등록 */
+  --spacing-gutter: var(--space-gutter); /* px-gutter */
+  --spacing-nav: var(--size-nav); /* h-nav */
+  --spacing-content: var(--size-content-max); /* max-w-content */
 
-  /* 크기 */
-  --size-btn-lg: var(--size-btn-lg);
-  --size-btn-md: var(--size-btn-md);
-  --size-btn-sm: var(--size-btn-sm);
-  --size-hit: var(--size-hit);
-  --size-nav: var(--size-nav);
-  --size-content-max: var(--size-content-max);
-
-  /* 폰트 패밀리 */
-  --font-family-body: var(--font-family-body);
-  --font-family-num: var(--font-family-num);
-
-  /* 그림자·블러 */
+  /* 그림자 */
   --shadow-xs: var(--shadow-xs);
   --shadow-lg: var(--shadow-lg);
+
+  /* 블러 */
   --blur-glass: var(--blur-glass);
+
+  /* 폰트 패밀리 */
+  --font-body: var(--font-family-body); /* font-body */
+  --font-num: var(--font-family-num); /* font-num */
 
   /* 모션 */
   --duration-fast: var(--duration-fast);
@@ -90,4 +108,120 @@
   --ease-out: var(--easing-out);
   --ease-in-out: var(--easing-in-out);
   --ease-sheet: var(--easing-sheet);
+}
+
+/* ── 타이포그래피 — --text-* 패턴으로 text-* 유틸리티 생성 ── */
+/* 사용: className="text-title-lg font-body" */
+@theme {
+  /* 숫자 — Archivo Black Regular */
+  --text-num-lg: 44px;
+  --text-num-lg--line-height: 48px;
+  --text-num-lg--letter-spacing: -0.03em;
+
+  --text-num: 20px;
+  --text-num--line-height: 24px;
+  --text-num--letter-spacing: -0.02em;
+
+  --text-num-md: 16px;
+  --text-num-md--line-height: 20px;
+  --text-num-md--letter-spacing: -0.02em;
+
+  --text-num-sm: 12px;
+  --text-num-sm--line-height: 16px;
+  --text-num-sm--letter-spacing: 0em;
+
+  /* 타이틀 — Pretendard ExtraBold(800) or Bold(700) */
+  --text-title-lg: 24px;
+  --text-title-lg--line-height: 32px;
+  --text-title-lg--font-weight: 700;
+  --text-title-lg--letter-spacing: -0.025em;
+
+  --text-title-md: 20px;
+  --text-title-md--line-height: 28px;
+  --text-title-md--font-weight: 800;
+  --text-title-md--letter-spacing: -0.025em;
+
+  --text-title-sm: 18px;
+  --text-title-sm--line-height: 26px;
+  --text-title-sm--font-weight: 800;
+  --text-title-sm--letter-spacing: -0.025em;
+
+  --text-title-xs: 16px;
+  --text-title-xs--line-height: 24px;
+  --text-title-xs--font-weight: 800;
+  --text-title-xs--letter-spacing: -0.025em;
+
+  /* 본문 — Pretendard Regular(400) */
+  --text-body-reading: 16px;
+  --text-body-reading--line-height: 26px;
+  --text-body-reading--font-weight: 400;
+  --text-body-reading--letter-spacing: -0.025em;
+
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-body--letter-spacing: -0.025em;
+
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--letter-spacing: -0.02em;
+
+  /* 버튼 · 카드 — Pretendard Bold(700) */
+  --text-button: 16px;
+  --text-button--line-height: 24px;
+  --text-button--font-weight: 700;
+  --text-button--letter-spacing: -0.025em;
+
+  --text-card-title: 15px;
+  --text-card-title--line-height: 20px;
+  --text-card-title--font-weight: 700;
+  --text-card-title--letter-spacing: -0.025em;
+
+  /* 레이블 — Pretendard Bold(700) */
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 700;
+  --text-label--letter-spacing: -0.025em;
+
+  --text-label-sm: 13px;
+  --text-label-sm--line-height: 18px;
+  --text-label-sm--font-weight: 700;
+  --text-label-sm--letter-spacing: -0.025em;
+
+  /* 캡션 — Pretendard Medium(500) */
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+  --text-caption--letter-spacing: -0.01em;
+
+  /* 칩 — Pretendard Bold(700) */
+  --text-chip: 11.5px;
+  --text-chip--line-height: 16px;
+  --text-chip--font-weight: 700;
+  --text-chip--letter-spacing: -0.01em;
+
+  /* 배지·강조·어노테이션 */
+  --text-badge: 11px;
+  --text-badge--line-height: 14px;
+  --text-badge--font-weight: 700;
+  --text-badge--letter-spacing: -0.01em;
+
+  --text-emphasis-sm: 12.5px;
+  --text-emphasis-sm--line-height: 16px;
+  --text-emphasis-sm--font-weight: 800;
+  --text-emphasis-sm--letter-spacing: -0.02em;
+
+  --text-label-strong: 13px;
+  --text-label-strong--line-height: 18px;
+  --text-label-strong--font-weight: 800;
+  --text-label-strong--letter-spacing: -0.02em;
+
+  --text-body-sm-strong: 13px;
+  --text-body-sm-strong--line-height: 20px;
+  --text-body-sm-strong--font-weight: 500;
+  --text-body-sm-strong--letter-spacing: -0.02em;
+
+  --text-annotation: 20px;
+  --text-annotation--line-height: 28px;
+  --text-annotation--font-weight: 700;
+  --text-annotation--letter-spacing: -0.025em;
 }
