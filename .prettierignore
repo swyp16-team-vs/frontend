@@ -1,0 +1,2 @@
+# Tailwind v4 CSS-first 구문(@theme, @custom-variant 등)은 Prettier가 파싱 불가
+src/app/globals.css

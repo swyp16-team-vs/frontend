@@ -122,11 +122,19 @@
   --font-body: var(--font-family-body); /* font-body */
   --font-num: var(--font-family-num); /* font-num */
 
+<<<<<<< HEAD
   /* 모션 */
   --duration-fast: var(--duration-fast);
   --duration-base: var(--duration-base);
   --duration-slow: var(--duration-slow);
   --duration-sheet: var(--duration-sheet);
+=======
+  /* 모션 — Tailwind v4 duration-* 유틸리티는 --transition-duration-* 네임스페이스 사용 */
+  --transition-duration-fast: var(--duration-fast);
+  --transition-duration-base: var(--duration-base);
+  --transition-duration-slow: var(--duration-slow);
+  --transition-duration-sheet: var(--duration-sheet);
+>>>>>>> b954abf (fix: 코드리뷰 반영 — globals.css 복원, 다크모드 개선, 훅 보안 수정)
   --ease-out: var(--easing-out);
   --ease-in-out: var(--easing-in-out);
   --ease-sheet: var(--easing-sheet);
