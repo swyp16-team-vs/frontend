@@ -1,18 +1,32 @@
-/* 몇대몇 디자인 토큰 — 자동 생성 (tokens/*.json 기준). 직접 고치지 말고 JSON을 고친 뒤 다시 생성하세요. */
+/* 몇대몇 디자인 토큰 — tokens.css-variables.json (2026-12-08) 기준. 직접 고치지 말고 JSON을 고친 뒤 재생성하세요. */
+
+/* ─────────────────────────────────────────────────────────────
+   정적 토큰 — 테마와 무관하게 고정
+───────────────────────────────────────────────────────────── */
 :root {
+  /* 브랜드 */
   --color-brand-a: #ff7a45;
+  --color-ink-brand: #1b2a44;
+  --color-ink-brand-from: #131d30;
+  --color-ink-brand-to: #2c405b;
+  --grad-ink-brand: linear-gradient(90deg, var(--color-ink-brand-from), var(--color-ink-brand-to));
   --color-brand-b: #4f7dff;
   --color-brand-a-sel: #db6636;
   --color-brand-b-sel: #395acc;
   --color-brand-pal-a: #ff7a45;
   --color-brand-pal-b: #5f8bff;
   --color-brand-face: #24296b;
+
+  /* 상태 색상 */
   --color-status-danger: #c9333a;
   --color-status-danger-soft: #e5484d;
   --color-status-hot: #ff6b5b;
+  --color-status-hot-strong: color-mix(in srgb, var(--color-status-hot) 82%, #7a0000);
   --color-status-gold: #ffc93c;
   --color-status-epic: #c59bff;
   --color-status-badge-dot: #e5484d;
+
+  /* 코인 */
   --color-coin-face-hi: #fff7c2;
   --color-coin-face: #ffd43b;
   --color-coin-face-lo: #f2a100;
@@ -20,17 +34,23 @@
   --color-coin-rim-lo: #d68a00;
   --color-coin-edge: #b87400;
   --color-coin-mark: #a86200;
+
+  /* 폰트 패밀리 */
   --font-family-body:
     'Pretendard Variable', Pretendard, -apple-system, system-ui, 'Apple SD Gothic Neo',
     'Noto Sans KR', sans-serif;
   --font-family-num: 'Archivo Black', sans-serif;
+  --font-family-logo: 'Black Han Sans', 'Pretendard Variable', sans-serif;
+
+  /* 반경 */
   --radius-xs: 6px;
   --radius-sm: 8px;
-  --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 999px;
   --radius-bar: 24px;
+
+  /* 간격 */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -41,6 +61,8 @@
   --space-10: 40px;
   --space-12: 48px;
   --space-gutter: 20px;
+
+  /* 크기 */
   --size-btn-lg: 48px;
   --size-btn-md: 40px;
   --size-btn-sm: 32px;
@@ -51,11 +73,21 @@
   --size-icon-stroke: 1.75;
   --size-nav: 66px;
   --size-content-max: 440px;
-  --state-hover: 0.08;
-  --state-pressed: 0.12;
-  --state-focus: 0.12;
-  --state-drag: 0.16;
+  --size-chip: 22px;
+  --space-chip-x: 8px;
+  --size-chip-lg: 28px;
+  --space-chip-lg-x: 12px;
+  --size-bubble: 18px;
+  --size-bubble-lg: 22px;
+
+  /* 상태 오버레이 */
+  --state-hover: 8%;
+  --state-pressed: 12%;
+  --state-focus: 12%;
+  --state-drag: 16%;
   --state-disabled: 0.4;
+
+  /* 모션 */
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-slow: 300ms;
@@ -63,48 +95,242 @@
   --easing-out: cubic-bezier(0.2, 0, 0, 1);
   --easing-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --easing-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* 그림자 */
   --shadow-xs: 0px 1px 2px -1px #1717171a;
+  --shadow-sm: 0 2px 4px -2px rgba(23, 23, 23, 0.06), 0 4px 6px -1px rgba(23, 23, 23, 0.06);
+  --shadow-md: 0 4px 6px -2px rgba(23, 23, 23, 0.07), 0 10px 15px -3px rgba(23, 23, 23, 0.07);
   --shadow-lg: 0px 6px 10px -4px #17171714, 0px 16px 24px -6px #17171714;
   --blur-glass: 28px;
+
+  /* FX */
+  --fx-shadow-lift: var(--shadow-xs), var(--shadow-lg);
+  --fx-highlight-a: 22%;
+  --fx-highlight-b: 22%;
+  --fx-full-a: 45%;
+  --fx-full-b: 35%;
+  --fx-tile-mix: 100%;
+  --fx-chip-tint-bg-mix: 17%;
+  --fx-chip-tint-fg-mix: 38%;
+
+  /* 테두리 */
+  --border-width-hairline: 1px;
+  --border-width-medium: 1.5px;
+  --border-width-strong: 2px;
+  --border-width-heavy: 3px;
+  --border-default: var(--border-width-hairline) solid var(--color-line);
+  --border-strong: var(--border-width-hairline) solid var(--color-line-strong);
+  --border-selected: var(--border-width-strong) solid var(--color-ink);
+
+  /* 카테고리 — color-mix로 테마 자동 적응 */
+  --category-연애-base: #ff8fb1;
+  --category-연애-bg: color-mix(
+    in srgb,
+    var(--category-연애-base) var(--fx-chip-tint-bg-mix),
+    var(--color-surface)
+  );
+  --category-연애-fg: color-mix(
+    in srgb,
+    var(--category-연애-base) var(--fx-chip-tint-fg-mix),
+    var(--color-ink)
+  );
+  --category-가족-base: #f4c84e;
+  --category-가족-bg: color-mix(
+    in srgb,
+    var(--category-가족-base) var(--fx-chip-tint-bg-mix),
+    var(--color-surface)
+  );
+  --category-가족-fg: color-mix(
+    in srgb,
+    var(--category-가족-base) var(--fx-chip-tint-fg-mix),
+    var(--color-ink)
+  );
+  --category-우정-base: #52cba6;
+  --category-우정-bg: color-mix(
+    in srgb,
+    var(--category-우정-base) var(--fx-chip-tint-bg-mix),
+    var(--color-surface)
+  );
+  --category-우정-fg: color-mix(
+    in srgb,
+    var(--category-우정-base) var(--fx-chip-tint-fg-mix),
+    var(--color-ink)
+  );
+  --category-학교-base: #b39dff;
+  --category-학교-bg: color-mix(
+    in srgb,
+    var(--category-학교-base) var(--fx-chip-tint-bg-mix),
+    var(--color-surface)
+  );
+  --category-학교-fg: color-mix(
+    in srgb,
+    var(--category-학교-base) var(--fx-chip-tint-fg-mix),
+    var(--color-ink)
+  );
+  --category-직장-base: #5cc3e6;
+  --category-직장-bg: color-mix(
+    in srgb,
+    var(--category-직장-base) var(--fx-chip-tint-bg-mix),
+    var(--color-surface)
+  );
+  --category-직장-fg: color-mix(
+    in srgb,
+    var(--category-직장-base) var(--fx-chip-tint-fg-mix),
+    var(--color-ink)
+  );
+  --category-일상-base: #a9d35e;
+  --category-일상-bg: color-mix(
+    in srgb,
+    var(--category-일상-base) var(--fx-chip-tint-bg-mix),
+    var(--color-surface)
+  );
+  --category-일상-fg: color-mix(
+    in srgb,
+    var(--category-일상-base) var(--fx-chip-tint-fg-mix),
+    var(--color-ink)
+  );
+
+  /* 일러스트레이션 팔레트 */
+  --illustration-coral: #ff6b5b;
+  --illustration-sky: #7fa2ff;
+  --illustration-mustard: #f2c230;
+  --illustration-mint: #3cc48c;
+  --illustration-lavender: #b79cff;
+  --illustration-pink: #ff94b6;
+  --illustration-cyan: #4fcce6;
+  --illustration-orange: #ffa24c;
+  --illustration-lime: #a8d65c;
+  --illustration-orchid: #e9a6ff;
+  --illustration-teal: #5fd3b5;
+  --illustration-peach: #ffc9a0;
+  --illustration-periwinkle: #9bb8ff;
+  --illustration-lemon: #f7e26b;
+  --illustration-salmon: #ff8a8a;
+  --illustration-aqua: #8fe0f0;
+
+  /* 성공 */
+  --color-success: #17845a;
+  --color-success-bg: color-mix(in srgb, #1e9e6a 14%, #fff);
+
+  /* 기타 고정 색상 */
+  --color-practice-bg: #f5b841;
+  --color-practice-ink: #2a1d00;
+  --color-tie: #c4c8d0;
+  --color-kakao-bg: #fee500;
+  --color-kakao-ink: #191600;
+  --color-invite-ink: #2a2118;
+  --color-like: #f0566a;
+  --color-ink-deep: #151922;
+  --color-a-ink: #2a0e00;
+  --color-b-ink: #0b1f5c;
+
+  /* 로고 */
+  --color-logo-wordmark-from: var(--color-ink-brand-from);
+  --color-logo-wordmark-to: var(--color-ink-brand-to);
+
+  /* ── 타이포그래피 토큰 (font shorthand + letter-spacing 쌍) ── */
+  /* 디스플레이 — Archivo Black */
+  --type-display-lg: 400 92px/1 var(--font-family-num);
+  --type-display-md: 400 56px/1 var(--font-family-num);
+
+  /* 숫자 — Archivo Black */
   --type-num-lg: 400 44px/48px var(--font-family-num);
   --type-num-lg-ls: -0.02em;
-  --type-title-lg: 800 24px/32px var(--font-family-body);
+  --type-num-md: 400 28px/34px var(--font-family-num);
+  --type-num-md-ls: -0.02em;
+  --type-num-body: 400 20px/22px var(--font-family-num);
+  --type-num-body-ls: -0.02em;
+  --type-num-base: 400 16px/normal var(--font-family-num);
+  --type-num-base-ls: -0.025em;
+  --type-num-2xs: 400 11px/normal var(--font-family-num);
+  --type-num-2xs-ls: -0.02em;
+
+  /* 타이틀 — Pretendard ExtraBold(800) */
+  --type-title-lg: 800 24px/30px var(--font-family-body);
   --type-title-lg-ls: -0.025em;
   --type-title-md: 800 20px/28px var(--font-family-body);
   --type-title-md-ls: -0.025em;
-  --type-title-sm: 800 18px/26px var(--font-family-body);
+  --type-title-sm: 800 18px/normal var(--font-family-body);
   --type-title-sm-ls: -0.025em;
-  --type-title-xs: 800 16px/24px var(--font-family-body);
+  --type-title-xs: 800 16px/normal var(--font-family-body);
   --type-title-xs-ls: -0.025em;
+
+  /* 본문 — Pretendard */
   --type-body-reading: 450 16px/26px var(--font-family-body);
   --type-body-reading-ls: -0.025em;
   --type-body: 400 16px/24px var(--font-family-body);
   --type-body-ls: -0.025em;
-  --type-button: 700 16px/24px var(--font-family-body);
+  --type-body-sm: 400 14px/1.55 var(--font-family-body);
+  --type-body-sm-ls: -0.025em;
+  --type-body-xs: 400 13px/normal var(--font-family-body);
+  --type-body-xs-ls: -0.025em;
+
+  /* 버튼 · 카드 */
+  --type-button: 700 16px/normal var(--font-family-body);
   --type-button-ls: -0.025em;
-  --type-card-title: 800 15px/22px var(--font-family-body);
+  --type-card-title: 800 15px/1.35 var(--font-family-body);
   --type-card-title-ls: -0.025em;
-  --type-label: 700 14px/20px var(--font-family-body);
+
+  /* 레이블 */
+  --type-label: 700 14px/normal var(--font-family-body);
   --type-label-ls: -0.025em;
-  --type-label-sm: 700 13px/18px var(--font-family-body);
+  --type-label-strong: 800 14px/normal var(--font-family-body);
+  --type-label-strong-ls: -0.025em;
+  --type-label-semi: 600 14px/normal var(--font-family-body);
+  --type-label-semi-ls: -0.025em;
+  --type-label-sm: 700 13px/normal var(--font-family-body);
   --type-label-sm-ls: -0.025em;
-  --type-caption: 600 12px/16px var(--font-family-body);
+  --type-label-sm-strong: 800 13px/normal var(--font-family-body);
+  --type-label-sm-strong-ls: -0.025em;
+  --type-label-sm-semi: 600 13px/normal var(--font-family-body);
+  --type-label-sm-semi-ls: -0.025em;
+
+  /* 캡션 */
+  --type-caption: 600 12px/normal var(--font-family-body);
   --type-caption-ls: -0.01em;
-  --type-chip: 700 11px/14px var(--font-family-body);
+  --type-caption-bold: 700 12px/1.3 var(--font-family-body);
+  --type-caption-bold-ls: -0.01em;
+  --type-caption-regular: 400 12px/normal var(--font-family-body);
+  --type-caption-regular-ls: -0.01em;
+  --type-caption-sm: 400 11px/1.35 var(--font-family-body);
+  --type-caption-sm-ls: -0.01em;
+  --type-caption-sm-semi: 600 11px/1.3 var(--font-family-body);
+  --type-caption-sm-semi-ls: -0.01em;
+
+  /* 칩 · 메타 */
+  --type-chip: 700 11px/22px var(--font-family-body);
   --type-chip-ls: -0.01em;
+  --type-chip-strong: 800 11px/18px var(--font-family-body);
+  --type-chip-strong-ls: -0.01em;
+  --type-meta-strong: 800 12px/normal var(--font-family-body);
+  --type-meta-strong-ls: -0.01em;
+
+  /* 배지 */
+  --type-badge: 900 10px/1 var(--font-family-body);
+  --type-badge-ls: -0.025em;
+  --type-badge-md: 900 12px/normal var(--font-family-body);
+  --type-badge-md-ls: -0.025em;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   시맨틱 토큰 — 라이트 테마
+───────────────────────────────────────────────────────────── */
 :root,
 [data-theme='light'] {
   --color-bg-stage: #dfe4ec;
+  --color-bg-stage-strong: #ccd3de;
   --color-bg-arena: #edf0f5;
   --color-surface: #ffffff;
   --color-surface-2: #e2e7ef;
   --color-ink: #11141a;
+  --color-ink-deep: #151922;
   --color-text-1: #11141a;
   --color-text-2: #11141ae0;
   --color-text-3: #11141a9c;
   --color-text-4: #11141a47;
   --color-text-disabled: #11141a29;
+  --color-text-inverse: #ffffff;
+  --color-text-inverse-soft: #eef1f6;
   --color-line: #11141a14;
   --color-line-strong: #11141a38;
   --color-fill-soft: #f3f3f4;
@@ -112,6 +338,7 @@
   --color-fill-strong: #d9d9da;
   --color-scrim: #00000085;
   --color-glass: #ffffffc7;
+  --color-glass-strong: rgba(255, 255, 255, 0.42);
   --color-a-text: #c2410c;
   --color-b-text: #1e44c8;
   --color-a-axis: #d9480f;
@@ -123,24 +350,33 @@
   --color-soon-bg: #fbe5e6;
   --color-soon-text: #c9333a;
   --color-done-bg: #e1e6ed;
-  --color-selected-bg: #11141a;
+  --color-selected-bg: var(--color-ink-brand);
   --color-selected-text: #ffffff;
-  --color-toast-pt-bg: #11141a;
+  --color-toast-pt-bg: var(--color-ink-brand);
   --color-toast-pt-text: #ffffff;
   --color-focus: #11141a;
+
   color-scheme: light;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   시맨틱 토큰 — 다크 테마
+───────────────────────────────────────────────────────────── */
 [data-theme='dark'] {
   --color-bg-stage: #05070b;
+  --color-bg-stage-strong: #020406;
   --color-bg-arena: #0c0f14;
   --color-surface: #1a1e26;
   --color-surface-2: #222731;
   --color-ink: #eef1f6;
+  --color-ink-deep: #eef1f6;
   --color-text-1: #eef1f6;
   --color-text-2: #eef1f6e0;
   --color-text-3: #eef1f69c;
   --color-text-4: #eef1f647;
   --color-text-disabled: #eef1f629;
+  --color-text-inverse: #11141a;
+  --color-text-inverse-soft: #1a1e26;
   --color-line: #eef1f614;
   --color-line-strong: #eef1f638;
   --color-fill-soft: #252930;
@@ -148,6 +384,7 @@
   --color-fill-strong: #3c4047;
   --color-scrim: #000000bd;
   --color-glass: #1a1e26b8;
+  --color-glass-strong: rgba(26, 30, 38, 0.42);
   --color-a-text: #ffb088;
   --color-b-text: #a9c0ff;
   --color-a-axis: #ff9a6b;
@@ -164,20 +401,29 @@
   --color-toast-pt-bg: #eef1f6;
   --color-toast-pt-text: #11141a;
   --color-focus: #eef1f6;
+
   color-scheme: dark;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   시스템 다크 모드 (data-theme 미지정 시 자동 적용)
+───────────────────────────────────────────────────────────── */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --color-bg-stage: #05070b;
+    --color-bg-stage-strong: #020406;
     --color-bg-arena: #0c0f14;
     --color-surface: #1a1e26;
     --color-surface-2: #222731;
     --color-ink: #eef1f6;
+    --color-ink-deep: #eef1f6;
     --color-text-1: #eef1f6;
     --color-text-2: #eef1f6e0;
     --color-text-3: #eef1f69c;
     --color-text-4: #eef1f647;
     --color-text-disabled: #eef1f629;
+    --color-text-inverse: #11141a;
+    --color-text-inverse-soft: #1a1e26;
     --color-line: #eef1f614;
     --color-line-strong: #eef1f638;
     --color-fill-soft: #252930;
@@ -185,6 +431,7 @@
     --color-fill-strong: #3c4047;
     --color-scrim: #000000bd;
     --color-glass: #1a1e26b8;
+    --color-glass-strong: rgba(26, 30, 38, 0.42);
     --color-a-text: #ffb088;
     --color-b-text: #a9c0ff;
     --color-a-axis: #ff9a6b;
@@ -201,6 +448,7 @@
     --color-toast-pt-bg: #eef1f6;
     --color-toast-pt-text: #11141a;
     --color-focus: #eef1f6;
+
     color-scheme: dark;
   }
 }

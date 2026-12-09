@@ -35,3 +35,13 @@
 - 남은 시간: 칩은 「41분」「D-5」, 문장은 「마감까지 41분」.
 - 포인트: 「+12 포인트 (이유)」로 토스트를 띄우면 동전 아이콘이 자동으로 붙어요.
 - 존댓말 해요체, 짧게 써요.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
