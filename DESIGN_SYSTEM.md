@@ -17,10 +17,11 @@
 | `DESIGN_SYSTEM.md`                          | 규칙 문서                                  | 모두                          | 이 문서                                                                             |
 | `AGENTS.md`                                 | AI 코딩 도구용 규칙 요약                   | Cursor·Claude Code·Copilot 등 | 저장소 루트에 두면 도구가 자동으로 읽어요                                           |
 
-**값을 바꾸는 순서:** `tokens.json` 수정 → `tokens.css` 다시 생성 → Figma 변수 다시 불러오기 → 이 문서 변경 이력에 한 줄.
+**값을 바꾸는 순서:** `tokens.css-variables.json` 또는 `tokens.dtcg.json` 수정(디자이너 제공) → `tokens.css` 직접 반영 → 이 문서 변경 이력에 한 줄.
+현재 `tokens.css`는 디자이너가 직접 제공하는 파일입니다. 자동 변환 스크립트는 추후 추가 예정이에요.
 코드에 색·반경·크기 숫자를 직접 쓰지 않아요. 새 값이 필요하면 토큰을 먼저 추가해요.
 
-**[확인 필요] FE:** 프레임워크(React/Next 등)와 Tailwind 사용 여부. `color-mix()`는 iOS 16.2 미만에서 안 되기 때문에 `tokens.css`는 모두 계산된 hex 값으로 넣었어요.
+**FE (Next.js + Tailwind v4):** `color-mix()`를 사용하는 토큰이 일부 있습니다 (카테고리 칩 색상, `--color-status-hot-strong`, `--color-success-bg` 등). iOS 16.2 미만에서는 이 값들이 렌더링되지 않을 수 있어요. 현재 타겟 브라우저 범위를 확인하고 필요시 hex 대안값을 별도로 추가하세요.
 
 ---
 
