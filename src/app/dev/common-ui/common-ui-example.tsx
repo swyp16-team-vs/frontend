@@ -1,0 +1,131 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import styles from './common-ui-example.module.css';
+
+const choices = [
+  { id: 'A', label: '약속 시간을 먼저 정해요', count: 18 },
+  { id: 'B', label: '모이는 순서대로 시작해요', count: 12 },
+] as const;
+
+type Choice = (typeof choices)[number];
+
+export function CommonUiExample() {
+  const [selected, setSelected] = useState<Choice | null>(null);
+  const [submitted, setSubmitted] = useState<Choice | null>(null);
+  const [overlay, setOverlay] = useState<'confirm' | 'result' | null>(null);
+  const [failNext, setFailNext] = useState(false);
+  const [error, setError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const resultsButton = useRef<HTMLButtonElement>(null);
+
+  async function submitVote() {
+    if (!selected) return;
+
+    setError(false);
+    setSubmitting(true);
+    await new Promise<void>((resolve) => setTimeout(resolve, 350));
+    setSubmitting(false);
+    if (failNext) {
+      setFailNext(false);
+      setError(true);
+      return;
+    }
+
+    setSubmitted(selected);
+    setOverlay(null);
+  }
+
+  return (
+    <main className={styles.page}>
+      <h1>공통 UI 사용 예제</h1>
+      <p>샘플 사연으로 판결 제출과 결과 확인을 연습해요. 입력은 저장되지 않아요.</p>
+
+      <section className={styles.card} aria-labelledby="vote-title">
+        <h2 id="vote-title">판결 제출</h2>
+        <p>친구들과 처음 잡는 모임, 몇 시에 시작할까요?</p>
+        <div className={styles.choices} role="group" aria-label="판결 선택">
+          {choices.map((choice) => (
+            <Button
+              key={choice.id}
+              variant="secondary"
+              aria-pressed={selected?.id === choice.id}
+              onClick={() => setSelected(choice)}
+            >
+              {choice.id}. {choice.label}
+            </Button>
+          ))}
+        </div>
+        <label className={styles.toggle}>
+          <input
+            type="checkbox"
+            checked={failNext}
+            onChange={(event) => setFailNext(event.target.checked)}
+          />
+          다음 제출에서 오류 재현
+        </label>
+        <Button
+          ref={submitButton}
+          disabled={!selected}
+          onClick={() => {
+            setError(false);
+            setOverlay('confirm');
+          }}
+        >
+          판결 제출하기
+        </Button>
+      </section>
+
+      <section className={styles.card} aria-labelledby="results-title">
+        <h2 id="results-title">결과 확인</h2>
+        <p aria-live="polite">
+          {submitted
+            ? `${submitted.id}에 판결을 남겼어요.`
+            : '판결을 제출하면 결과를 확인할 수 있어요.'}
+        </p>
+        <Button
+          ref={resultsButton}
+          variant="secondary"
+          disabled={!submitted}
+          onClick={() => setOverlay('result')}
+        >
+          결과 보기
+        </Button>
+      </section>
+
+      <ConfirmDialog
+        open={overlay === 'confirm'}
+        title="이대로 판결을 제출할까요?"
+        description={selected?.label}
+        confirmLabel="제출"
+        returnFocusRef={submitButton}
+        onConfirm={submitVote}
+        onClose={() => {
+          if (!submitting) setOverlay(null);
+        }}
+      >
+        {error && <p role="alert">제출에 실패했어요. 선택은 유지했으니 다시 시도해 주세요.</p>}
+      </ConfirmDialog>
+
+      <BottomSheet
+        open={overlay === 'result'}
+        title="이번 판결 결과"
+        returnFocusRef={resultsButton}
+        closeLabel="결과 닫기"
+        onClose={() => setOverlay(null)}
+      >
+        <ol className={styles.results}>
+          {choices.map((choice) => (
+            <li key={choice.id}>
+              {choice.id}. {choice.label} · {choice.count + Number(submitted?.id === choice.id)}명
+            </li>
+          ))}
+        </ol>
+      </BottomSheet>
+    </main>
+  );
+}
