@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# claude workflow — 작업 중 계획 문서 (로컬 전용)
+.claude/docs/
