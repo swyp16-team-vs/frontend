@@ -23,6 +23,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/types": "^21.3.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@tanstack/react-query-devtools": "^5.108.4",
     "@types/node": "^22",
