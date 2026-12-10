@@ -1,0 +1,79 @@
+.ui-button {
+  --button-state-color: var(--button-fg);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-btn-lg);
+  min-inline-size: var(--size-hit);
+  max-inline-size: 100%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font: var(--type-button);
+  letter-spacing: var(--type-button-ls);
+  line-height: var(--text-body--line-height);
+  text-align: center;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+.ui-button-primary {
+  --button-bg: var(--color-ink);
+  --button-fg: var(--color-text-inverse);
+}
+
+.ui-button-secondary {
+  --button-bg: var(--color-fill-soft);
+  --button-fg: var(--color-ink);
+}
+
+.ui-button-danger {
+  --button-bg: var(--color-status-danger);
+  --button-fg: light-dark(var(--color-text-inverse), var(--color-text-1));
+  --button-state-color: var(--color-ink-brand-from);
+}
+
+@media (hover: hover) {
+  .ui-button:where(:hover):not(:disabled, [aria-disabled='true']) {
+    background: color-mix(in srgb, var(--button-state-color) var(--state-hover), var(--button-bg));
+  }
+}
+
+.ui-button:where(:active):not(:disabled, [aria-disabled='true']) {
+  background: color-mix(in srgb, var(--button-state-color) var(--state-pressed), var(--button-bg));
+}
+
+.ui-button:disabled,
+.ui-button[aria-disabled='true']:not([aria-busy='true']) {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+}
+
+.ui-button[aria-busy='true'] {
+  cursor: progress;
+}
+
+.ui-button-spinner {
+  flex: none;
+  inline-size: var(--size-icon-sm);
+  block-size: var(--size-icon-sm);
+  border: var(--border-width-strong) solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: var(--radius-full);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-button-spinner {
+    animation: ui-spin calc(var(--duration-slow) * 3) linear infinite;
+  }
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

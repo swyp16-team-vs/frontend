@@ -1,0 +1,188 @@
+html:has(.ui-overlay[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.ui-overlay {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: transparent;
+  color: var(--color-text-1);
+}
+
+.ui-overlay[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  justify-items: center;
+}
+
+.ui-overlay::backdrop {
+  background: var(--color-scrim);
+}
+
+.ui-overlay[data-placement='center'] {
+  align-items: center;
+  padding-block: max(var(--space-3), env(safe-area-inset-top, 0px))
+    max(var(--space-3), env(safe-area-inset-bottom, 0px));
+  padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px))
+    max(var(--space-4), env(safe-area-inset-right, 0px));
+}
+
+.ui-overlay[data-placement='bottom'] {
+  align-items: end;
+  padding-block-start: max(var(--space-4), env(safe-area-inset-top, 0px));
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+
+.ui-overlay-confirm,
+.ui-overlay-sheet {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: var(--size-content-max);
+  max-block-size: 100%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.ui-overlay-scroll-body {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-overlay-confirm {
+  border-radius: var(--radius-xl);
+}
+
+.ui-overlay-confirm .ui-overlay-scroll-body {
+  padding: var(--space-6) var(--space-gutter) var(--space-4);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.ui-overlay-confirm-title {
+  font: var(--type-title-lg);
+  letter-spacing: var(--type-title-lg-ls);
+  text-align: center;
+}
+
+.ui-overlay-description {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-2);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-ls);
+  text-align: center;
+}
+
+.ui-overlay-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-gutter) var(--space-6);
+}
+
+.ui-overlay-actions > button {
+  flex: 1 1 0;
+  min-inline-size: max-content;
+  max-inline-size: 100%;
+}
+
+.ui-overlay-actions[data-stacked='true'] {
+  flex-direction: column;
+}
+
+.ui-overlay-actions[data-stacked='true'] > button {
+  flex: auto;
+  min-inline-size: 0;
+}
+
+.ui-overlay-sheet {
+  padding-block: var(--space-2) env(safe-area-inset-bottom, 0px);
+  border-start-start-radius: var(--radius-xl);
+  border-start-end-radius: var(--radius-xl);
+}
+
+.ui-overlay-handle {
+  align-self: center;
+  flex: none;
+  inline-size: calc(var(--space-8) + var(--space-1));
+  block-size: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-line-strong);
+}
+
+.ui-overlay-sheet-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-gutter);
+}
+
+.ui-overlay-sheet-title {
+  min-inline-size: 0;
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-ls);
+}
+
+.ui-overlay-sheet-header .ui-overlay-icon-close {
+  --button-bg: transparent;
+  --button-fg: var(--color-text-2);
+
+  flex: none;
+  min-block-size: var(--size-hit);
+  inline-size: var(--size-hit);
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+.ui-overlay-icon-close svg {
+  inline-size: var(--size-icon-md);
+  block-size: var(--size-icon-md);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--size-icon-stroke);
+  stroke-linecap: round;
+}
+
+.ui-overlay-sheet .ui-overlay-scroll-body {
+  padding: var(--space-1) var(--space-gutter) var(--space-4);
+}
+
+.ui-overlay-sheet .ui-overlay-scroll-body:focus-visible {
+  outline-offset: calc(-1 * var(--border-width-strong));
+}
+
+.ui-overlay-sheet-footer {
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-gutter) var(--space-4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-overlay[open] .ui-overlay-sheet {
+    animation: ui-sheet-enter var(--duration-sheet) var(--easing-sheet) both;
+  }
+}
+
+@keyframes ui-sheet-enter {
+  from {
+    transform: translateY(var(--space-4));
+    opacity: 0;
+  }
+}
