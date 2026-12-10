@@ -7,6 +7,7 @@ import { ModalOverlay, type OverlayDismissReason } from './modal-overlay';
 export type ConfirmDialogProps = {
   open: boolean;
   title: string;
+  eyebrow?: string;
   description?: string;
   children?: ReactNode;
   cancelLabel?: string;
@@ -23,6 +24,7 @@ export type ConfirmDialogProps = {
 export function ConfirmDialog({
   open,
   title,
+  eyebrow,
   description,
   children,
   cancelLabel = '취소',
@@ -62,8 +64,9 @@ export function ConfirmDialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
     >
-      <div className="ui-overlay-confirm">
+      <div className="ui-overlay-confirm" data-tone={confirmVariant}>
         <div className="ui-overlay-scroll-body">
+          {eyebrow && <p className="ui-overlay-eyebrow">{eyebrow}</p>}
           <h2
             id={titleId}
             className="ui-overlay-confirm-title"

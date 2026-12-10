@@ -72,6 +72,18 @@ html:has(.ui-overlay[open]) {
   border-start-end-radius: inherit;
 }
 
+.ui-overlay-eyebrow {
+  margin-block-end: var(--space-2);
+  color: var(--color-text-3);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-ls);
+  text-align: center;
+}
+
+.ui-overlay-confirm[data-tone='danger'] .ui-overlay-eyebrow {
+  color: var(--color-soon-text);
+}
+
 .ui-overlay-confirm-title {
   font: var(--type-title-lg);
   letter-spacing: var(--type-title-lg-ls);

@@ -1,5 +1,6 @@
 .ui-button {
   --button-state-color: var(--button-fg);
+  --button-state-strength: 0%;
 
   display: inline-flex;
   align-items: center;
@@ -8,9 +9,13 @@
   min-block-size: var(--size-btn-lg);
   min-inline-size: var(--size-hit);
   max-inline-size: 100%;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-sm);
-  background: var(--button-bg);
+  background-color: color-mix(
+    in srgb,
+    var(--button-state-color) var(--button-state-strength),
+    var(--button-bg)
+  );
   color: var(--button-fg);
   font: var(--type-button);
   letter-spacing: var(--type-button-ls);
@@ -22,8 +27,24 @@
 }
 
 .ui-button-primary {
-  --button-bg: var(--color-ink);
+  --button-bg: light-dark(var(--color-ink-brand), var(--color-ink));
   --button-fg: var(--color-text-inverse);
+  --button-gradient-start: light-dark(var(--color-ink-brand-from), var(--color-ink));
+  --button-gradient-end: light-dark(var(--color-ink-brand-to), var(--color-ink));
+
+  background-image: linear-gradient(
+    to right,
+    color-mix(
+      in srgb,
+      var(--button-state-color) var(--button-state-strength),
+      var(--button-gradient-start)
+    ),
+    color-mix(
+      in srgb,
+      var(--button-state-color) var(--button-state-strength),
+      var(--button-gradient-end)
+    )
+  );
 }
 
 .ui-button-secondary {
@@ -39,12 +60,12 @@
 
 @media (hover: hover) {
   .ui-button:where(:hover):not(:disabled, [aria-disabled='true']) {
-    background: color-mix(in srgb, var(--button-state-color) var(--state-hover), var(--button-bg));
+    --button-state-strength: var(--state-hover);
   }
 }
 
 .ui-button:where(:active):not(:disabled, [aria-disabled='true']) {
-  background: color-mix(in srgb, var(--button-state-color) var(--state-pressed), var(--button-bg));
+  --button-state-strength: var(--state-pressed);
 }
 
 .ui-button:disabled,
@@ -54,6 +75,10 @@
 }
 
 .ui-button[aria-busy='true'] {
+  --button-bg: var(--color-fill-strong);
+  --button-fg: var(--color-text-1);
+
+  background-image: none;
   cursor: progress;
 }
 
