@@ -1,0 +1,49 @@
+.page {
+  box-sizing: content-box;
+  inline-size: min(calc(100% - 2 * var(--space-gutter)), var(--size-content-max));
+  margin-inline: auto;
+  padding-block: var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+  color: var(--color-text-1);
+  font: var(--type-body);
+}
+
+.page h1 {
+  font: var(--type-title-lg);
+}
+
+.page h2 {
+  font: var(--type-title-sm);
+}
+
+.card,
+.choices,
+.results {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.card {
+  padding: var(--space-4);
+  border: var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.choices button {
+  white-space: normal;
+}
+
+.choices button[aria-pressed='true'] {
+  background: var(--color-selected-bg);
+  color: var(--color-selected-text);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-hit);
+  font: var(--type-body-sm);
+}
