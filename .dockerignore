@@ -1,0 +1,14 @@
+.git
+.next
+node_modules
+coverage
+.env*
+**/.env*
+.npmrc
+**/.npmrc
+*.pem
+*.key
+*.log
+.claude
+.codex
+.mcp.json
