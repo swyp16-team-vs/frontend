@@ -219,6 +219,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^21.3.0
         version: 21.3.0
+      '@commitlint/types':
+        specifier: ^21.3.0
+        version: 21.3.0
       '@tailwindcss/turbopack':
         specifier: 4.3.3
         version: 4.3.3
