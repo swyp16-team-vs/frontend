@@ -2,9 +2,9 @@ name: FE checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev]
   push:
-    branches: [main]
+    branches: [dev]
 
 permissions:
   contents: read
@@ -27,3 +27,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm build
+
+
+        # CI 검증 성공 후 CD 수행 추가
+  deploy-dev:
+    name: DEV Deployment
+    needs: checks
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+
+    permissions:
+      contents: read
+      id-token: write
+
+    uses: ./.github/workflows/cd.yml
