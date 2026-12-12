@@ -3,7 +3,7 @@
 import { isServer, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import dynamic from 'next/dynamic';
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { makeQueryClient } from '@/lib/query-client';
 import type { QueryClient } from '@tanstack/react-query';
 
@@ -23,11 +23,13 @@ function getQueryClient() {
 
 export function QueryProvider({ children }: { children: ReactNode }) {
   const client = getQueryClient();
+  // 개발: MSW가 준비된 뒤에만 children 렌더링 / 운영: 즉시 true
+  const [mswReady, setMswReady] = useState(MSWInit === null);
 
   return (
     <QueryClientProvider client={client}>
-      {MSWInit && <MSWInit />}
-      {children}
+      {MSWInit && <MSWInit onReady={() => setMswReady(true)} />}
+      {mswReady ? children : null}
       {process.env.NODE_ENV === 'development' && <ReactQueryDevtools />}
     </QueryClientProvider>
   );
