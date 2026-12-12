@@ -11,8 +11,9 @@ const archivoBlack = Archivo_Black({
 });
 
 export const metadata: Metadata = {
-  title: '',
-  description: '',
+  title: { template: '%s | 몇대몇', default: '몇대몇' },
+  description: '사연을 올리고 판결받는 곳, 몇대몇',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
