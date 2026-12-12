@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Archivo_Black } from 'next/font/google';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './globals.css';
+import { env } from '@/env';
+import { QueryProvider } from '@/providers/query-provider';
 
 const archivoBlack = Archivo_Black({
   weight: '400',
@@ -13,7 +15,7 @@ const archivoBlack = Archivo_Black({
 export const metadata: Metadata = {
   title: { template: '%s | 몇대몇', default: '몇대몇' },
   description: '사연을 올리고 판결받는 곳, 몇대몇',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
@@ -30,7 +32,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           }}
         />
       </head>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <QueryProvider>{children}</QueryProvider>
+      </body>
     </html>
   );
 }
