@@ -1,9 +1,9 @@
 import 'server-only';
-import { serverEnv } from '@/env.server';
+import { getServerEnv } from '@/env.server';
 import { ApiError } from './error';
 
 export async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${serverEnv.BACKEND_INTERNAL_URL}/api/v1${path}`, {
+  const res = await fetch(`${getServerEnv().BACKEND_INTERNAL_URL}/api/v1${path}`, {
     ...init,
     credentials: 'omit',
   });
