@@ -7,9 +7,14 @@ export function WelcomeModal() {
   const [nickname, setNickname] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem(WELCOME_STORAGE_KEY);
+    let saved;
+    try {
+      saved = sessionStorage.getItem(WELCOME_STORAGE_KEY);
+      if (saved) sessionStorage.removeItem(WELCOME_STORAGE_KEY);
+    } catch {
+      return;
+    }
     if (!saved) return;
-    sessionStorage.removeItem(WELCOME_STORAGE_KEY);
     startTransition(() => setNickname(saved));
   }, []);
 
@@ -22,7 +27,7 @@ export function WelcomeModal() {
         <p style={s.title}>
           {nickname} 님,{'\n'}반가워요
         </p>
-        <p style={s.desc}>낯설지만 무작히 정렬했어요. 언제든 더 돌을 수 있어요.</p>
+        <p style={s.desc}>이제 사연을 쓰거나 다른 사람의 고민에 참여할 수 있어요.</p>
         <button style={s.btn} onClick={() => setNickname(null)}>
           시작하기
         </button>

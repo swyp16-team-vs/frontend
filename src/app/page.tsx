@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { journeyEnabled } from '@/components/poll/journey/enabled';
 import { buildKakaoStartUrl } from '@/api/auth/api';
 import { categorySchema } from '@/api/poll/schema';
 import { LoginModal } from '@/components/auth/loginModal';
@@ -24,6 +26,12 @@ export default function Home({
           로그인
         </a>
       </header>
+      {journeyEnabled && (
+        <nav className="poll-browse-filters" aria-label="개발용 미리보기">
+          <Link href="/polls/new">사연 쓰기 연습</Link>
+          <Link href="/polls/new?practice=1">판결 연습</Link>
+        </nav>
+      )}
       <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
         <FeedContent searchParams={searchParams} />
       </Suspense>
