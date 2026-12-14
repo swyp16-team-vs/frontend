@@ -99,7 +99,9 @@ export function Jury({
           start.current = null;
           setDrag(0);
         }}
-        onLostPointerCapture={() => {
+        onLostPointerCapture={(e) => {
+          // 터치 중 자식에서 카드로 캡처를 넘길 때 자식의 해제 이벤트도 버블링된다.
+          if (e.target !== e.currentTarget || start.current?.id !== e.pointerId) return;
           start.current = null;
           setDrag(0);
         }}
