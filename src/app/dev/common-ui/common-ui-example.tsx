@@ -4,18 +4,30 @@ import { useRef, useState } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import styles from './common-ui-example.module.css';
+import { SelectionChip } from '@/components/ui/selection-chip';
+import './common-ui-example.css';
 
 const choices = [
-  { id: 'A', label: '약속 시간을 먼저 정해요', count: 18 },
-  { id: 'B', label: '모이는 순서대로 시작해요', count: 12 },
+  {
+    id: 'A',
+    label: '약속 시간을 먼저 정해요',
+    count: 18,
+    reasons: ['일정 맞추기가 편해요', '기다리는 시간을 줄여요'],
+  },
+  {
+    id: 'B',
+    label: '모이는 순서대로 시작해요',
+    count: 12,
+    reasons: ['늦는 사람도 부담이 적어요', '먼저 온 사람부터 즐길 수 있어요'],
+  },
 ] as const;
 
 type Choice = (typeof choices)[number];
 
 export function CommonUiExample() {
   const [selected, setSelected] = useState<Choice | null>(null);
-  const [submitted, setSubmitted] = useState<Choice | null>(null);
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [submitted, setSubmitted] = useState<{ choice: Choice; reasons: string[] } | null>(null);
   const [overlay, setOverlay] = useState<'confirm' | 'result' | null>(null);
   const [failNext, setFailNext] = useState(false);
   const [error, setError] = useState(false);
@@ -36,31 +48,33 @@ export function CommonUiExample() {
       return;
     }
 
-    setSubmitted(selected);
+    setSubmitted({ choice: selected, reasons });
     setOverlay(null);
   }
 
   return (
-    <main className={styles.page}>
+    <main className="common-ui-example">
       <h1>공통 UI 사용 예제</h1>
       <p>샘플 사연으로 판결 제출과 결과 확인을 연습해요. 입력은 저장되지 않아요.</p>
 
-      <section className={styles.card} aria-labelledby="vote-title">
+      <section className="common-ui-example-card" aria-labelledby="vote-title">
         <h2 id="vote-title">판결 제출</h2>
         <p>친구들과 처음 잡는 모임, 몇 시에 시작할까요?</p>
-        <div className={styles.choices} role="group" aria-label="판결 선택">
+        <div className="common-ui-example-choices" role="group" aria-label="판결 선택">
           {choices.map((choice) => (
-            <Button
+            <SelectionChip
               key={choice.id}
-              variant="secondary"
-              aria-pressed={selected?.id === choice.id}
-              onClick={() => setSelected(choice)}
+              selected={selected?.id === choice.id}
+              onClick={() => {
+                if (selected !== choice) setReasons([]);
+                setSelected(choice);
+              }}
             >
               {choice.id}. {choice.label}
-            </Button>
+            </SelectionChip>
           ))}
         </div>
-        <label className={styles.toggle}>
+        <label className="common-ui-example-toggle">
           <input
             type="checkbox"
             checked={failNext}
@@ -80,11 +94,11 @@ export function CommonUiExample() {
         </Button>
       </section>
 
-      <section className={styles.card} aria-labelledby="results-title">
+      <section className="common-ui-example-card" aria-labelledby="results-title">
         <h2 id="results-title">결과 확인</h2>
         <p aria-live="polite">
           {submitted
-            ? `${submitted.id}에 판결을 남겼어요.`
+            ? `${submitted.choice.id}에 판결을 남겼어요.`
             : '판결을 제출하면 결과를 확인할 수 있어요.'}
         </p>
         <Button
@@ -108,6 +122,25 @@ export function CommonUiExample() {
           if (!submitting) setOverlay(null);
         }}
       >
+        <div className="common-ui-example-choices" role="group" aria-label="판결 이유">
+          {selected?.reasons.map((reason) => (
+            <SelectionChip
+              key={reason}
+              tone={selected.id === 'A' ? 'side-a' : 'side-b'}
+              selected={reasons.includes(reason)}
+              disabled={submitting}
+              onClick={() =>
+                setReasons((current) =>
+                  current.includes(reason)
+                    ? current.filter((item) => item !== reason)
+                    : [...current, reason],
+                )
+              }
+            >
+              {reason}
+            </SelectionChip>
+          ))}
+        </div>
         {error && <p role="alert">제출에 실패했어요. 선택은 유지했으니 다시 시도해 주세요.</p>}
       </ConfirmDialog>
 
@@ -118,13 +151,15 @@ export function CommonUiExample() {
         closeLabel="결과 닫기"
         onClose={() => setOverlay(null)}
       >
-        <ol className={styles.results}>
+        <ol className="common-ui-example-results">
           {choices.map((choice) => (
             <li key={choice.id}>
-              {choice.id}. {choice.label} · {choice.count + Number(submitted?.id === choice.id)}명
+              {choice.id}. {choice.label} ·{' '}
+              {choice.count + Number(submitted?.choice.id === choice.id)}명
             </li>
           ))}
         </ol>
+        {!!submitted?.reasons.length && <p>내가 고른 이유 · {submitted.reasons.join(', ')}</p>}
       </BottomSheet>
     </main>
   );

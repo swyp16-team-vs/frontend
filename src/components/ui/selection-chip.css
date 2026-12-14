@@ -1,0 +1,57 @@
+.ui-selection-chip {
+  --chip-bg: var(--color-fill-soft);
+  --chip-fg: var(--color-text-1);
+  --chip-selected-bg: var(--color-selected-bg);
+  --chip-selected-fg: var(--color-selected-text);
+
+  display: inline-flex;
+  min-inline-size: var(--size-hit);
+  min-block-size: var(--size-hit);
+  max-inline-size: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.ui-selection-chip[data-tone='side-a'] {
+  --chip-bg: var(--color-a-tint);
+  --chip-fg: var(--color-a-text);
+  /* Keep small text legible on the selected coral in both themes. */
+  --chip-selected-bg: color-mix(in srgb, var(--color-brand-a-sel) 74%, var(--color-ink-brand-from));
+}
+
+.ui-selection-chip[data-tone='side-b'] {
+  --chip-bg: var(--color-b-tint);
+  --chip-fg: var(--color-b-text);
+  --chip-selected-bg: var(--color-brand-b-sel);
+}
+
+.ui-selection-chip:is([data-tone='side-a'], [data-tone='side-b']) {
+  --chip-selected-fg: light-dark(var(--color-text-inverse), var(--color-text-1));
+}
+
+.ui-selection-chip-label {
+  display: inline-flex;
+  min-inline-size: 0;
+  min-block-size: var(--size-chip-lg);
+  align-items: center;
+  padding-inline: var(--space-chip-lg-x);
+  border-radius: inherit;
+  background-color: var(--chip-bg);
+  color: var(--chip-fg);
+  font: var(--type-chip);
+  letter-spacing: var(--type-chip-ls);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.ui-selection-chip[aria-pressed='true'] .ui-selection-chip-label {
+  background-color: var(--chip-selected-bg);
+  color: var(--chip-selected-fg);
+}
+
+.ui-selection-chip:disabled {
+  opacity: var(--state-disabled);
+  cursor: not-allowed;
+}
