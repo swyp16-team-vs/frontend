@@ -5,7 +5,7 @@ import { ApiError } from './error';
 export async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${serverEnv.BACKEND_INTERNAL_URL}/api/v1${path}`, {
     ...init,
-    credentials: 'omit', // 쿠키 없이 → 서버 캐시는 항상 공개 버전
+    credentials: 'omit',
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

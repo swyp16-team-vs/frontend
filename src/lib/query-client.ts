@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { ApiError } from '@/lib/api/error';
+import { ApiError } from '@/api/error';
 
 export function makeQueryClient() {
   return new QueryClient({

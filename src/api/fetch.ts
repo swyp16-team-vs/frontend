@@ -1,19 +1,34 @@
 import { ApiError } from './error';
 
-// 동시에 여러 401이 와도 재발급 요청은 1회만 (single-flight)
+const REFRESH_LOCK = 'auth:refresh';
+const REFRESH_TS_KEY = 'auth:refresh:ts';
+
+// 탭 내 single-flight
 let refreshing: Promise<void> | null = null;
 
 async function refreshToken(): Promise<void> {
-  refreshing ??= fetch('/api/v1/auth/refresh', {
-    method: 'POST',
-    credentials: 'include', // refresh_token HttpOnly 쿠키 자동 전송
-  })
-    .then((r) => {
-      if (!r.ok) throw new ApiError(r.status, 'REFRESH_FAILED');
-    })
-    .finally(() => {
-      refreshing = null;
+  refreshing ??= (async () => {
+    await navigator.locks.request(REFRESH_LOCK, async () => {
+      const last = Number(localStorage.getItem(REFRESH_TS_KEY) ?? 0);
+      if (Date.now() - last < 2000) return;
+
+      const r = await fetch('/api/v1/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!r.ok) {
+        const body = await r.json().catch(() => ({}));
+        throw new ApiError(
+          r.status,
+          (body as { code?: string }).code ?? 'REFRESH_FAILED',
+          (body as { detail?: string }).detail,
+        );
+      }
+      localStorage.setItem(REFRESH_TS_KEY, String(Date.now()));
     });
+  })().finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 
