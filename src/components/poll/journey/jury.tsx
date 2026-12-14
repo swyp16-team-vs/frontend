@@ -1,19 +1,44 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { sides, type Draft } from '@/api/poll/draft';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { SelectionChip } from '@/components/ui/selection-chip';
-import { leaning, opinionValid, practiceResult, ratio } from './verdict';
+import { saveBallot, type Ballot as Vote } from './local';
+import { Share } from './share';
+import {
+  sampleDecision,
+  swipeScore,
+  leaning,
+  opinionValid,
+  practiceResult,
+  ratio,
+} from './verdict';
 
-type Vote = { score: number; reasons: string[]; opinion: string };
-export function Jury({ story, next, edit }: { story: Draft; next: () => void; edit?: () => void }) {
+export function Jury({
+  story,
+  next,
+  edit,
+  storageId,
+  exampleId,
+  initialVote,
+}: {
+  story: Draft;
+  next: () => void;
+  edit?: () => void;
+  storageId?: string;
+  exampleId?: string;
+  initialVote?: Vote | null;
+}) {
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const [drag, setDrag] = useState(0);
+  const [unsaved, setUnsaved] = useState(false);
   const scale = story.mode === 'SCALE';
-  const [score, setScore] = useState<number | null>(scale ? 5 : null);
+  const [score, setScore] = useState<number | null>(initialVote?.score ?? (scale ? 5 : null));
   const [indices, setIndices] = useState<number[]>([]);
   const [other, setOther] = useState(false);
   const [opinion, setOpinion] = useState('');
-  const [vote, setVote] = useState<Vote | null>(null);
+  const [vote, setVote] = useState<Vote | null>(initialVote ?? null);
   const [panel, setPanel] = useState<'menu' | 'confirm' | 'result' | null>(null);
   const [fail, setFail] = useState(false);
   const [error, setError] = useState('');
@@ -33,11 +58,13 @@ export function Jury({ story, next, edit }: { story: Draft; next: () => void; ed
       return;
     }
     setError('');
-    setVote({
+    const ballot = {
       score,
       reasons: indices.map((i) => choices[i]),
       opinion: other ? opinion.trim() : '',
-    });
+    };
+    setVote(ballot);
+    if (!edit && (!storageId || !saveBallot(storageId, ballot))) setUnsaved(true);
     setPanel('result');
   }
   return (
@@ -52,7 +79,46 @@ export function Jury({ story, next, edit }: { story: Draft; next: () => void; ed
           </Button>
         )}
       </div>
-      <article className="poll-browse-panel">
+      <article
+        className={'poll-browse-panel' + (vote ? '' : ' journey-swipe')}
+        style={drag ? { transform: 'rotate(' + drag * 4 + 'deg)' } : undefined}
+        onPointerDown={(e) => {
+          if (vote || !e.isPrimary || e.button !== 0) return;
+          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        }}
+        onPointerMove={(e) => {
+          const origin = start.current;
+          if (origin?.id !== e.pointerId || !e.buttons) return;
+          const dx = Math.abs(e.clientX - origin.x);
+          if (dx < e.currentTarget.clientWidth * 0.04 || dx < Math.abs(e.clientY - origin.y))
+            return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setDrag(Math.max(-1, Math.min(1, (e.clientX - origin.x) / e.currentTarget.clientWidth)));
+        }}
+        onPointerCancel={() => {
+          start.current = null;
+          setDrag(0);
+        }}
+        onLostPointerCapture={(e) => {
+          // 터치 중 자식에서 카드로 캡처를 넘길 때 자식의 해제 이벤트도 버블링된다.
+          if (e.target !== e.currentTarget || start.current?.id !== e.pointerId) return;
+          start.current = null;
+          setDrag(0);
+        }}
+        onPointerUp={(e) => {
+          const origin = start.current;
+          if (origin?.id !== e.pointerId) return;
+          const n = swipeScore(
+            e.clientX - origin.x,
+            e.clientY - origin.y,
+            e.currentTarget.clientWidth,
+            scale,
+          );
+          if (n !== null) select(n);
+          start.current = null;
+          setDrag(0);
+        }}
+      >
         <h2>{story.title}</h2>
         <div className="journey-duel">
           <strong className="journey-A">
@@ -69,7 +135,9 @@ export function Jury({ story, next, edit }: { story: Draft; next: () => void; ed
           </strong>
         </div>
         {story.body && <p className="poll-browse-body">{story.body}</p>}
+        {!vote && <p className="swipe-hint">← A편 · 카드를 좌우로 밀거나 아래에서 선택 · B편 →</p>}
       </article>
+      {unsaved && <p role="status">이 탭에 판결을 저장하지 못했어요.</p>}
       {vote ? (
         <>
           <Button onClick={() => setPanel('result')}>결과 다시 보기</Button>
@@ -170,6 +238,7 @@ export function Jury({ story, next, edit }: { story: Draft; next: () => void; ed
           </Button>
         </>
       )}
+      {!edit && <Share story={story} id={exampleId} />}
       {edit && (
         <Button variant="secondary" onClick={edit}>
           작성으로 돌아가기
@@ -194,7 +263,7 @@ export function Jury({ story, next, edit }: { story: Draft; next: () => void; ed
         open={panel === 'confirm'}
         title="이대로 판결할까요?"
         eyebrow={'내 판결 · ' + label}
-        description="판결을 제출하면 바꿀 수 없어요. 지금은 연습이라 기록에 남지 않아요."
+        description="제출하면 바꿀 수 없어요. 실제 집계에는 반영되지 않아요."
         confirmLabel={error ? '다시 시도' : '제출하기'}
         onClose={() => {
           setPanel(null);
@@ -211,7 +280,9 @@ export function Jury({ story, next, edit }: { story: Draft; next: () => void; ed
           onClose={() => setPanel(null)}
           footer={<Button onClick={next}>다음 사연</Button>}
         >
+          {unsaved && <p role="status">새로고침하면 이 판결이 사라져요.</p>}
           <Results story={story} vote={vote} />
+          {exampleId && <Share story={story} id={exampleId} />}
         </BottomSheet>
       )}
     </section>
@@ -221,7 +292,7 @@ export function Jury({ story, next, edit }: { story: Draft; next: () => void; ed
 function Results({ story, vote }: { story: Draft; vote: Vote }) {
   const scale = story.mode === 'SCALE';
   const { counts, total, mean, percent } = practiceResult(scale, vote.score);
-  const ai = scale ? 7 : 10;
+  const ai = sampleDecision(story);
   return (
     <div className="journey journey-stack">
       <p className="poll-browse-muted">
@@ -290,10 +361,9 @@ function Results({ story, vote }: { story: Draft; vote: Vote }) {
       <section className="poll-browse-panel">
         <h3>AI 판사 · 예시</h3>
         <p>
-          {scale ? ratio(ai) : 'A편'} ·{' '}
-          {leaning(vote.score) === leaning(ai) ? '같은 생각' : '다른 생각'}
+          {ai.label} · {leaning(vote.score) === ai.side ? '같은 생각' : '다른 생각'}
         </p>
-        <p>실제 AI 분석이 아닌 화면 예시예요.</p>
+        <p>{ai.reason}</p>
       </section>
     </div>
   );

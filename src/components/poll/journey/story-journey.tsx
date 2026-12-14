@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { startTransition, useEffect, useRef, useState } from 'react';
 import { buildKakaoStartUrl } from '@/api/auth/api';
 import {
   blankDraft,
   draftKey,
+  storyFragment,
   durations,
   restoreDraft,
   sides,
@@ -18,7 +19,11 @@ import { WelcomeModal } from '@/components/auth/welcomeModal';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { SelectionChip } from '@/components/ui/selection-chip';
-import { examples, sampleReasons } from './examples';
+import { Navigation } from '../navigation';
+import { Deck } from './deck';
+import { Published } from './published';
+import { publish } from './local';
+import { sampleReasons } from './examples';
 import { Jury } from './jury';
 import '../poll-browse.css';
 import './journey.css';
@@ -27,51 +32,48 @@ const topics = Object.values(categories);
 
 export function StoryJourney() {
   const params = useSearchParams();
-  const practice = params.get('practice') === '1';
-  const [index, setIndex] = useState(0);
+  return <Journey key={params.toString()} />;
+}
+function Journey() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const shared = params.get('shared') === '1';
+  const practice = shared || params.get('practice') === '1';
+  const mine = params.get('mine') === '1';
   const [preview, setPreview] = useState<Draft | null>(null);
-  const [round, setRound] = useState(0);
-  const [browsing, setBrowsing] = useState(false);
-
-  function next() {
-    setBrowsing(true);
-    if (!preview) setIndex((index + 1) % examples.length);
-    setPreview(null);
-    setRound((n) => n + 1);
-    window.scrollTo(0, 0);
-  }
   return (
-    <main className="poll-browse-shell journey">
+    <main className="poll-browse-shell journey service-journey">
       <header className="poll-browse-header">
-        <h1>{practice || browsing || preview ? '판결 연습' : '사연 올리기'}</h1>
+        <h1>
+          {practice ? '판결' : mine ? '내 사연' : preview ? '배심원 미리보기' : '사연 올리기'}
+        </h1>
         <Link className="poll-browse-link" href="/" aria-label="닫고 피드로">
           ✕
         </Link>
       </header>
-      <p className="journey-note">미리보기 · 실제 등록이나 투표는 되지 않아요.</p>
-      {practice || browsing || preview ? (
-        <Jury
-          key={round}
-          story={preview ?? examples[index]}
-          next={next}
-          edit={
-            practice
-              ? undefined
-              : () => {
-                  setPreview(null);
-                  setBrowsing(false);
-                }
-          }
-        />
-      ) : null}
-      {!practice && (
-        <div hidden={!!preview || browsing}>
-          <Editor
-            cancelled={params.get('error') === 'AUTH_KAKAO_CANCELLED'}
-            onPreview={setPreview}
-          />
-        </div>
+      <p className="journey-note">체험판 · 사연과 판결은 서버에 저장되지 않아요.</p>
+      {practice ? (
+        <Deck id={params.get('case')} shared={shared} />
+      ) : mine ? (
+        <Published />
+      ) : (
+        <>
+          {preview && (
+            <Jury
+              story={preview}
+              next={() => router.push('/polls/new?practice=1')}
+              edit={() => setPreview(null)}
+            />
+          )}
+          <div hidden={!!preview}>
+            <Editor
+              cancelled={params.get('error') === 'AUTH_KAKAO_CANCELLED'}
+              onPreview={setPreview}
+            />
+          </div>
+        </>
       )}
+      <Navigation active={practice ? '판결' : '사연 쓰기'} />
     </main>
   );
 }
@@ -83,9 +85,10 @@ function Editor({
   cancelled: boolean;
   onPreview: (draft: Draft) => void;
 }) {
+  const router = useRouter();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
-  const [dialog, setDialog] = useState<'reset' | 'login' | null>(null);
+  const [dialog, setDialog] = useState<'publish' | 'reset' | 'login' | null>(null);
   const [review, setReview] = useState(false);
   const [error, setError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -194,6 +197,35 @@ function Editor({
               배심원 화면 보기
             </Button>
           </div>
+          {error && <p role="alert">{error}</p>}
+          <Button
+            onClick={() => {
+              if (!storyFragment(value)) {
+                setError('공유 링크가 너무 길어요. 입력한 내용을 줄여 주세요.');
+                return;
+              }
+              setDialog('publish');
+            }}
+          >
+            사연 올리기
+          </Button>
+          <ConfirmDialog
+            open={dialog === 'publish'}
+            title="이 탭에 사연을 올릴까요?"
+            description="이전에 올린 사연을 덮어써요. 다른 사람에게 보여 주려면 다음 화면에서 링크를 공유해 주세요."
+            confirmLabel="올리기"
+            onClose={() => setDialog(null)}
+            onConfirm={() => {
+              setDialog(null);
+              try {
+                publish(value);
+                router.replace('/polls/new?mine=1');
+                window.scrollTo(0, 0);
+              } catch {
+                setError('저장하지 못했어요. 브라우저의 저장 설정을 확인해 주세요.');
+              }
+            }}
+          />
         </section>
       ) : (
         <form
@@ -210,7 +242,7 @@ function Editor({
         >
           <h2>어떤 고민이 있나요?</h2>
           <p className="poll-browse-muted">
-            몇대몇은 생성형 AI를 사용해요. 올린 사연으로 AI가 이유 선택지와 AI 판결을 만들어요.
+            두 선택지를 적고 친구에게 판결을 부탁해 보세요. 이름과 연락처는 빼 주세요.
           </p>
           <label>
             제목
@@ -331,8 +363,8 @@ function Editor({
       />
       <ConfirmDialog
         open={dialog === 'login'}
-        title="사연을 올리려면 로그인이 필요해요"
-        description="등록 기능을 준비 중이에요. 로그인하지 않아도 예시 이유로 미리 볼 수 있어요."
+        title="판결 이유를 준비할까요?"
+        description="체험판에서는 로그인 없이 예시 이유를 편집하고 사연을 공유할 수 있어요."
         confirmLabel="예시로 계속"
         onClose={() => setDialog(null)}
         onConfirm={showReasons}

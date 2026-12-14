@@ -1,4 +1,4 @@
-import { draftKey } from '@/api/poll/draft';
+import { draftKey, publishedKey, ballotPrefix } from '@/api/poll/draft';
 import { useMutation } from '@tanstack/react-query';
 import { kakaoSignup, logout, WELCOME_STORAGE_KEY } from './api';
 import type { KakaoSignupRequest } from './types';
@@ -23,6 +23,9 @@ export function useLogout() {
     onSuccess: () => {
       try {
         sessionStorage.removeItem(draftKey);
+        sessionStorage.removeItem(publishedKey);
+        for (const key of Object.keys(sessionStorage))
+          if (key.startsWith(ballotPrefix)) sessionStorage.removeItem(key);
       } catch {
         // 저장소가 꺼져 있어도 로그아웃을 마친다.
       }
