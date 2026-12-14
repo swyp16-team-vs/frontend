@@ -14,7 +14,20 @@ export default function MSWInit({ onReady }: { onReady: () => void }) {
       return;
     }
     started = true;
-    worker.start().then(onReady).catch(console.error);
+    worker
+      .start({
+        onUnhandledFrame({ frame, defaults }) {
+          // 같은 오리진의 /api/v1/* 경로만 경고 — 외부 요청(telemetry 등)은 무시
+          if ('request' in frame) {
+            const url = new URL((frame.request as Request).url);
+            if (url.origin === location.origin && url.pathname.startsWith('/api/v1/')) {
+              defaults.warn();
+            }
+          }
+        },
+      })
+      .then(onReady)
+      .catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
