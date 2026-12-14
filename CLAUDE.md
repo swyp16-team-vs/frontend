@@ -7,9 +7,9 @@
 | 명령                      | 설명                                      |
 | ------------------------- | ----------------------------------------- |
 | `/vs:start {티켓} "요약"` | 티켓 작업 시작, 브랜치 생성, PLAN.md 작성 |
-| `/vs:save`                | lint --fix + 커밋, PLAN.md 진행 체크      |
-| `/vs:dev`                 | 빌드 확인 + dev PR 생성                   |
-| `/vs:done`                | 계획 문서 보관, 티켓 완료                 |
+| `/vs:save`                | 스테이징 검사 + 커밋, PLAN.md 진행 체크   |
+| `/vs:dev`                 | 검증 + main 대상 PR 생성                  |
+| `/vs:done`                | 병합 및 완료 조건 확인                    |
 | `/vs:status`              | 현재 작업 진행률                          |
 | `/vs:assign {티켓}`       | 이전 작업 이어받기                        |
 
@@ -27,5 +27,5 @@
 ### 구조
 
 - `.claude/docs/{TICKET}/PLAN.md` — 작업 중 계획 (로컬, gitignore)
-- `plans/{TICKET}/` — 완료된 계획 보관 (git 추적)
+- 팀 인계는 뤼이도와 PR 본문에 남긴다.
 - `.claude/templates/PLAN.md` — PLAN 템플릿

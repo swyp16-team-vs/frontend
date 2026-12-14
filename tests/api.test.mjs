@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { KakaoSignupRequestSchema } from '../src/api/auth/schema.ts';
+import { ConfirmNicknameRequestSchema, MemberProfileSchema } from '../src/api/member/schema.ts';
+import {
+  pollListSchema,
+  pollDetailSchema,
+  pollPreviewSchema,
+  nextPollSchema,
+} from '../src/api/poll/schema.ts';
+
+const meta = { totalCount: 0, nextCursor: null, hasNext: false };
+const story = {
+  slug: 'example',
+  title: '약속 시간',
+  category: 'FRIEND',
+  expiresAt: '2026-12-14T10:00:00+09:00',
+  closed: false,
+};
+
+test('빈 피드와 추가 카테고리 집계를 허용한다', () => {
+  const result = pollListSchema.parse({
+    data: [],
+    meta: { ...meta, categoryCounts: { FRIEND: 0 } },
+  });
+  assert.deepEqual(result, { data: [], meta });
+});
+
+test('두 판결 유형과 다음 페이지 커서를 읽는다', () => {
+  const page = {
+    data: ['BINARY', 'SCALE'].map((judgeType) => ({ ...story, judgeType })),
+    meta: { totalCount: 3, nextCursor: 'a+b=', hasNext: true },
+  };
+  assert.deepEqual(pollListSchema.parse(page), page);
+});
+
+test('알 수 없는 카테고리와 음수 건수는 정상 목록으로 취급하지 않는다', () => {
+  assert.equal(
+    pollListSchema.safeParse({ data: [{ ...story, category: 'NEW', judgeType: 'SCALE' }], meta })
+      .success,
+    false,
+  );
+  assert.equal(
+    pollListSchema.safeParse({ data: [], meta: { ...meta, totalCount: -1 } }).success,
+    false,
+  );
+});
+
+test('미리보기와 달리 상세에는 판결 유형이 필요하다', () => {
+  const data = { ...story, optionA: '찬성', optionB: '반대', body: '내용' };
+  assert.deepEqual(pollPreviewSchema.parse({ data }).data, data);
+  assert.equal(pollDetailSchema.safeParse({ data }).success, false);
+  assert.equal(
+    pollDetailSchema.parse({ data: { ...data, judgeType: 'SCALE' } }).data.judgeType,
+    'SCALE',
+  );
+});
+
+test('다음 사연 없음과 잘못된 링크를 구분한다', () => {
+  assert.equal(nextPollSchema.parse({ data: null }).data, null);
+  assert.equal(nextPollSchema.safeParse({ data: { slug: '' } }).success, false);
+});
+
+test('가입 약관 항목의 동의는 true여야 한다', () => {
+  const signup = (agreed) => ({ agreements: [{ type: 'TERMS', version: 'v1', agreed }] });
+  assert.equal(KakaoSignupRequestSchema.safeParse(signup(true)).success, true);
+  assert.equal(KakaoSignupRequestSchema.safeParse(signup(false)).success, false);
+});
+
+test('닉네임 확정에는 정수 후보 ID를 사용한다', () => {
+  assert.equal(ConfirmNicknameRequestSchema.safeParse({ nicknameId: 1 }).success, true);
+  assert.equal(ConfirmNicknameRequestSchema.safeParse({ nicknameId: '1' }).success, false);
+});
+
+test('최고 레벨은 다음 레벨이 없고 7을 초과할 수 없다', () => {
+  const data = {
+    nickname: '예시',
+    profileImage: '',
+    level: 7,
+    levelName: '예시',
+    totalPoints: 100,
+    nextLevelName: null,
+    pointsToNextLevel: null,
+  };
+  assert.deepEqual(MemberProfileSchema.parse({ data }).data, data);
+  assert.equal(MemberProfileSchema.safeParse({ data: { ...data, level: 8 } }).success, false);
+});

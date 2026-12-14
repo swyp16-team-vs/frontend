@@ -1,29 +1,8 @@
 # /vs:dev $ARGUMENTS
 
-dev에 통합하고, main으로 PR을 올린다.
+작업 브랜치에서 검증하고 팀 `main` 대상 PR을 준비한다. 이 명령은 배포하지 않는다.
 
-## 입력
-
-- `$ARGUMENTS`: (선택) PR 제목 보충 설명
-
-## 절차
-
-1. `pnpm lint && pnpm build`를 실행한다
-   - 실패하면 원인을 수정하고 `/vs:save`로 커밋한 뒤 다시 시도한다
-2. 현재 브랜치를 origin에 push한다
-3. `dev` 브랜치에 현재 브랜치를 merge한다 (통합 확인용, PR 불필요)
-   - `git checkout dev && git pull origin dev && git merge {브랜치} && git push origin dev`
-   - 충돌이 있으면 해결하고 push한다
-   - 다시 feat 브랜치로 돌아온다
-4. `main` 대상 PR을 만든다:
-   - 제목: `type(#이슈번호): 설명` (Squash 커밋 메시지가 됨)
-   - 본문: PR 템플릿(`.github/pull_request_template.md`) 사용, `closes #이슈번호` 포함
-5. 뤼이도 티켓에 PR 링크를 기록한다
-6. `.claude/docs/{TICKET}/PLAN.md` 진행 로그에 PR 생성을 기록한다
-
-## 주의
-
-- 린트와 빌드가 통과하지 않으면 PR을 만들지 않는다
-- 테스트 스크립트가 추가되면 실제 테스트를 실행한다
-- 이미 같은 브랜치의 main PR이 있으면 새로 만들지 않고 push만 한다
-- dev merge는 통합 확인용이므로 실패해도 main PR 생성은 진행한다
+1. AGENTS.md와 README의 협업 절차를 읽고 티켓, 브랜치, 기존 PR, 변경 범위를 확인한다.
+2. `pnpm check`와 `pnpm build`가 통과하면 승인된 작업 브랜치만 push한다.
+3. 기존 PR을 갱신하거나 .github/pull_request_template.md로 main 대상 PR을 연다. 인자는 제목 보충 설명이다.
+4. 티켓에 PR 링크와 남은 검증을 남긴다. 접근할 수 없으면 PR에 인계한다. dev 승격은 병합 후 별도 배포 요청에서만 진행한다.
