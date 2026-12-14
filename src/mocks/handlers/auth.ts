@@ -3,14 +3,7 @@ import { http, HttpResponse } from 'msw';
 // 401 → refresh → retry 시나리오: 첫 호출만 401, 이후 200
 let pingCallCount = 0;
 
-// TODO: GET /api/v1/members/me 실제 엔드포인트 개발 완료 후 제거
 export const authHandlers = [
-  http.get('/api/v1/members/me', () => {
-    return HttpResponse.json({
-      data: { id: 'mock-001', nickname: '공정한 햄스터' },
-    });
-  }),
-
   http.post('/api/v1/auth/kakao/signup', () => {
     return HttpResponse.json(
       { data: { returnTo: '/', nickname: '공정한 햄스터' } },
