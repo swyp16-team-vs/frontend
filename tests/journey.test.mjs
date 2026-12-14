@@ -44,3 +44,40 @@ test('예시 분포에 내 판결 한 건만 합산하고 원본을 변경하지
   assert.equal(result.counts[7], 5);
   assert.equal(result.mean, result.counts.reduce((sum, n, i) => sum + i * n, 0) / 21);
 });
+
+import { parseFragment, storyFragment } from '../src/api/poll/draft.ts';
+import { examples } from '../src/components/poll/journey/examples.ts';
+import { swipeScore } from '../src/components/poll/journey/verdict.ts';
+import { categories } from '../src/api/poll/schema.ts';
+const topics = Object.values(categories);
+test('여섯 주제의 예시 사연에 고유 링크와 유효한 선택지가 있다', () => {
+  assert.equal(new Set(examples.map((s) => s.id)).size, 24);
+  assert.equal(examples.length, 24);
+  for (const topic of topics) assert.ok(examples.some((s) => s.category === topic));
+  for (const example of examples) assert.equal(validateDraft(example, topics), null);
+});
+test('한글과 이모지를 공유하고 판결·의견 등 추가 필드는 제외한다', () => {
+  const draft = { ...sample, body: '같이 먹을래요? 🍜 # & ?' };
+  const hash = storyFragment({ ...draft, reasonsReviewed: true, opinion: '비공개' });
+  assert.match(hash, /^#v1\.[\w-]+$/);
+  assert.deepEqual(parseFragment(hash, topics), draft);
+});
+test('불완전한 링크, 잘못된 선택지와 과도한 길이를 거절한다', () => {
+  for (const hash of [
+    '',
+    '#v1.!!',
+    '#v1.YQ',
+    '#v1.' + 'A'.repeat(8001),
+    storyFragment({ ...sample, B: sample.A }),
+  ])
+    assert.equal(parseFragment(hash, topics), null);
+  assert.equal(storyFragment({ ...sample, body: '한'.repeat(3000) }), null);
+});
+test('가로 밀기는 왼쪽 A·오른쪽 B, 짧은 이동과 세로 스크롤은 무시한다', () => {
+  assert.equal(swipeScore(-80, 4, 320, false), 10);
+  assert.equal(swipeScore(80, 4, 320, false), 0);
+  assert.equal(swipeScore(80, 4, 320, true), 3);
+  assert.equal(swipeScore(-500, 4, 320, true), 10);
+  assert.equal(swipeScore(30, 0, 320, false), null);
+  assert.equal(swipeScore(70, 100, 320, true), null);
+});

@@ -1,3 +1,5 @@
+import { SampleFeed, Topics } from './sample-feed';
+import { journeyEnabled } from './journey/enabled';
 import Link from 'next/link';
 import { categories, type PollCategory } from '@/api/poll/schema';
 import { getPolls } from '@/api/poll/server';
@@ -14,24 +16,28 @@ function feedHref(category?: PollCategory, cursor?: string) {
 export async function PollFeed({ category, cursor }: { category?: PollCategory; cursor?: string }) {
   return (
     <section className="poll-browse-flow" aria-labelledby="feed-title">
-      <h1 id="feed-title" className="poll-browse-title">
+      <h1 id="feed-title" className={journeyEnabled ? 'sr-only' : 'poll-browse-title'}>
         피드
       </h1>
-      <nav className="poll-browse-filters" aria-label="사연 카테고리">
-        <Link href="/" aria-current={!category ? 'true' : undefined} prefetch={false}>
-          전체
-        </Link>
-        {Object.entries(categories).map(([value, label]) => (
-          <Link
-            key={value}
-            href={feedHref(value as PollCategory)}
-            aria-current={category === value ? 'true' : undefined}
-            prefetch={false}
-          >
-            {label}
+      {journeyEnabled ? (
+        <Topics category={category} />
+      ) : (
+        <nav className="poll-browse-filters" aria-label="사연 카테고리">
+          <Link href="/" aria-current={!category ? 'true' : undefined} prefetch={false}>
+            전체
           </Link>
-        ))}
-      </nav>
+          {Object.entries(categories).map(([value, label]) => (
+            <Link
+              key={value}
+              href={feedHref(value as PollCategory)}
+              aria-current={category === value ? 'true' : undefined}
+              prefetch={false}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <PollFeedResults category={category} cursor={cursor} />
     </section>
   );
@@ -43,10 +49,13 @@ async function PollFeedResults({ category, cursor }: { category?: PollCategory; 
     response = await getPolls(category, cursor);
   } catch {
     return (
-      <div className="poll-browse-panel">
-        <p role="status">사연을 불러오지 못했어요.</p>
-        <PollRetry />
-      </div>
+      <>
+        <div className="poll-browse-panel">
+          <p role="status">사연을 불러오지 못했어요.</p>
+          <PollRetry />
+        </div>
+        {journeyEnabled && !cursor && <SampleFeed category={category} />}
+      </>
     );
   }
 
@@ -59,6 +68,7 @@ async function PollFeedResults({ category, cursor }: { category?: PollCategory; 
   }
 
   const { data, meta } = response;
+  if (journeyEnabled && !cursor && !data.length) return <SampleFeed category={category} />;
   return (
     <>
       <p className="poll-browse-muted">{meta.totalCount}개 · 최신순</p>
