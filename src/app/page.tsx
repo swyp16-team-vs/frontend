@@ -1,41 +1,46 @@
+import { buildKakaoStartUrl } from '@/api/auth/api';
+import { categorySchema } from '@/api/poll/schema';
 import { LoginModal } from '@/components/auth/loginModal';
 import { WelcomeModal } from '@/components/auth/welcomeModal';
-import { buildKakaoStartUrl } from '@/api/auth/api';
+import { PollFeed } from '@/components/poll/feed';
+import { Suspense } from 'react';
 
 export const instant = false;
 
-export default async function Home({
+export default function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ loginError?: string }>;
+  searchParams: Promise<{
+    loginError?: string | string[];
+    category?: string | string[];
+    cursor?: string | string[];
+  }>;
 }) {
-  const { loginError } = await searchParams;
+  return (
+    <main className="poll-browse-shell">
+      <header className="poll-browse-header">
+        <strong className="poll-browse-brand">몇대몇</strong>
+        <a className="poll-browse-link" href={buildKakaoStartUrl()}>
+          로그인
+        </a>
+      </header>
+      <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
+        <FeedContent searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
 
+async function FeedContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
+  const { loginError, category, cursor } = await searchParams;
+  const filter = categorySchema.safeParse(category);
   return (
     <>
-      {/* TODO: 피드 구현 */}
-      <main style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
-        <p style={{ color: '#888', fontSize: '0.875rem' }}>피드 (TODO)</p>
-        <a
-          href={buildKakaoStartUrl()}
-          style={{
-            display: 'inline-block',
-            marginTop: '1rem',
-            padding: '12px 20px',
-            background: '#FEE500',
-            borderRadius: '8px',
-            fontWeight: 600,
-            fontSize: '0.9375rem',
-            textDecoration: 'none',
-            color: '#000',
-          }}
-        >
-          카카오로 로그인하기
-        </a>
-      </main>
-
-      {loginError !== undefined && <LoginModal error={loginError || null} />}
+      {typeof loginError === 'string' && <LoginModal error={loginError || null} />}
       <WelcomeModal />
+      <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
+        <PollFeed category={filter.data} cursor={typeof cursor === 'string' ? cursor : undefined} />
+      </Suspense>
     </>
   );
 }
