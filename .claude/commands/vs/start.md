@@ -9,7 +9,7 @@
 
 ## 절차
 
-1. AGENTS.md와 CONVENTIONS.md에서 작업 관련 섹션을 읽는다
+1. AGENTS.md, README.md, docs/service.md에서 작업 관련 섹션을 읽고 열린 PR을 확인한다
 2. 티켓 처리:
    - 티켓 ID가 있으면 뤼이도에서 조회하여 요구사항을 확인한다
    - 없으면 뤼이도에 새 티켓을 생성한다 (제목: 요약, 설명: 빈 칸)
