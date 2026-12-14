@@ -26,4 +26,6 @@ docker run --rm -p 127.0.0.1:3000:3000 mdd-frontend:local
 
 ## 공통 UI 예제
 
-`pnpm dev`를 실행하고 [공통 UI 예제](http://localhost:3000/dev/common-ui)를 열면 A/B 선택, 판결 제출 확인, 결과 바텀시트를 볼 수 있다. 제출 오류 재현을 켜면 확인 모달에서 선택을 유지하고 다시 시도할 수 있다. 예제는 개발 서버에서만 열린다.
+`pnpm dev`를 실행하고 [공통 UI 예제](http://localhost:3000/dev/common-ui)를 열면 A/B 선택, 판결 이유 칩, 판결 제출 확인, 결과 바텀시트를 볼 수 있다. 제출 오류 재현을 켜면 확인 모달에서 선택을 유지하고 다시 시도할 수 있다. 예제는 개발 서버에서만 열린다.
+
+`SelectionChip`은 `@/components/ui/selection-chip`에서 가져온다. 필터에는 기본 톤을, 판결 이유에는 `tone="side-a"` 또는 `tone="side-b"`를 쓴다. 호출 화면에서 `selected`와 `onClick`을 전달해 단일·복수 선택을 제어한다.

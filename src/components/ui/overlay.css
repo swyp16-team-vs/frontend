@@ -9,7 +9,6 @@ html:has(.ui-overlay[open]) {
   box-sizing: border-box;
   inline-size: 100%;
   block-size: 100%;
-  block-size: 100dvh;
   max-inline-size: none;
   max-block-size: none;
   margin: 0;
