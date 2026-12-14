@@ -20,6 +20,7 @@ export function useNicknameCandidates() {
   return useQuery({
     queryKey: ['me', 'nicknameCandidate'],
     queryFn: getNicknameCandidates,
+    enabled: false, // 버튼 클릭 시 refetch()로만 호출
   });
 }
 
