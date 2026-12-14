@@ -17,7 +17,8 @@ export function useLogout() {
     mutationFn: logout,
     onSuccess: () => {
       // TODO: F-16 작성 초안 저장 구현 시 초안 삭제 연결
-      location.href = '/';
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      location.href = '/'; // 로그아웃 후 전체 새로고침으로 캐시 초기화
     },
   });
 }
