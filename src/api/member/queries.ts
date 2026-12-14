@@ -18,7 +18,7 @@ export function useMe() {
 
 export function useNicknameCandidates() {
   return useQuery({
-    queryKey: ['me', 'nicknameCandidate'],
+    queryKey: queryKeys.me.nicknameCandidate(),
     queryFn: getNicknameCandidates,
     enabled: false, // 버튼 클릭 시 refetch()로만 호출
   });
@@ -36,7 +36,7 @@ export function useConfirmNickname() {
 
 export function usePollCounts() {
   return useQuery({
-    queryKey: ['me', 'pollCounts'],
+    queryKey: queryKeys.me.pollCounts(),
     queryFn: getPollCounts,
   });
 }
