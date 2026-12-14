@@ -1,0 +1,116 @@
+.poll-browse-shell {
+  inline-size: min(100%, var(--size-content-max));
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-gutter) var(--space-8);
+  color: var(--color-text-1);
+  font: var(--type-body);
+  overflow-wrap: anywhere;
+}
+
+.poll-browse-flow {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.poll-browse-header,
+.poll-browse-card-foot,
+.poll-browse-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.poll-browse-header,
+.poll-browse-card-foot {
+  justify-content: space-between;
+}
+
+.poll-browse-header {
+  margin-block-end: var(--space-4);
+}
+
+.poll-browse-brand,
+.poll-browse-title {
+  font: var(--type-title-lg);
+}
+
+.poll-browse-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.poll-browse-filters a,
+.poll-browse-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: fit-content;
+  min-block-size: var(--size-hit);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-fill-soft);
+  color: var(--color-text-1);
+  font: var(--type-body-sm);
+}
+
+.poll-browse-filters a[aria-current='true'] {
+  background: var(--color-selected-bg);
+  color: var(--color-selected-text);
+}
+
+.poll-browse-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-gutter);
+  border: var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.poll-browse-card h2 {
+  font: var(--type-card-title);
+}
+
+.poll-browse-card:hover {
+  border-color: var(--color-focus);
+}
+
+.poll-browse-muted,
+.poll-browse-meta,
+.poll-browse-card-foot {
+  color: var(--color-text-2);
+  font: var(--type-body-sm);
+}
+
+.poll-browse-card-foot strong {
+  color: var(--color-text-1);
+}
+
+.poll-browse-body {
+  white-space: pre-wrap;
+  font: var(--type-body-reading);
+}
+
+.poll-browse-positions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.poll-browse-positions > div {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  word-break: keep-all;
+}
+
+.poll-browse-positions > div:first-child {
+  background: var(--color-a-tint);
+  color: var(--color-a-text);
+}
+
+.poll-browse-positions > div:last-child {
+  background: var(--color-b-tint);
+  color: var(--color-b-text);
+}
