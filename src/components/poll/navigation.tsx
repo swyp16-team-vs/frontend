@@ -9,9 +9,10 @@ const destinations = [
   ],
   ['판결', '/polls/new?practice=1', 'M12 3v17M6 21h12M3 7l18-2M5 7l-4 8h8L5 7Zm14-1-4 8h8l-4-8Z'],
   ['사연 쓰기', '/polls/new', 'M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4M13 21h8'],
+  ['내 사연', '/polls/new?mine=1', 'M4 3h16v18l-8-5-8 5zM8 8h8M8 12h5'],
 ] as const;
 
-export function Navigation({ active }: { active: '피드' | '판결' | '사연 쓰기' }) {
+export function Navigation({ active }: { active: (typeof destinations)[number][0] }) {
   return (
     <nav className="service-nav" aria-label="주요 메뉴">
       {destinations.map(([label, href, d]) => (

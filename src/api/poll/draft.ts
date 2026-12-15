@@ -80,3 +80,43 @@ export function parseFragment(hash: string, topics: readonly string[]) {
     return null;
   }
 }
+
+export const reportPrefix = 'poll:hidden:';
+const hours = { '3시간': 3, '6시간': 6, '12시간': 12, '24시간': 24, '3일': 72, 일주일: 168 };
+const entrySchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  story: draftSchema,
+  created: z.number().nonnegative(),
+  votes: z.number().int().nonnegative(),
+});
+export type Entry = z.infer<typeof entrySchema>;
+export function entries(raw: string | null): Entry[] {
+  if (!raw) return [];
+  const value = JSON.parse(raw);
+  // 이전 체험판은 날짜 없이 한 건만 저장했다.
+  const legacy = draftSchema.safeParse(value);
+  if (legacy.success) return [{ id: 'legacy', story: legacy.data, created: 0, votes: 0 }];
+  return z.array(entrySchema).parse(value);
+}
+export function deadline(item: Entry) {
+  return item.created ? item.created + hours[item.story.duration] * 3600000 : Infinity;
+}
+export function editable(item: Entry, now: number) {
+  return item.votes === 0 && deadline(item) > now;
+}
+export function needsReasons(a: Draft, b: Draft) {
+  return (
+    a.title !== b.title || a.mode !== b.mode || a.A !== b.A || a.B !== b.B || a.body !== b.body
+  );
+}
+export function clearPollSession(storage: Storage) {
+  for (const key of Object.keys(storage)) {
+    if (
+      key === draftKey ||
+      key === publishedKey ||
+      key.startsWith(ballotPrefix) ||
+      key.startsWith(reportPrefix)
+    )
+      storage.removeItem(key);
+  }
+}

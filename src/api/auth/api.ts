@@ -1,3 +1,4 @@
+import { clearPollSession } from '../poll/draft';
 import { apiFetch } from '../fetch';
 import type { KakaoSignupRequest, KakaoSignupResponse } from './types';
 
@@ -38,5 +39,10 @@ export async function kakaoSignup(body: KakaoSignupRequest): Promise<KakaoSignup
 
 // TODO: Authorization 헤더 형식 백엔드 확인 후 추가
 export async function logout(): Promise<void> {
-  return apiFetch<void>('/auth/logout', { method: 'POST' });
+  await apiFetch<void>('/auth/logout', { method: 'POST' });
+  try {
+    clearPollSession(sessionStorage);
+  } catch {
+    // 저장소가 차단돼도 서버 로그아웃은 완료됐다.
+  }
 }
