@@ -30,11 +30,16 @@ export function Deck({ id, shared }: { id: string | null; shared: boolean }) {
       : examples.findIndex((s) => s.id === id);
   const example = examples[index];
   const story = shared ? parseFragment(hash, Object.values(categories)) : example;
+  const empty = !shared && id === null && !example;
   if (!story)
     return (
       <section className="journey-stack">
-        <h2>사연을 열 수 없어요</h2>
-        <p>링크가 끝까지 복사됐는지 확인해 주세요.</p>
+        <h2>{empty ? '표시할 사연이 없어요' : '사연을 열 수 없어요'}</h2>
+        <p>
+          {empty
+            ? '이 탭에서 예시 사연을 모두 가렸어요.'
+            : '링크가 끝까지 복사됐는지 확인해 주세요.'}
+        </p>
         <Link className="poll-browse-link" href="/">
           피드로 돌아가기
         </Link>

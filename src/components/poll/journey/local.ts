@@ -4,7 +4,7 @@ import {
   publishedKey,
   ballotPrefix,
   reportPrefix,
-  entries,
+  loadStories,
   editable,
   type Entry,
   type Draft,
@@ -18,7 +18,7 @@ const ballotSchema = z.object({
 export type Ballot = z.infer<typeof ballotSchema>;
 
 export function listStories() {
-  return entries(sessionStorage.getItem(publishedKey));
+  return loadStories(sessionStorage);
 }
 export function publish(story: Draft, original?: Entry) {
   const all = listStories();

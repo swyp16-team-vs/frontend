@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-export const publishedKey = 'poll:published:v1';
+export const legacyPublishedKey = 'poll:published:v1';
+export const publishedKey = 'poll:published:v2';
 export const ballotPrefix = 'poll:vote:';
 export const draftKey = 'poll:draft:v1';
 export const durations = ['3시간', '6시간', '12시간', '24시간', '3일', '일주일'] as const;
@@ -98,6 +99,28 @@ export function entries(raw: string | null): Entry[] {
   if (legacy.success) return [{ id: 'legacy', story: legacy.data, created: 0, votes: 0 }];
   return z.array(entrySchema).parse(value);
 }
+// 구버전으로 돌아가서 새로 쓴 글도 다음 조회에서 합친다. v2 쓰기 실패 시 원본을 남긴다.
+export function loadStories(storage: Storage) {
+  const current = entries(storage.getItem(publishedKey));
+  const old = storage.getItem(legacyPublishedKey);
+  if (!old) return current;
+  const merged = [...current];
+  for (const entry of entries(old)) {
+    if (
+      merged.some(
+        (item) =>
+          item.id === entry.id && JSON.stringify(item.story) === JSON.stringify(entry.story),
+      )
+    )
+      continue;
+    let id = entry.id;
+    while (merged.some((item) => item.id === id)) id += '-old';
+    merged.unshift({ ...entry, id });
+  }
+  storage.setItem(publishedKey, JSON.stringify(merged));
+  storage.removeItem(legacyPublishedKey);
+  return merged;
+}
 export function deadline(item: Entry) {
   return item.created ? item.created + hours[item.story.duration] * 3600000 : Infinity;
 }
@@ -113,6 +136,7 @@ export function clearPollSession(storage: Storage) {
   for (const key of Object.keys(storage)) {
     if (
       key === draftKey ||
+      key === legacyPublishedKey ||
       key === publishedKey ||
       key.startsWith(ballotPrefix) ||
       key.startsWith(reportPrefix)
