@@ -103,27 +103,15 @@ export function entries(raw: string | null): Entry[] {
   if (legacy.success) return [{ id: 'legacy', story: legacy.data, created: 0, votes: 0 }];
   return z.array(entrySchema).parse(value);
 }
-// 구버전으로 돌아가서 새로 쓴 글도 다음 조회에서 합친다. v2 쓰기 실패 시 원본을 남긴다.
+// 조회는 저장소에 쓰지 않는다. 구버전의 한 건은 새 목록과 별개로 유지한다.
 export function loadStories(storage: Storage) {
-  const current = entries(storage.getItem(publishedKey));
-  const old = storage.getItem(legacyPublishedKey);
-  if (!old) return current;
-  const merged = [...current];
-  for (const entry of entries(old)) {
-    if (
-      merged.some(
-        (item) =>
-          item.id === entry.id && JSON.stringify(item.story) === JSON.stringify(entry.story),
-      )
-    )
-      continue;
-    let id = entry.id;
-    while (merged.some((item) => item.id === id)) id += '-old';
-    merged.unshift({ ...entry, id });
-  }
-  storage.setItem(publishedKey, JSON.stringify(merged));
-  storage.removeItem(legacyPublishedKey);
-  return merged;
+  const items = entries(storage.getItem(publishedKey));
+  const raw = storage.getItem(legacyPublishedKey);
+  if (raw === null) return { items, legacyError: false };
+  const story = restoreDraft(raw);
+  if (!story) return { items, legacyError: true };
+  const old: Entry = { id: 'v1', created: 0, votes: 0, story };
+  return { items: [...items, old], legacyError: false };
 }
 export function deadline(item: Entry) {
   return item.created ? item.created + hours[item.story.duration] * 3600000 : Infinity;

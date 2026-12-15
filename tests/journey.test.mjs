@@ -128,30 +128,26 @@ test('로그아웃은 사연·초안·판결·가림만 정리한다', () => {
 });
 
 import { loadStories, legacyPublishedKey } from '../src/api/poll/draft.ts';
-test('구버전으로 돌아가 새 글을 올려도 이전 목록을 보존한다', () => {
-  const data = new Map([[legacyPublishedKey, JSON.stringify(sample)]]);
+test('구버전과 같은 내용의 새 사연도 별개로 표시하고 조회 시 쓰지 않는다', () => {
+  const data = new Map([
+    [legacyPublishedKey, JSON.stringify(sample)],
+    [publishedKey, JSON.stringify([{ id: 'a', story: sample, created: 1, votes: 0 }])],
+  ]);
   const store = {
     getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => data.set(k, v),
-    removeItem: (k) => data.delete(k),
+    setItem() {
+      throw Error('quota');
+    },
   };
-  assert.throws(() =>
-    loadStories({
-      ...store,
-      setItem() {
-        throw Error('quota');
-      },
-    }),
-  );
-  assert.ok(data.has(legacyPublishedKey));
-  assert.equal(loadStories(store).length, 1);
-  assert.equal(data.has(legacyPublishedKey), false);
-  data.set(legacyPublishedKey, JSON.stringify({ ...sample, title: '새 글' }));
-  const list = loadStories(store);
   assert.deepEqual(
-    list.map((e) => e.story.title),
-    ['새 글', sample.title],
+    loadStories(store).items.map((item) => item.id),
+    ['a', 'v1'],
   );
-  assert.equal(new Set(list.map((e) => e.id)).size, 2);
-  assert.deepEqual(loadStories(store), list);
+  data.set(legacyPublishedKey, '{');
+  assert.equal(loadStories(store).legacyError, true);
+  assert.deepEqual(
+    loadStories(store).items.map((item) => item.id),
+    ['a'],
+  );
+  assert.equal(data.get(legacyPublishedKey), '{');
 });
