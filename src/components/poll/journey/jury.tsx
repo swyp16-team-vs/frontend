@@ -56,11 +56,14 @@ export function Jury({
   const [fail, setFail] = useState(false);
   const [error, setError] = useState('');
   const side = score === null ? null : leaning(score);
-  const choices = side ? story.reasons[side].map((r) => r.trim()).filter(Boolean) : [];
+  const common = scale ? story.reasons.COMMON : undefined;
+  const choices = (common ?? (side ? story.reasons[side] : []))
+    .map((r) => r.trim())
+    .filter(Boolean);
   const label = scale ? ratio(score ?? 5) : side + '편';
   function select(n: number, via: 'button' | 'slider' | 'swipe' = 'button') {
     method.current = via;
-    if (leaning(n) !== side) setIndices([]);
+    if (!common && leaning(n) !== side) setIndices([]);
     setScore(n);
     setError('');
   }
@@ -223,7 +226,7 @@ export function Jury({
                 {choices.map((reason, i) => (
                   <SelectionChip
                     key={i}
-                    tone={side === 'A' ? 'side-a' : 'side-b'}
+                    tone={common ? 'neutral' : side === 'A' ? 'side-a' : 'side-b'}
                     selected={indices.includes(i)}
                     onClick={() =>
                       setIndices(
