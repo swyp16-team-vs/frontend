@@ -126,28 +126,3 @@ test('로그아웃은 사연·초안·판결·가림만 정리한다', () => {
   clearPollSession(storage);
   assert.deepEqual(Object.keys(storage), ['other', 'removeItem']);
 });
-
-import { loadStories, legacyPublishedKey } from '../src/api/poll/draft.ts';
-test('구버전과 같은 내용의 새 사연도 별개로 표시하고 조회 시 쓰지 않는다', () => {
-  const data = new Map([
-    [legacyPublishedKey, JSON.stringify(sample)],
-    [publishedKey, JSON.stringify([{ id: 'a', story: sample, created: 1, votes: 0 }])],
-  ]);
-  const store = {
-    getItem: (k) => data.get(k) ?? null,
-    setItem() {
-      throw Error('quota');
-    },
-  };
-  assert.deepEqual(
-    loadStories(store).items.map((item) => item.id),
-    ['a', 'v1'],
-  );
-  data.set(legacyPublishedKey, '{');
-  assert.equal(loadStories(store).legacyError, true);
-  assert.deepEqual(
-    loadStories(store).items.map((item) => item.id),
-    ['a'],
-  );
-  assert.equal(data.get(legacyPublishedKey), '{');
-});

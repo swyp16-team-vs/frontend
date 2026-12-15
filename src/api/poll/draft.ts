@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-export const legacyPublishedKey = 'poll:published:v1';
-export const publishedKey = 'poll:published:v2';
+export const publishedKey = 'poll:published:v1';
 export const ballotPrefix = 'poll:vote:';
 export const draftKey = 'poll:draft:v1';
 export const durations = ['3시간', '6시간', '12시간', '24시간', '3일', '일주일'] as const;
@@ -99,16 +98,6 @@ export function entries(raw: string | null): Entry[] {
   if (legacy.success) return [{ id: 'legacy', story: legacy.data, created: 0, votes: 0 }];
   return z.array(entrySchema).parse(value);
 }
-// 조회는 저장소에 쓰지 않는다. 구버전의 한 건은 새 목록과 별개로 유지한다.
-export function loadStories(storage: Storage) {
-  const items = entries(storage.getItem(publishedKey));
-  const raw = storage.getItem(legacyPublishedKey);
-  if (raw === null) return { items, legacyError: false };
-  const story = restoreDraft(raw);
-  if (!story) return { items, legacyError: true };
-  const old: Entry = { id: 'v1', created: 0, votes: 0, story };
-  return { items: [...items, old], legacyError: false };
-}
 export function deadline(item: Entry) {
   return item.created ? item.created + hours[item.story.duration] * 3600000 : Infinity;
 }
@@ -124,7 +113,6 @@ export function clearPollSession(storage: Storage) {
   for (const key of Object.keys(storage)) {
     if (
       key === draftKey ||
-      key === legacyPublishedKey ||
       key === publishedKey ||
       key.startsWith(ballotPrefix) ||
       key.startsWith(reportPrefix)

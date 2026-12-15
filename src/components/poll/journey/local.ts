@@ -1,11 +1,10 @@
 import { z } from 'zod';
 import {
   draftKey,
-  legacyPublishedKey,
   publishedKey,
   ballotPrefix,
   reportPrefix,
-  loadStories,
+  entries,
   editable,
   type Entry,
   type Draft,
@@ -19,10 +18,10 @@ const ballotSchema = z.object({
 export type Ballot = z.infer<typeof ballotSchema>;
 
 export function listStories() {
-  return loadStories(sessionStorage);
+  return entries(sessionStorage.getItem(publishedKey));
 }
 export function publish(story: Draft, original?: Entry) {
-  const all = listStories().items;
+  const all = listStories();
   const id = original?.id ?? crypto.randomUUID();
   if (original) {
     const current = all.find((item) => item.id === id);
@@ -34,27 +33,17 @@ export function publish(story: Draft, original?: Entry) {
       throw new Error('stale');
   }
   const item = { id, story, created: original?.created ?? Date.now(), votes: 0 };
-  if (id === 'v1') sessionStorage.setItem(legacyPublishedKey, JSON.stringify(story));
-  else {
-    const current = all.filter((old) => old.id !== 'v1');
-    sessionStorage.setItem(
-      publishedKey,
-      JSON.stringify(
-        original ? current.map((old) => (old.id === id ? item : old)) : [item, ...current],
-      ),
-    );
-  }
+  sessionStorage.setItem(
+    publishedKey,
+    JSON.stringify(original ? all.map((old) => (old.id === id ? item : old)) : [item, ...all]),
+  );
   if (!original) sessionStorage.removeItem(draftKey);
   return id;
 }
 export function removeStory(id: string) {
-  if (id === 'v1') {
-    sessionStorage.removeItem(legacyPublishedKey);
-    return;
-  }
   sessionStorage.setItem(
     publishedKey,
-    JSON.stringify(listStories().items.filter((item) => item.id !== id && item.id !== 'v1')),
+    JSON.stringify(listStories().filter((item) => item.id !== id)),
   );
 }
 export type Target = 'story' | 'opinion';

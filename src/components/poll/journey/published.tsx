@@ -19,11 +19,7 @@ export function Published({
   onEdit: (entry: Entry) => void;
 }) {
   const router = useRouter();
-  const [snapshot, setSnapshot] = useState<{
-    items: Entry[];
-    now: number;
-    legacyError: boolean;
-  } | null>();
+  const [snapshot, setSnapshot] = useState<{ items: Entry[]; now: number } | null>();
   const closed = useSearchParams().get('tab') === 'closed';
   const listUrl = '/polls/new?mine=1' + (closed ? '&tab=closed' : '');
   function setClosed(value: boolean) {
@@ -33,7 +29,7 @@ export function Published({
   const [error, setError] = useState(false);
   function refresh() {
     try {
-      setSnapshot({ ...listStories(), now: Date.now() });
+      setSnapshot({ items: listStories(), now: Date.now() });
     } catch {
       setSnapshot(null);
     }
@@ -61,9 +57,6 @@ export function Published({
   }
   return (
     <section className="journey-stack">
-      {snapshot.legacyError && (
-        <p role="status">이전 버전의 사연을 읽지 못했어요. 원본은 이 탭에 남겨 두었어요.</p>
-      )}
       <div className="mine-summary">
         <p>이 탭에 올린 사연</p>
         <h2>총 {items.length}건</h2>
