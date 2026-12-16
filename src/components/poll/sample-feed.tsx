@@ -38,7 +38,7 @@ export function Topics({ category }: { category?: PollCategory }) {
   const href = (id: string) => (id ? '/?category=' + id : '/');
   return (
     <>
-      <div className={`service-topics${hide ? 'topics-hide' : ''}`}>
+      <div className={['service-topics', hide && 'topics-hide'].filter(Boolean).join(' ')}>
         <nav ref={strip} className="poll-browse-filters" aria-label="사연 카테고리">
           {topics.map((id) => (
             <Link
