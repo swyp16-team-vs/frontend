@@ -144,7 +144,7 @@ function ProfileCard() {
       </h2>
 
       <div style={c.profileRow}>
-        <span style={c.avatar}>#{imgProfile}</span>
+        <span style={c.avatar}>{imgProfile ?? nickname[0]}</span>
         <div style={{ display: 'grid', gap: '4px' }}>
           <p style={c.nickname}>{nickname}</p>
           <p style={c.levelRow}>

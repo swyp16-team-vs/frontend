@@ -120,3 +120,16 @@ test('사연 수가 0인 응답과 잘못된 응답을 구별한다', () => {
     assert.equal(PollCountsSchema.safeParse({ data: { pollCount } }).success, false);
   }
 });
+
+test('혼합 배포 중 이전 프로필 문자열을 허용하고 잘못된 숫자 ID는 거부한다', () => {
+  const data = { nickname: '예시', level: 4, levelName: '배심원', totalPoints: 837 };
+  assert.equal(MemberProfileSchema.safeParse({ data }).success, false);
+  assert.equal(
+    MemberProfileSchema.safeParse({ data: { ...data, profileImage: '' } }).success,
+    true,
+  );
+  assert.equal(
+    MemberProfileSchema.safeParse({ data: { ...data, profileImage: '', imgProfile: 0 } }).success,
+    false,
+  );
+});

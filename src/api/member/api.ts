@@ -10,7 +10,7 @@ import type {
 } from './types';
 
 export async function getMe(): Promise<MemberProfile> {
-  return MemberProfileSchema.parse(await apiFetch<unknown>('/members/me'));
+  return MemberProfileSchema.parse(await apiFetch<unknown>('/members/me', { cache: 'no-store' }));
 }
 
 export async function getNicknameCandidates(): Promise<NicknameCandidate> {
@@ -28,7 +28,9 @@ export async function confirmNickname(
 }
 
 export async function getPollCounts(): Promise<PollCounts> {
-  return PollCountsSchema.parse(await apiFetch<unknown>('/members/me/mypolls'));
+  return PollCountsSchema.parse(
+    await apiFetch<unknown>('/members/me/mypolls', { cache: 'no-store' }),
+  );
 }
 
 export async function withdrawMember(body: WithdrawRequest): Promise<void> {
