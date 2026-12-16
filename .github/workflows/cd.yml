@@ -8,7 +8,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: frontend-dev-cd
+  group: frontend-prod-cd
   cancel-in-progress: false
 
 defaults:
@@ -17,15 +17,15 @@ defaults:
 
 env:
   AWS_REGION: ${{ vars.AWS_REGION }}
-  AWS_ROLE_ARN: ${{ vars.DEV_AWS_ROLE_ARN }}
-  ECR_REPOSITORY: ${{ vars.DEV_ECR_REPOSITORY }}
-  EC2_INSTANCE_ID: ${{ vars.DEV_EC2_INSTANCE_ID }}
-  K8S_NAMESPACE: ${{ vars.DEV_K8S_NAMESPACE }}
+  AWS_ROLE_ARN: ${{ vars.PROD_AWS_ROLE_ARN }}
+  ECR_REPOSITORY: ${{ vars.PROD_ECR_REPOSITORY }}
+  EC2_INSTANCE_ID: ${{ vars.PROD_EC2_INSTANCE_ID }}
+  K8S_NAMESPACE: ${{ vars.PROD_K8S_NAMESPACE }}
 
 jobs:
-  deploy-dev:
-    name: DEV Frontend Build and Deploy
-    if: github.ref == 'refs/heads/dev' && github.event_name == 'push'
+  deploy-prod:
+    name: PROD Frontend Build and Deploy
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -41,9 +41,9 @@ jobs:
       - name: 배포 설정 검증
         run: |
           [[ "$AWS_REGION" == "ap-northeast-2" ]]
-          [[ "$ECR_REPOSITORY" == "swypvs-dev-frontend" ]]
-          [[ "$K8S_NAMESPACE" == "swypvs-dev" ]]
-          [[ "$AWS_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/swypvs-dev-frontend-cicd-role$ ]]
+          [[ "$ECR_REPOSITORY" == "swypvs-prod-frontend" ]]
+          [[ "$K8S_NAMESPACE" == "swypvs-prod" ]]
+          [[ "$AWS_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/swypvs-prod-frontend-cicd-role$ ]]
           [[ "$EC2_INSTANCE_ID" =~ ^i-[0-9a-f]+$ ]]
           test -f Dockerfile
 
@@ -74,7 +74,7 @@ jobs:
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          TAG="dev-$(TZ=Asia/Seoul date +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
+          TAG="prod-$(TZ=Asia/Seoul date +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
           IMAGE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}:${TAG}"
 
           {
@@ -93,7 +93,7 @@ jobs:
         run: |
           docker build \
             --platform linux/amd64 \
-            --build-arg "NEXT_PUBLIC_SITE_URL=${{ vars.DEV_NEXT_PUBLIC_SITE_URL }}" \
+            --build-arg "NEXT_PUBLIC_SITE_URL=${{ vars.PROD_NEXT_PUBLIC_SITE_URL }}" \
             -t "$IMAGE_URI" .
 
       # ========================================
@@ -113,11 +113,13 @@ jobs:
           IMAGE_URI: ${{ steps.image.outputs.uri }}
         run: |
           # 배포 대상 검증
-          [[ "$IMAGE_URI" =~ ^[0-9]{12}\.dkr\.ecr\.ap-northeast-2\.amazonaws\.com/swypvs-dev-frontend:dev-[a-zA-Z0-9-]+$ ]]
-          [[ "$K8S_NAMESPACE" == "swypvs-dev" ]]
+          [[ "$IMAGE_URI" =~ ^[0-9]{12}\.dkr\.ecr\.ap-northeast-2\.amazonaws\.com/swypvs-prod-frontend:prod-[a-zA-Z0-9-]+$ ]]
+          [[ "$K8S_NAMESPACE" == "swypvs-prod" ]]
 
           SCRIPT=$(cat <<'REMOTE'
           set -Eeuo pipefail
+
+          exec 9>/var/lock/swypvs-prod-frontend-deploy.lock; flock -n 9 || exit 1
 
           IMAGE_URI="$1"
           NAMESPACE="$2"
@@ -299,7 +301,7 @@ jobs:
           IMAGE_URI: ${{ steps.image.outputs.uri }}
         run: |
           {
-            echo "### DEV Frontend Deployment"
+            echo "### PROD Frontend Deployment"
             echo "- Image: $IMAGE_URI"
             echo "- Namespace: $K8S_NAMESPACE"
             echo "- Result: Success"
