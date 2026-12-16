@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { storyFragment, type Draft } from '@/api/poll/draft';
 
-export function Share({ story, id }: { story: Draft; id?: string }) {
+export function Share({ story, id, compact }: { story: Draft; id?: string; compact?: boolean }) {
   const [confirm, setConfirm] = useState(false);
   const [message, setMessage] = useState('');
   const [manual, setManual] = useState('');
@@ -44,10 +44,29 @@ export function Share({ story, id }: { story: Draft; id?: string }) {
   return (
     <div className="share-story">
       <Button
-        variant={id ? 'secondary' : 'primary'}
+        aria-label={compact ? '사연 공유하기' : undefined}
+        variant={compact || id ? 'secondary' : 'primary'}
         onClick={() => (id ? share() : setConfirm(true))}
       >
-        {id ? '사연 공유하기' : '친구에게 판결 부탁하기'}
+        {compact ? (
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 15V3m-5 5 5-5 5 5M4 13v7h16v-7" />
+          </svg>
+        ) : id ? (
+          '사연 공유하기'
+        ) : (
+          '친구에게 판결 부탁하기'
+        )}
       </Button>
       {message && <p role="status">{message}</p>}
       {manual && (

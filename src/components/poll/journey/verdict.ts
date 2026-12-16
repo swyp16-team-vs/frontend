@@ -35,3 +35,10 @@ export function sampleDecision(story: Draft) {
     reason: (story.reasons.COMMON ?? story.reasons[side]).find((r) => r.trim()) ?? story[side],
   };
 }
+
+export function durationLabel(duration: Draft['duration']) {
+  if (duration === '24시간') return 'D-1';
+  if (duration === '3일') return 'D-3';
+  if (duration === '일주일') return 'D-7';
+  return duration;
+}

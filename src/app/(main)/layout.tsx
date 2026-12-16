@@ -4,7 +4,11 @@ export default function MainLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
       <GnbHeader />
-      <div style={{ paddingTop: 'calc(60px + env(safe-area-inset-top))' }}>{children}</div>
+      <div
+        style={{ paddingTop: 'calc(var(--size-nav) + var(--space-2) + env(safe-area-inset-top))' }}
+      >
+        {children}
+      </div>
     </>
   );
 }
