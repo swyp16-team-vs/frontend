@@ -1,3 +1,4 @@
+import { durationLabel } from '../src/components/poll/journey/verdict.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blankDraft, restoreDraft, validateDraft } from '../src/api/poll/draft.ts';
@@ -150,4 +151,15 @@ test('구버전과 같은 내용의 새 사연도 별개로 표시하고 조회 
     ['a'],
   );
   assert.equal(data.get(legacyPublishedKey), '{');
+});
+
+test('피드와 판결 카드의 기한 칩은 하루부터 D-day로 표시한다', () => {
+  assert.deepEqual(['3시간', '6시간', '12시간', '24시간', '3일', '일주일'].map(durationLabel), [
+    '3시간',
+    '6시간',
+    '12시간',
+    'D-1',
+    'D-3',
+    'D-7',
+  ]);
 });

@@ -164,3 +164,80 @@
 .journey [role='alert'] {
   color: var(--color-status-danger);
 }
+
+.journey .journey-swipe h2 {
+  text-align: center;
+  text-wrap: balance;
+  font: var(--type-title-md);
+}
+.journey .journey-duel strong {
+  background: transparent;
+  color: var(--color-text-1);
+  padding: 0;
+  text-align: left;
+  font: var(--type-label-strong);
+}
+.journey .journey-duel .journey-B {
+  text-align: right;
+}
+.journey-B .poll-pal {
+  margin-inline-start: auto;
+}
+.journey-duel .poll-pal {
+  width: var(--size-btn-sm);
+  height: var(--size-btn-sm);
+  margin-bottom: var(--space-1);
+}
+.journey-duel b {
+  margin-top: var(--space-2);
+  color: var(--color-text-3);
+}
+.journey-duel {
+  border-bottom: var(--border-default);
+  padding-block: var(--space-4);
+}
+.journey.service-journey[data-practice='true'] {
+  background: var(--color-bg-arena);
+  padding-top: calc(var(--size-nav) + var(--space-2) + env(safe-area-inset-top));
+}
+.journey[data-practice='true'] > .journey-stack {
+  margin-top: 0;
+  gap: var(--space-3);
+}
+.journey[data-practice='true'] article {
+  display: flex;
+  flex-direction: column;
+  min-height: 52dvh;
+  border: 0;
+  box-shadow: var(--shadow-md);
+}
+.journey[data-practice='true'] .swipe-hint {
+  margin-top: auto;
+}
+.jury-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font: var(--type-caption);
+  color: var(--color-text-2);
+}
+.jury-tools .topic-label {
+  border-radius: var(--radius-full);
+  font: var(--type-chip);
+  padding-inline: var(--space-2);
+}
+.jury-tools .topic-label + span {
+  margin-right: auto;
+}
+.jury-tools > .ui-button,
+.jury-tools > .share-story > .ui-button {
+  width: var(--size-hit);
+  min-height: var(--size-hit);
+  height: var(--size-hit);
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+.jury-tools .share-story:has(> p, > input) {
+  flex-basis: 100%;
+}

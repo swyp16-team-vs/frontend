@@ -63,7 +63,7 @@ export async function GnbHeader() {
         .gnb-wm2 { stop-color:var(--color-gnb-wm-to,#2c405b) }
       `}</style>
       <header
-        className="fixed inset-x-0 top-0 z-[16] px-3"
+        className="fixed inset-x-0 top-0 z-[16] mx-auto w-full max-w-[var(--size-content-max)] px-3"
         style={{ paddingTop: 'max(8px, calc(env(safe-area-inset-top) + 4px))' }}
       >
         {/* glass bar */}
@@ -79,7 +79,7 @@ export async function GnbHeader() {
           }}
         >
           {/* 콘텐츠 */}
-          <div className="flex min-h-[36px] items-center gap-2 py-2 pr-2 pl-3">
+          <div className="flex min-h-[36px] items-center gap-2 py-1 pr-2 pl-3">
             {/* 로고 — 아이콘 ↔ 워드마크 교차 */}
             <Link
               href="/"

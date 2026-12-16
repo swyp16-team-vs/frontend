@@ -3,7 +3,7 @@ import { record } from './events';
 
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { startTransition, useEffect, useRef, useState } from 'react';
+import { type ReactNode, startTransition, useEffect, useRef, useState } from 'react';
 import { buildKakaoStartUrl } from '@/api/auth/api';
 import {
   blankDraft,
@@ -34,11 +34,11 @@ import './journey.css';
 
 const topics = Object.values(categories);
 
-export function StoryJourney() {
+export function StoryJourney({ header }: { header: ReactNode }) {
   const params = useSearchParams();
-  return <Journey key={params.toString()} />;
+  return <Journey header={header} key={params.toString()} />;
 }
-function Journey() {
+function Journey({ header }: { header: ReactNode }) {
   const params = useSearchParams();
   const router = useRouter();
   const shared = params.get('shared') === '1';
@@ -47,24 +47,25 @@ function Journey() {
   const [entry, setEntry] = useState<Entry>();
   const [preview, setPreview] = useState<Draft | null>(null);
   return (
-    <main className="poll-browse-shell journey service-journey">
-      <header className="poll-browse-header">
-        <h1>
-          {practice
-            ? '판결'
-            : entry
-              ? '사연 수정'
-              : mine
-                ? '내 사연'
-                : preview
-                  ? '배심원 미리보기'
-                  : '사연 올리기'}
-        </h1>
-        <Link className="poll-browse-link" href="/" aria-label="닫고 피드로">
-          ✕
-        </Link>
-      </header>
-      <p className="journey-note">체험판 · 실제 등록과 판결 집계는 되지 않아요.</p>
+    <main className="poll-browse-shell journey service-journey" data-practice={practice}>
+      {practice ? (
+        <>
+          {header}
+          <h1 className="sr-only">판결</h1>
+        </>
+      ) : (
+        <>
+          <header className="poll-browse-header">
+            <h1>
+              {entry ? '사연 수정' : mine ? '내 사연' : preview ? '배심원 미리보기' : '사연 올리기'}
+            </h1>
+            <Link className="poll-browse-link" href="/" aria-label="닫고 피드로">
+              ✕
+            </Link>
+          </header>
+          <p className="journey-note">체험판 · 실제 등록과 판결 집계는 되지 않아요.</p>
+        </>
+      )}
       {practice ? (
         <Deck id={params.get('case')} shared={shared} />
       ) : mine && !entry ? (
@@ -88,7 +89,7 @@ function Journey() {
           </div>
         </>
       )}
-      <Navigation active={practice ? '판결' : mine ? '내 사연' : '사연 쓰기'} />
+      {(practice || mine) && !entry && <Navigation active={practice ? '판결' : '마이'} />}
     </main>
   );
 }

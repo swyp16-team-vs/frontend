@@ -1,3 +1,4 @@
+import { GnbHeader } from '@/components/ui/gnb-header';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { StoryJourney } from '@/components/poll/journey/story-journey';
@@ -9,7 +10,7 @@ export default function NewStoryPage() {
   if (!journeyEnabled) notFound();
   return (
     <Suspense fallback={<p>초안을 확인하고 있어요.</p>}>
-      <StoryJourney />
+      <StoryJourney header={<GnbHeader />} />
     </Suspense>
   );
 }

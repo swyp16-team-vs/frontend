@@ -1,3 +1,5 @@
+import { TopicIcon } from '../topic-icon';
+import { Pal } from '../arena';
 import { Report } from './report';
 import { record } from './events';
 import { isHidden, type Target } from './local';
@@ -10,6 +12,7 @@ import { SelectionChip } from '@/components/ui/selection-chip';
 import { saveBallot, type Ballot as Vote } from './local';
 import { Share } from './share';
 import {
+  durationLabel,
   sampleDecision,
   swipeScore,
   leaning,
@@ -113,16 +116,6 @@ export function Jury({
           }}
         />
       )}
-      <div className="poll-browse-header">
-        <span>
-          {story.category} · 마감까지 {story.duration}
-        </span>
-        {!vote && (
-          <Button variant="secondary" aria-label="사연 메뉴" onClick={() => setPanel('menu')}>
-            ⋯
-          </Button>
-        )}
-      </div>
       <article
         className={'poll-browse-panel' + (vote ? '' : ' journey-swipe')}
         style={drag ? { transform: 'rotate(' + drag * 4 + 'deg)' } : undefined}
@@ -163,23 +156,43 @@ export function Jury({
           setDrag(0);
         }}
       >
+        <div className="jury-tools" onPointerDown={(e) => e.stopPropagation()}>
+          <span
+            className="topic-label"
+            style={{
+              background: 'var(--category-' + story.category + '-bg)',
+              color: 'var(--category-' + story.category + '-fg)',
+            }}
+          >
+            <TopicIcon name={story.category} />
+            {story.category}
+          </span>
+          <span>
+            <span className="sr-only">마감까지 </span>
+            {durationLabel(story.duration)}
+          </span>
+          {!edit && <Share story={story} id={exampleId} compact />}
+          {!vote && (
+            <Button variant="secondary" aria-label="사연 메뉴" onClick={() => setPanel('menu')}>
+              ⋯
+            </Button>
+          )}
+        </div>
         <h2>{story.title}</h2>
         <div className="journey-duel">
           <strong className="journey-A">
-            A<br />
-            {story.A}
+            <Pal side="a" />A · {story.A}
           </strong>
           <span>
-            {scale ? '정도형' : '양자택일'}
+            <span className="mode-bubble">{scale ? '정도형' : '양자택일'}</span>
             <b>{scale ? ratio(score ?? 5) : 'VS'}</b>
           </span>
           <strong className="journey-B">
-            B<br />
-            {story.B}
+            <Pal side="b" />B · {story.B}
           </strong>
         </div>
         {story.body && <p className="poll-browse-body">{story.body}</p>}
-        {!vote && <p className="swipe-hint">← A편 · 카드를 좌우로 밀거나 아래에서 선택 · B편 →</p>}
+        {!vote && <p className="swipe-hint">체험판 · 실제 집계에는 반영되지 않아요.</p>}
       </article>
       {unsaved && <p role="status">이 탭에 판결을 저장하지 못했어요.</p>}
       {vote ? (
@@ -282,7 +295,7 @@ export function Jury({
           </Button>
         </>
       )}
-      {!edit && <Share story={story} id={exampleId} />}
+
       {edit && (
         <Button variant="secondary" onClick={edit}>
           작성으로 돌아가기
