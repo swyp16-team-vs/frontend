@@ -4,6 +4,7 @@ import { buildKakaoStartUrl } from '@/api/auth/api';
 import { getTodayVoteCount } from '@/api/poll/server';
 import { MemberProfileSchema } from '@/api/member/schema';
 import { serverFetchWithCookies } from '@/api/server-fetch';
+import { HelpButton } from './how-to-use-overlay';
 
 async function getMeForHeader() {
   const cookieStore = await cookies();
@@ -38,7 +39,7 @@ export async function GnbHeader() {
           98%,100% { opacity:0; transform:translateY(6px) }
         }
         @keyframes gnbHelpPing {
-          0%        { box-shadow:0 0 0 0 color-mix(in srgb,var(--color-ink-brand) 45%,transparent) }
+          0%        { box-shadow:0 0 0 0 color-mix(in srgb,var(--color-selected-bg) 45%,transparent) }
           70%,100%  { box-shadow:0 0 0 10px transparent }
         }
         .gnb-bm-ic  { animation:gnbBmIc  9s   ease-in-out infinite }
@@ -248,7 +249,7 @@ export async function GnbHeader() {
                   <VoteCount count={todayCount} />
                   <a
                     href={buildKakaoStartUrl()}
-                    className="flex h-[34px] shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-ink-brand)] px-3 text-[13px] leading-none font-extrabold tracking-[-0.325px] text-[var(--color-surface)]"
+                    className="flex h-[34px] shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-selected-bg)] px-3 text-[13px] leading-none font-extrabold tracking-[-0.325px] text-[var(--color-selected-text)]"
                   >
                     로그인
                   </a>
@@ -275,23 +276,6 @@ function VoteCount({ count }: { count: number }) {
         <span className="tracking-[-0.12px] text-[var(--color-text-3)]">건 판결</span>
       </span>
     </div>
-  );
-}
-
-function HelpButton() {
-  return (
-    <button
-      type="button"
-      aria-label="조작 방법 보기"
-      className="gnb-help-ping flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--color-ink-brand)] shadow-[0_4px_10px_-4px_rgba(0,0,0,0.35)]"
-    >
-      <span
-        aria-hidden
-        className="text-[15px] leading-[1.35] font-extrabold tracking-[-0.375px] text-[var(--color-surface)]"
-      >
-        ?
-      </span>
-    </button>
   );
 }
 

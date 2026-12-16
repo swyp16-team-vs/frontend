@@ -6,6 +6,7 @@ html:has(.ui-overlay[open]) {
 .ui-overlay {
   position: fixed;
   inset: 0;
+  outline: none;
   box-sizing: border-box;
   inline-size: 100%;
   block-size: 100%;
@@ -40,6 +41,33 @@ html:has(.ui-overlay[open]) {
   align-items: end;
   padding-block-start: max(var(--space-4), env(safe-area-inset-top, 0px));
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+
+.ui-overlay[data-placement='full'] {
+  align-items: stretch;
+  justify-items: stretch;
+  overflow-y: auto;
+}
+
+.ui-overlay-fullscreen {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-block-size: 100%;
+  background: var(--color-bg-arena);
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-overlay[open] .ui-overlay-fullscreen {
+    animation: ui-fullscreen-enter var(--duration-sheet) var(--easing-sheet) both;
+  }
+}
+
+@keyframes ui-fullscreen-enter {
+  from {
+    opacity: 0;
+  }
 }
 
 .ui-overlay-confirm,

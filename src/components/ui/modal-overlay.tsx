@@ -16,7 +16,7 @@ type ModalOverlayProps = Pick<
   'aria-labelledby' | 'aria-describedby' | 'children'
 > & {
   open: boolean;
-  placement: 'center' | 'bottom';
+  placement: 'center' | 'bottom' | 'full';
   onDismiss: (reason: OverlayDismissReason) => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
