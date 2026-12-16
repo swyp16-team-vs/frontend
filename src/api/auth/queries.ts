@@ -1,4 +1,4 @@
-import { draftKey, publishedKey, ballotPrefix } from '@/api/poll/draft';
+import { clearPollSession } from '../poll/draft';
 import { useMutation } from '@tanstack/react-query';
 import { kakaoSignup, logout, WELCOME_STORAGE_KEY } from './api';
 import type { KakaoSignupRequest } from './types';
@@ -22,12 +22,9 @@ export function useLogout() {
     mutationFn: logout,
     onSuccess: () => {
       try {
-        sessionStorage.removeItem(draftKey);
-        sessionStorage.removeItem(publishedKey);
-        for (const key of Object.keys(sessionStorage))
-          if (key.startsWith(ballotPrefix)) sessionStorage.removeItem(key);
+        clearPollSession(sessionStorage);
       } catch {
-        // 저장소가 꺼져 있어도 로그아웃을 마친다.
+        window.alert('로그아웃했지만 이 탭에 작성한 내용이 남아 있을 수 있어요. 탭을 닫아 주세요.');
       }
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       location.href = '/'; // 로그아웃 후 전체 새로고침으로 캐시 초기화

@@ -38,5 +38,5 @@ export async function kakaoSignup(body: KakaoSignupRequest): Promise<KakaoSignup
 
 // TODO: Authorization 헤더 형식 백엔드 확인 후 추가
 export async function logout(): Promise<void> {
-  return apiFetch<void>('/auth/logout', { method: 'POST' });
+  await apiFetch<void>('/auth/logout', { method: 'POST' });
 }
