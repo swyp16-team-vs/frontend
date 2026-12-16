@@ -16,7 +16,11 @@ const draftSchema = z.object({
   B: z.string(),
   body: z.string(),
   reasonsReviewed: z.boolean().optional(),
-  reasons: z.object({ A: z.array(z.string()).max(3), B: z.array(z.string()).max(3) }),
+  reasons: z.object({
+    A: z.array(z.string()).max(3),
+    B: z.array(z.string()).max(3),
+    COMMON: z.array(z.string()).max(6).optional(),
+  }),
 });
 export type Draft = z.infer<typeof draftSchema>;
 

@@ -27,6 +27,7 @@ import { Deck } from './deck';
 import { Published } from './published';
 import { publish } from './local';
 import { sampleReasons } from './examples';
+import { Suggestions } from './suggestions';
 import { Jury } from './jury';
 import '../poll-browse.css';
 import './journey.css';
@@ -63,7 +64,7 @@ function Journey() {
           ✕
         </Link>
       </header>
-      <p className="journey-note">체험판 · 사연과 판결은 서버에 저장되지 않아요.</p>
+      <p className="journey-note">체험판 · 실제 등록과 판결 집계는 되지 않아요.</p>
       {practice ? (
         <Deck id={params.get('case')} shared={shared} />
       ) : mine && !entry ? (
@@ -163,6 +164,7 @@ function Editor({
   }
   const scale = value.mode === 'SCALE';
   const edited = value.reasonsReviewed;
+  const groups = scale && value.reasons.COMMON ? (['COMMON'] as const) : sides;
   return (
     <>
       <WelcomeModal />
@@ -181,37 +183,44 @@ function Editor({
           <h2 tabIndex={-1} ref={heading}>
             판결 이유를 확인해 주세요
           </h2>
-          <p>AI 연동 전 예시예요. 이유를 고치거나 지울 수 있어요.</p>
+          <p>이유를 고치거나 지울 수 있어요. AI가 제안한 내용도 확인해 주세요.</p>
+          <Suggestions
+            draft={value}
+            canLogin={!!saved && !entry}
+            apply={(reasons) => update({ reasons, reasonsReviewed: true })}
+          />
           <Button variant="secondary" onClick={() => update({ reasons: sampleReasons(value) })}>
             예시 이유 다시 생성
           </Button>
-          {sides.map((side) => (
+          {groups.map((side) => (
             <fieldset key={side} className="journey-stack">
-              <legend>
-                {side} · {value[side]}
-              </legend>
-              {value.reasons[side].map((reason, i) => (
+              <legend>{side === 'COMMON' ? '공통 이유' : side + ' · ' + value[side]}</legend>
+              {(value.reasons[side] ?? []).map((reason, i) => (
                 <div className="journey-row" key={i}>
                   <input
-                    aria-label={side + '편 이유 ' + (i + 1)}
+                    aria-label={(side === 'COMMON' ? '공통' : side + '편') + ' 이유 ' + (i + 1)}
                     value={reason}
                     onChange={(e) =>
                       update({
                         reasons: {
                           ...value.reasons,
-                          [side]: value.reasons[side].map((r, j) => (i === j ? e.target.value : r)),
+                          [side]: (value.reasons[side] ?? []).map((r, j) =>
+                            i === j ? e.target.value : r,
+                          ),
                         },
                       })
                     }
                   />
                   <Button
                     variant="secondary"
-                    aria-label={side + '편 이유 ' + (i + 1) + ' 삭제'}
+                    aria-label={
+                      (side === 'COMMON' ? '공통' : side + '편') + ' 이유 ' + (i + 1) + ' 삭제'
+                    }
                     onClick={() =>
                       update({
                         reasons: {
                           ...value.reasons,
-                          [side]: value.reasons[side].filter((_, j) => i !== j),
+                          [side]: (value.reasons[side] ?? []).filter((_, j) => i !== j),
                         },
                       })
                     }
@@ -238,7 +247,7 @@ function Editor({
           {error && <p role="alert">{error}</p>}
           <Button
             onClick={() => {
-              if (sides.some((side) => value.reasons[side].some((r) => !r.trim()))) {
+              if (groups.some((side) => (value.reasons[side] ?? []).some((r) => !r.trim()))) {
                 setError('빈 이유는 내용을 채우거나 삭제해 주세요.');
                 return;
               }
@@ -429,8 +438,8 @@ function Editor({
       <ConfirmDialog
         open={dialog === 'login'}
         title="판결 이유를 준비할까요?"
-        description="체험판에서는 로그인 없이 예시 이유를 편집하고 사연을 공유할 수 있어요."
-        confirmLabel="예시로 계속"
+        description="다음 화면에서 이유를 편집하거나 AI에 생성을 요청할 수 있어요."
+        confirmLabel="이유 확인하기"
         onClose={() => setDialog(null)}
         onConfirm={showReasons}
       >
