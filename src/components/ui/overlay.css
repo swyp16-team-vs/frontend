@@ -42,6 +42,33 @@ html:has(.ui-overlay[open]) {
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
+.ui-overlay[data-placement='full'] {
+  align-items: stretch;
+  justify-items: stretch;
+  overflow-y: auto;
+}
+
+.ui-overlay-fullscreen {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-block-size: 100%;
+  background: var(--color-bg-arena);
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-overlay[open] .ui-overlay-fullscreen {
+    animation: ui-fullscreen-enter var(--duration-sheet) var(--easing-sheet) both;
+  }
+}
+
+@keyframes ui-fullscreen-enter {
+  from {
+    opacity: 0;
+  }
+}
+
 .ui-overlay-confirm,
 .ui-overlay-sheet {
   display: flex;
