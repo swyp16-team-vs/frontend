@@ -12,6 +12,7 @@ import './service.css';
 
 export function Topics({ category }: { category?: PollCategory }) {
   const [open, setOpen] = useState(false);
+  const [hide, setHide] = useState(false);
   const router = useRouter();
   const strip = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -19,12 +20,25 @@ export function Topics({ category }: { category?: PollCategory }) {
       ?.querySelector('[aria-current]')
       ?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [category]);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let dir: 'u' | 'd' = 'u';
+    function onScroll() {
+      const y = window.scrollY;
+      if (y > lastY + 4) dir = 'd';
+      else if (y < lastY - 4) dir = 'u';
+      setHide(dir === 'd' && y > 60);
+      lastY = y;
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const topics = ['', ...Object.keys(categories)] as const;
   const name = (id: string) => categories[id as PollCategory] ?? '전체';
   const href = (id: string) => (id ? '/?category=' + id : '/');
   return (
     <>
-      <div className="service-topics">
+      <div className={['service-topics', hide && 'topics-hide'].filter(Boolean).join(' ')}>
         <nav ref={strip} className="poll-browse-filters" aria-label="사연 카테고리">
           {topics.map((id) => (
             <Link
