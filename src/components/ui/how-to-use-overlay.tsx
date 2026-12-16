@@ -110,19 +110,6 @@ function HowToUseOverlay({ open, onClose }: { open: boolean; onClose: () => void
       return;
     }
 
-    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (rm) {
-      const info = zoneInfo('a7');
-      const { ux, uy } = zoneDir('a7');
-      timerRef.current = setTimeout(() => {
-        setCard({ dx: ux * T, dy: uy * T, opacity: 1, entering: false });
-        setActiveZone('a7');
-        setRatio(info.label);
-        setSliderPct(info.pct);
-      }, 0);
-      return stopAnim;
-    }
-
     let idx = 0;
     const easeOut = (u: number) => 1 - Math.pow(1 - u, 3);
     const easeIn = (u: number) => u * u;
@@ -185,7 +172,6 @@ function HowToUseOverlay({ open, onClose }: { open: boolean; onClose: () => void
           <h2
             id={titleId}
             className="mt-1 text-[24px] leading-tight font-extrabold tracking-[-0.6px] text-[var(--color-ink)]"
-            tabIndex={-1}
           >
             카드를 밀어서 판결해요
           </h2>
@@ -312,7 +298,7 @@ function HowToUseOverlay({ open, onClose }: { open: boolean; onClose: () => void
           </div>
 
           <div className="mt-6 pb-[max(20px,env(safe-area-inset-bottom))]">
-            <Button onClick={onClose} className="w-full">
+            <Button onClick={onClose} className="w-full" data-overlay-initial-focus>
               확인했어요
             </Button>
           </div>

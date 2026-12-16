@@ -6,6 +6,7 @@ html:has(.ui-overlay[open]) {
 .ui-overlay {
   position: fixed;
   inset: 0;
+  outline: none;
   box-sizing: border-box;
   inline-size: 100%;
   block-size: 100%;
