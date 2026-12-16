@@ -81,3 +81,73 @@ test('가로 밀기는 왼쪽 A·오른쪽 B, 짧은 이동과 세로 스크롤�
   assert.equal(swipeScore(30, 0, 320, false), null);
   assert.equal(swipeScore(70, 100, 320, true), null);
 });
+
+import {
+  entries,
+  deadline,
+  editable,
+  needsReasons,
+  clearPollSession,
+  publishedKey,
+  ballotPrefix,
+  reportPrefix,
+  draftKey,
+} from '../src/api/poll/draft.ts';
+test('기존 한 건을 유지하고 손상된 관리 목록을 빈 목록으로 덮지 않는다', () => {
+  assert.deepEqual(entries(null), []);
+  assert.equal(entries(JSON.stringify(sample))[0].story.title, sample.title);
+  assert.throws(() => entries('{'));
+  assert.throws(() => entries('[{}]'));
+});
+test('첫 투표와 마감 시각부터 수정할 수 없다', () => {
+  const entry = { id: 'a', story: sample, created: 100, votes: 0 };
+  const end = 100 + 86400000;
+  assert.equal(deadline(entry), end);
+  assert.equal(editable(entry, end - 1), true);
+  assert.equal(editable(entry, end), false);
+  assert.equal(editable({ ...entry, votes: 1 }, 101), false);
+});
+test('기한과 카테고리만 바꾸면 이유를 유지하고 내용 변경 시 다시 검토한다', () => {
+  assert.equal(needsReasons(sample, { ...sample, duration: '3일', category: '우정' }), false);
+  for (const key of ['A', 'B', 'title', 'mode', 'body'])
+    assert.ok(needsReasons(sample, { ...sample, [key]: '변경' }));
+});
+test('로그아웃은 사연·초안·판결·가림만 정리한다', () => {
+  const storage = {
+    other: 'keep',
+    [publishedKey]: '1',
+    [draftKey]: '2',
+    [ballotPrefix + 'a']: '3',
+    [reportPrefix + 'story:b']: '4',
+    removeItem(k) {
+      delete this[k];
+    },
+  };
+  clearPollSession(storage);
+  assert.deepEqual(Object.keys(storage), ['other', 'removeItem']);
+});
+
+import { loadStories, legacyPublishedKey } from '../src/api/poll/draft.ts';
+test('구버전과 같은 내용의 새 사연도 별개로 표시하고 조회 시 쓰지 않는다', () => {
+  const data = new Map([
+    [legacyPublishedKey, JSON.stringify(sample)],
+    [publishedKey, JSON.stringify([{ id: 'a', story: sample, created: 1, votes: 0 }])],
+  ]);
+  const store = {
+    getItem: (k) => data.get(k) ?? null,
+    setItem() {
+      throw Error('quota');
+    },
+  };
+  assert.deepEqual(
+    loadStories(store).items.map((item) => item.id),
+    ['a', 'v1'],
+  );
+  data.set(legacyPublishedKey, '{');
+  assert.equal(loadStories(store).legacyError, true);
+  assert.deepEqual(
+    loadStories(store).items.map((item) => item.id),
+    ['a'],
+  );
+  assert.equal(data.get(legacyPublishedKey), '{');
+});

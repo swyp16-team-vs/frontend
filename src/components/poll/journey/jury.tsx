@@ -1,3 +1,6 @@
+import { Report } from './report';
+import { record } from './events';
+import { isHidden, type Target } from './local';
 import { useState, useRef } from 'react';
 import { sides, type Draft } from '@/api/poll/draft';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -30,6 +33,16 @@ export function Jury({
   exampleId?: string;
   initialVote?: Vote | null;
 }) {
+  const [report, setReport] = useState<Target | null>(null);
+  const [hidden, setHidden] = useState(() => !!storageId && isHidden(storageId));
+  const [opinionHidden, setOpinionHidden] = useState(
+    () => !!storageId && isHidden(storageId, 'opinion'),
+  );
+  const method = useRef<'neutral' | 'button' | 'slider' | 'swipe'>('neutral');
+  function advance() {
+    if (!edit) record('next');
+    next();
+  }
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const [drag, setDrag] = useState(0);
   const [unsaved, setUnsaved] = useState(false);
@@ -43,10 +56,14 @@ export function Jury({
   const [fail, setFail] = useState(false);
   const [error, setError] = useState('');
   const side = score === null ? null : leaning(score);
-  const choices = side ? story.reasons[side].map((r) => r.trim()).filter(Boolean) : [];
+  const common = scale ? story.reasons.COMMON : undefined;
+  const choices = (common ?? (side ? story.reasons[side] : []))
+    .map((r) => r.trim())
+    .filter(Boolean);
   const label = scale ? ratio(score ?? 5) : side + '편';
-  function select(n: number) {
-    if (leaning(n) !== side) setIndices([]);
+  function select(n: number, via: 'button' | 'slider' | 'swipe' = 'button') {
+    method.current = via;
+    if (!common && leaning(n) !== side) setIndices([]);
     setScore(n);
     setError('');
   }
@@ -64,11 +81,38 @@ export function Jury({
       opinion: other ? opinion.trim() : '',
     };
     setVote(ballot);
+    if (!edit) {
+      record('vote', method.current);
+      if (indices.length) record('reason');
+      if (ballot.opinion) record('opinion');
+    }
     if (!edit && (!storageId || !saveBallot(storageId, ballot))) setUnsaved(true);
     setPanel('result');
   }
+  if (hidden)
+    return (
+      <section className="journey-stack">
+        <h2>이 탭에서 가린 사연이에요</h2>
+        <p>신고 체험으로 피드와 판결 목록에서 가렸어요.</p>
+        <Button onClick={advance}>다음 사연</Button>
+      </section>
+    );
   return (
     <section className="journey-stack">
+      {report && (
+        <Report
+          id={storageId}
+          target={report}
+          close={() => setReport(null)}
+          done={() => {
+            if (report === 'story') {
+              setHidden(true);
+              setPanel(null);
+            } else setOpinionHidden(true);
+            setReport(null);
+          }}
+        />
+      )}
       <div className="poll-browse-header">
         <span>
           {story.category} · 마감까지 {story.duration}
@@ -114,7 +158,7 @@ export function Jury({
             e.currentTarget.clientWidth,
             scale,
           );
-          if (n !== null) select(n);
+          if (n !== null) select(n, 'swipe');
           start.current = null;
           setDrag(0);
         }}
@@ -141,7 +185,7 @@ export function Jury({
       {vote ? (
         <>
           <Button onClick={() => setPanel('result')}>결과 다시 보기</Button>
-          <Button variant="secondary" onClick={next}>
+          <Button variant="secondary" onClick={advance}>
             다음 사연
           </Button>
         </>
@@ -158,7 +202,7 @@ export function Jury({
                 dir="rtl"
                 aria-valuetext={label}
                 value={score ?? 5}
-                onChange={(e) => select(e.target.valueAsNumber)}
+                onChange={(e) => select(e.target.valueAsNumber, 'slider')}
               />
             </label>
           ) : (
@@ -182,7 +226,7 @@ export function Jury({
                 {choices.map((reason, i) => (
                   <SelectionChip
                     key={i}
-                    tone={side === 'A' ? 'side-a' : 'side-b'}
+                    tone={common ? 'neutral' : side === 'A' ? 'side-a' : 'side-b'}
                     selected={indices.includes(i)}
                     onClick={() =>
                       setIndices(
@@ -245,15 +289,26 @@ export function Jury({
         </Button>
       )}
       <BottomSheet
-        open={panel === 'menu'}
+        open={panel === 'menu' && !report}
         title="사연 메뉴"
         closePlacement="footer"
         onClose={() => setPanel(null)}
       >
         <div className="journey-stack">
-          <Button variant="secondary" onClick={next}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (!edit) record('pass');
+              next();
+            }}
+          >
             패스하고 다음 사연
           </Button>
+          {!edit && (
+            <Button variant="danger" onClick={() => setReport('story')}>
+              사연 신고
+            </Button>
+          )}
           <SelectionChip selected={fail} onClick={() => setFail(!fail)}>
             다음 제출 오류 재현
           </SelectionChip>
@@ -266,6 +321,7 @@ export function Jury({
         description="제출하면 바꿀 수 없어요. 실제 집계에는 반영되지 않아요."
         confirmLabel={error ? '다시 시도' : '제출하기'}
         onClose={() => {
+          if (!edit) record('vote_cancel');
           setPanel(null);
           setError('');
         }}
@@ -275,13 +331,31 @@ export function Jury({
       </ConfirmDialog>
       {vote && (
         <BottomSheet
-          open={panel === 'result'}
+          open={panel === 'result' && !report}
           title="판결 결과 · 예시"
           onClose={() => setPanel(null)}
-          footer={<Button onClick={next}>다음 사연</Button>}
+          footer={<Button onClick={advance}>다음 사연</Button>}
         >
           {unsaved && <p role="status">새로고침하면 이 판결이 사라져요.</p>}
           <Results story={story} vote={vote} />
+          {!edit && (
+            <div className="journey journey-stack">
+              <h3>다른 배심원의 의견 · 예시</h3>
+              {opinionHidden ? (
+                <p role="status">신고한 의견이라 내 화면에서 가렸어요.</p>
+              ) : (
+                <>
+                  <p>각자 어떤 상황이었는지 먼저 들어 보고 싶어요.</p>
+                  <Button variant="secondary" onClick={() => setReport('opinion')}>
+                    의견 신고
+                  </Button>
+                </>
+              )}
+              <Button variant="secondary" onClick={() => setReport('story')}>
+                사연 신고
+              </Button>
+            </div>
+          )}
           {exampleId && <Share story={story} id={exampleId} />}
         </BottomSheet>
       )}

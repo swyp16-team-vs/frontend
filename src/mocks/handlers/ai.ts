@@ -1,0 +1,28 @@
+import { http, HttpResponse } from 'msw';
+import { requestSchema } from '@/api/ai/reasons';
+const reasons = {
+  A: ['처음 약속을 지켜야 해요', '미리 준비할 수 있었어요', '책임을 나누는 게 좋아요'],
+  B: ['상황이 달라졌어요', '서로 부담이 적어요', '다른 방법도 있어요'],
+  COMMON: [
+    '처음 약속',
+    '상황의 변화',
+    '대화의 부족',
+    '서로의 책임',
+    '상대방에 대한 배려',
+    '결과에 미친 영향',
+  ],
+};
+export const aiHandlers = [
+  http.post('/api/v1/ai/reason-suggestions', async ({ request }) => {
+    const parsed = requestSchema.safeParse(await request.json());
+    if (!parsed.success) return HttpResponse.json({ code: 'INVALID_REQUEST' }, { status: 400 });
+    const groups =
+      parsed.data.judgeType === 'SCALE' ? (['COMMON'] as const) : (['A', 'B'] as const);
+    return HttpResponse.json({
+      data: {
+        reasonOptions: groups.flatMap((side) => reasons[side].map((body) => ({ side, body }))),
+        remainingToday: 14,
+      },
+    });
+  }),
+];

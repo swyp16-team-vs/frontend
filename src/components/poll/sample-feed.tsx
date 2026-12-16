@@ -7,11 +7,12 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { SelectionChip } from '@/components/ui/selection-chip';
 import { examples, type Example } from './journey/examples';
 import { Arena } from './arena';
-import { readPublished, readBallot } from './journey/local';
+import { isHidden, readBallot } from './journey/local';
 import './service.css';
 
 export function Topics({ category }: { category?: PollCategory }) {
   const [open, setOpen] = useState(false);
+  const [hide, setHide] = useState(false);
   const router = useRouter();
   const strip = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -19,12 +20,25 @@ export function Topics({ category }: { category?: PollCategory }) {
       ?.querySelector('[aria-current]')
       ?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [category]);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let dir: 'u' | 'd' = 'u';
+    function onScroll() {
+      const y = window.scrollY;
+      if (y > lastY + 4) dir = 'd';
+      else if (y < lastY - 4) dir = 'u';
+      setHide(dir === 'd' && y > 60);
+      lastY = y;
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const topics = ['', ...Object.keys(categories)] as const;
   const name = (id: string) => categories[id as PollCategory] ?? '전체';
   const href = (id: string) => (id ? '/?category=' + id : '/');
   return (
     <>
-      <div className="service-topics">
+      <div className={['service-topics', hide && 'topics-hide'].filter(Boolean).join(' ')}>
         <nav ref={strip} className="poll-browse-filters" aria-label="사연 카테고리">
           {topics.map((id) => (
             <Link
@@ -144,13 +158,13 @@ function StoryCard({
 
 export function SampleFeed({ category }: { category?: PollCategory }) {
   const [voted, setVoted] = useState<string[]>([]);
-  const [mine, setMine] = useState('');
+  const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
     function refresh() {
-      const own = readPublished();
+      const omitted = examples.filter((s) => isHidden(s.id)).map((s) => s.id);
       const ids = examples.filter((s) => readBallot(s.id)).map((s) => s.id);
       startTransition(() => {
-        setMine(own && (!category || own.category === categories[category]) ? own.title : '');
+        setHidden(omitted);
         setVoted(ids);
       });
     }
@@ -158,13 +172,13 @@ export function SampleFeed({ category }: { category?: PollCategory }) {
     window.addEventListener('pageshow', refresh);
     return () => window.removeEventListener('pageshow', refresh);
   }, [category]);
-  const stories = examples.filter((s) => !category || s.category === categories[category]);
+  const stories = examples.filter(
+    (s) => !hidden.includes(s.id) && (!category || s.category === categories[category]),
+  );
   return (
     <section className="service-samples" aria-label="예시 사연">
-      {mine && (
-        <Link href="/polls/new?mine=1" className="service-mine">
-          이 탭에 올린 사연 · {mine} <span aria-hidden="true">→</span>
-        </Link>
+      {!stories.length && (
+        <p className="journey-note">이 주제에 표시할 사연이 없어요. 다른 주제를 골라 주세요.</p>
       )}
       <div className="service-heading">
         <h2>{category ? categories[category] + ' 사연' : '오늘의 사연'}</h2>

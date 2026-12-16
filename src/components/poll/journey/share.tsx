@@ -1,5 +1,6 @@
 'use client';
 
+import { record } from './events';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -28,8 +29,10 @@ export function Share({ story, id }: { story: Draft; id?: string }) {
           text: '이 사연, 너라면 몇 대 몇이야?',
           url,
         });
+        record('share');
       } else {
         await navigator.clipboard.writeText(url);
+        record('copy_link');
         setMessage('링크를 복사했어요.');
       }
     } catch (error) {

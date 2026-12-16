@@ -341,7 +341,20 @@ export const examples: Example[] = [
   },
 ];
 
-export function sampleReasons(draft: Draft) {
+export function sampleReasons(draft: Draft): Draft['reasons'] {
+  if (draft.mode === 'SCALE')
+    return {
+      A: [],
+      B: [],
+      COMMON: [
+        '처음 약속이 중요해요',
+        '중간에 상황이 바뀌었어요',
+        '서로 대화가 부족했어요',
+        '책임을 나눌 수 있어요',
+        '상대방을 배려해야 해요',
+        '결과에 미친 영향을 봤어요',
+      ],
+    };
   const make = (label: string) => [
     label.trim() + ' 쪽이 더 합리적이에요',
     '상황을 고려했어요',

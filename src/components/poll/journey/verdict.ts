@@ -32,6 +32,6 @@ export function sampleDecision(story: Draft) {
   return {
     side,
     label: story.mode === 'SCALE' ? ratio(score) : side + '편',
-    reason: story.reasons[side].find((r) => r.trim()) ?? story[side],
+    reason: (story.reasons.COMMON ?? story.reasons[side]).find((r) => r.trim()) ?? story[side],
   };
 }

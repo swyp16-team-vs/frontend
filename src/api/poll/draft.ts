@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-export const publishedKey = 'poll:published:v1';
+export const legacyPublishedKey = 'poll:published:v1';
+export const publishedKey = 'poll:published:v2';
 export const ballotPrefix = 'poll:vote:';
 export const draftKey = 'poll:draft:v1';
 export const durations = ['3시간', '6시간', '12시간', '24시간', '3일', '일주일'] as const;
@@ -15,7 +16,11 @@ const draftSchema = z.object({
   B: z.string(),
   body: z.string(),
   reasonsReviewed: z.boolean().optional(),
-  reasons: z.object({ A: z.array(z.string()).max(3), B: z.array(z.string()).max(3) }),
+  reasons: z.object({
+    A: z.array(z.string()).max(3),
+    B: z.array(z.string()).max(3),
+    COMMON: z.array(z.string()).max(6).optional(),
+  }),
 });
 export type Draft = z.infer<typeof draftSchema>;
 
@@ -78,5 +83,56 @@ export function parseFragment(hash: string, topics: readonly string[]) {
     return draft && !validateDraft(draft, topics) && storyFragment(draft) === hash ? draft : null;
   } catch {
     return null;
+  }
+}
+
+export const reportPrefix = 'poll:hidden:';
+const hours = { '3시간': 3, '6시간': 6, '12시간': 12, '24시간': 24, '3일': 72, 일주일: 168 };
+const entrySchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  story: draftSchema,
+  created: z.number().nonnegative(),
+  votes: z.number().int().nonnegative(),
+});
+export type Entry = z.infer<typeof entrySchema>;
+export function entries(raw: string | null): Entry[] {
+  if (!raw) return [];
+  const value = JSON.parse(raw);
+  // 이전 체험판은 날짜 없이 한 건만 저장했다.
+  const legacy = draftSchema.safeParse(value);
+  if (legacy.success) return [{ id: 'legacy', story: legacy.data, created: 0, votes: 0 }];
+  return z.array(entrySchema).parse(value);
+}
+// 조회는 저장소에 쓰지 않는다. 구버전의 한 건은 새 목록과 별개로 유지한다.
+export function loadStories(storage: Storage) {
+  const items = entries(storage.getItem(publishedKey));
+  const raw = storage.getItem(legacyPublishedKey);
+  if (raw === null) return { items, legacyError: false };
+  const story = restoreDraft(raw);
+  if (!story) return { items, legacyError: true };
+  const old: Entry = { id: 'v1', created: 0, votes: 0, story };
+  return { items: [...items, old], legacyError: false };
+}
+export function deadline(item: Entry) {
+  return item.created ? item.created + hours[item.story.duration] * 3600000 : Infinity;
+}
+export function editable(item: Entry, now: number) {
+  return item.votes === 0 && deadline(item) > now;
+}
+export function needsReasons(a: Draft, b: Draft) {
+  return (
+    a.title !== b.title || a.mode !== b.mode || a.A !== b.A || a.B !== b.B || a.body !== b.body
+  );
+}
+export function clearPollSession(storage: Storage) {
+  for (const key of Object.keys(storage)) {
+    if (
+      key === draftKey ||
+      key === legacyPublishedKey ||
+      key === publishedKey ||
+      key.startsWith(ballotPrefix) ||
+      key.startsWith(reportPrefix)
+    )
+      storage.removeItem(key);
   }
 }

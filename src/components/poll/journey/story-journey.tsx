@@ -1,4 +1,5 @@
 'use client';
+import { record } from './events';
 
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -13,6 +14,8 @@ import {
   sides,
   validateDraft,
   type Draft,
+  type Entry,
+  needsReasons,
 } from '@/api/poll/draft';
 import { categories } from '@/api/poll/schema';
 import { WelcomeModal } from '@/components/auth/welcomeModal';
@@ -24,6 +27,7 @@ import { Deck } from './deck';
 import { Published } from './published';
 import { publish } from './local';
 import { sampleReasons } from './examples';
+import { Suggestions } from './suggestions';
 import { Jury } from './jury';
 import '../poll-browse.css';
 import './journey.css';
@@ -40,22 +44,31 @@ function Journey() {
   const shared = params.get('shared') === '1';
   const practice = shared || params.get('practice') === '1';
   const mine = params.get('mine') === '1';
+  const [entry, setEntry] = useState<Entry>();
   const [preview, setPreview] = useState<Draft | null>(null);
   return (
     <main className="poll-browse-shell journey service-journey">
       <header className="poll-browse-header">
         <h1>
-          {practice ? '판결' : mine ? '내 사연' : preview ? '배심원 미리보기' : '사연 올리기'}
+          {practice
+            ? '판결'
+            : entry
+              ? '사연 수정'
+              : mine
+                ? '내 사연'
+                : preview
+                  ? '배심원 미리보기'
+                  : '사연 올리기'}
         </h1>
         <Link className="poll-browse-link" href="/" aria-label="닫고 피드로">
           ✕
         </Link>
       </header>
-      <p className="journey-note">체험판 · 사연과 판결은 서버에 저장되지 않아요.</p>
+      <p className="journey-note">체험판 · 실제 등록과 판결 집계는 되지 않아요.</p>
       {practice ? (
         <Deck id={params.get('case')} shared={shared} />
-      ) : mine ? (
-        <Published />
+      ) : mine && !entry ? (
+        <Published selected={params.get('item')} onEdit={setEntry} />
       ) : (
         <>
           {preview && (
@@ -67,25 +80,32 @@ function Journey() {
           )}
           <div hidden={!!preview}>
             <Editor
+              entry={entry}
+              finish={() => setEntry(undefined)}
               cancelled={params.get('error') === 'AUTH_KAKAO_CANCELLED'}
               onPreview={setPreview}
             />
           </div>
         </>
       )}
-      <Navigation active={practice ? '판결' : '사연 쓰기'} />
+      <Navigation active={practice ? '판결' : mine ? '내 사연' : '사연 쓰기'} />
     </main>
   );
 }
 
 function Editor({
+  entry,
+  finish,
   cancelled,
   onPreview,
 }: {
+  entry?: Entry;
+  finish: () => void;
   cancelled: boolean;
   onPreview: (draft: Draft) => void;
 }) {
   const router = useRouter();
+  const started = useRef(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saved, setSaved] = useState<boolean | null>(null);
   const [dialog, setDialog] = useState<'publish' | 'reset' | 'login' | null>(null);
@@ -93,6 +113,10 @@ function Editor({
   const [error, setError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    if (entry) {
+      startTransition(() => setDraft(entry.story));
+      return;
+    }
     let restored: Draft | null = null;
     let available = true;
     try {
@@ -104,7 +128,7 @@ function Editor({
       setDraft(restored ?? blankDraft());
       setSaved(available ? (restored ? true : null) : false);
     });
-  }, []);
+  }, [entry]);
   useEffect(() => {
     if (review) heading.current?.focus();
   }, [review]);
@@ -112,8 +136,18 @@ function Editor({
   const value = draft;
   function update(patch: Partial<Draft>, clear = false) {
     const next = clear ? blankDraft() : { ...value, ...patch };
+    if (needsReasons(value, next)) {
+      next.reasonsReviewed = false;
+      next.reasons = { A: [], B: [] };
+    }
+    if (!started.current && !clear && !entry) {
+      started.current = true;
+      record('write_start');
+    }
+    if (clear) started.current = false;
     setDraft(next);
     setError('');
+    if (entry) return;
     try {
       if (clear) sessionStorage.removeItem(draftKey);
       else sessionStorage.setItem(draftKey, JSON.stringify(next));
@@ -130,50 +164,63 @@ function Editor({
   }
   const scale = value.mode === 'SCALE';
   const edited = value.reasonsReviewed;
+  const groups = scale && value.reasons.COMMON ? (['COMMON'] as const) : sides;
   return (
     <>
       <WelcomeModal />
       {cancelled && <p role="status">로그인을 취소했어요. 이어서 작성할 수 있어요.</p>}
       <p className="poll-browse-muted" role="status">
-        {saved === false
-          ? '이 탭에 저장할 수 없어요. 이동하면 입력이 사라질 수 있어요.'
-          : saved
-            ? '이 탭에 초안을 저장했어요.'
-            : '초안은 이 탭에서만 유지돼요.'}
+        {entry
+          ? '수정 전 공유한 링크의 내용은 바뀌지 않아요.'
+          : saved === false
+            ? '이 탭에 저장할 수 없어요. 이동하면 입력이 사라질 수 있어요.'
+            : saved
+              ? '이 탭에 초안을 저장했어요.'
+              : '초안은 이 탭에서만 유지돼요.'}
       </p>
       {review ? (
         <section className="journey-stack">
           <h2 tabIndex={-1} ref={heading}>
             판결 이유를 확인해 주세요
           </h2>
-          <p>AI 연동 전 예시예요. 이유를 고치거나 지울 수 있어요.</p>
-          {sides.map((side) => (
+          <p>이유를 고치거나 지울 수 있어요. AI가 제안한 내용도 확인해 주세요.</p>
+          <Suggestions
+            draft={value}
+            canLogin={!!saved && !entry}
+            apply={(reasons) => update({ reasons, reasonsReviewed: true })}
+          />
+          <Button variant="secondary" onClick={() => update({ reasons: sampleReasons(value) })}>
+            예시 이유 다시 생성
+          </Button>
+          {groups.map((side) => (
             <fieldset key={side} className="journey-stack">
-              <legend>
-                {side} · {value[side]}
-              </legend>
-              {value.reasons[side].map((reason, i) => (
+              <legend>{side === 'COMMON' ? '공통 이유' : side + ' · ' + value[side]}</legend>
+              {(value.reasons[side] ?? []).map((reason, i) => (
                 <div className="journey-row" key={i}>
                   <input
-                    aria-label={side + '편 이유 ' + (i + 1)}
+                    aria-label={(side === 'COMMON' ? '공통' : side + '편') + ' 이유 ' + (i + 1)}
                     value={reason}
                     onChange={(e) =>
                       update({
                         reasons: {
                           ...value.reasons,
-                          [side]: value.reasons[side].map((r, j) => (i === j ? e.target.value : r)),
+                          [side]: (value.reasons[side] ?? []).map((r, j) =>
+                            i === j ? e.target.value : r,
+                          ),
                         },
                       })
                     }
                   />
                   <Button
                     variant="secondary"
-                    aria-label={side + '편 이유 ' + (i + 1) + ' 삭제'}
+                    aria-label={
+                      (side === 'COMMON' ? '공통' : side + '편') + ' 이유 ' + (i + 1) + ' 삭제'
+                    }
                     onClick={() =>
                       update({
                         reasons: {
                           ...value.reasons,
-                          [side]: value.reasons[side].filter((_, j) => i !== j),
+                          [side]: (value.reasons[side] ?? []).filter((_, j) => i !== j),
                         },
                       })
                     }
@@ -200,6 +247,10 @@ function Editor({
           {error && <p role="alert">{error}</p>}
           <Button
             onClick={() => {
+              if (groups.some((side) => (value.reasons[side] ?? []).some((r) => !r.trim()))) {
+                setError('빈 이유는 내용을 채우거나 삭제해 주세요.');
+                return;
+              }
               if (!storyFragment(value)) {
                 setError('공유 링크가 너무 길어요. 입력한 내용을 줄여 주세요.');
                 return;
@@ -207,25 +258,8 @@ function Editor({
               setDialog('publish');
             }}
           >
-            사연 올리기
+            {entry ? '수정 저장' : '사연 올리기'}
           </Button>
-          <ConfirmDialog
-            open={dialog === 'publish'}
-            title="이 탭에 사연을 올릴까요?"
-            description="이전에 올린 사연을 덮어써요. 다른 사람에게 보여 주려면 다음 화면에서 링크를 공유해 주세요."
-            confirmLabel="올리기"
-            onClose={() => setDialog(null)}
-            onConfirm={() => {
-              setDialog(null);
-              try {
-                publish(value);
-                router.replace('/polls/new?mine=1');
-                window.scrollTo(0, 0);
-              } catch {
-                setError('저장하지 못했어요. 브라우저의 저장 설정을 확인해 주세요.');
-              }
-            }}
-          />
         </section>
       ) : (
         <form
@@ -237,6 +271,20 @@ function Editor({
               setError(problem);
               return;
             }
+            if (entry) {
+              if (!needsReasons(entry.story, value)) {
+                const original = { ...value, reasons: entry.story.reasons, reasonsReviewed: true };
+                if (!storyFragment(original)) {
+                  setError('공유 링크가 너무 길어요. 입력한 내용을 줄여 주세요.');
+                  return;
+                }
+                setDraft(original);
+                setDialog('publish');
+              } else showReasons();
+              return;
+            }
+            record('write_complete');
+            record('login_prompt');
             setDialog('login');
           }}
         >
@@ -322,14 +370,17 @@ function Editor({
                     onChange={(e) =>
                       update({
                         [side]: e.target.value,
-                        ...(edited ? { reasonsReviewed: false, reasons: { A: [], B: [] } } : {}),
                       })
                     }
                   />
                 </label>
               ))}
             </div>
-            {edited && <p className="poll-browse-muted">선택지를 바꾸면 예시 이유가 초기화돼요.</p>}
+            {edited && (
+              <p className="poll-browse-muted">
+                제목·판결 방식·선택지·설명을 바꾸면 예시 이유가 초기화돼요.
+              </p>
+            )}
           </fieldset>
           <label>
             설명 (선택)
@@ -342,13 +393,36 @@ function Editor({
           </label>
           {error && <p role="alert">{error}</p>}
           <div className="journey-actions">
-            <Button variant="secondary" onClick={() => setDialog('reset')}>
-              새로 쓰기
+            <Button variant="secondary" onClick={() => (entry ? finish() : setDialog('reset'))}>
+              {entry ? '수정 취소' : '새로 쓰기'}
             </Button>
             <Button type="submit">다음</Button>
           </div>
         </form>
       )}
+      <ConfirmDialog
+        open={dialog === 'publish'}
+        title={entry ? '수정한 내용을 저장할까요?' : '이 탭에 사연을 올릴까요?'}
+        description="이 탭에만 저장돼요. 새 내용을 보내려면 저장 후 링크를 공유해 주세요."
+        confirmLabel={entry ? '저장하기' : '올리기'}
+        onClose={() => setDialog(null)}
+        onConfirm={() => {
+          setDialog(null);
+          try {
+            const id = publish(value, entry);
+            record(entry ? 'edit' : 'publish');
+            finish();
+            router.replace('/polls/new?mine=1&item=' + id);
+            window.scrollTo(0, 0);
+          } catch {
+            setError(
+              entry
+                ? '저장하지 못했어요. 사연 상태와 마감 시간을 확인해 주세요.'
+                : '저장하지 못했어요. 브라우저의 저장 설정을 확인해 주세요.',
+            );
+          }
+        }}
+      />
       <ConfirmDialog
         open={dialog === 'reset'}
         title="초안을 지울까요?"
@@ -364,8 +438,8 @@ function Editor({
       <ConfirmDialog
         open={dialog === 'login'}
         title="판결 이유를 준비할까요?"
-        description="체험판에서는 로그인 없이 예시 이유를 편집하고 사연을 공유할 수 있어요."
-        confirmLabel="예시로 계속"
+        description="다음 화면에서 이유를 편집하거나 AI에 생성을 요청할 수 있어요."
+        confirmLabel="이유 확인하기"
         onClose={() => setDialog(null)}
         onConfirm={showReasons}
       >
