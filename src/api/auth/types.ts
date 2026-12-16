@@ -5,7 +5,6 @@ import type {
   AuthErrorCodeSchema,
   KakaoSignupRequestSchema,
   KakaoSignupResponseSchema,
-  MemberProfileSchema,
 } from './schema';
 
 export type AuthErrorCode = z.infer<typeof AuthErrorCodeSchema>;
@@ -13,4 +12,4 @@ export type AgreementType = z.infer<typeof AgreementTypeSchema>;
 export type AgreementItem = z.infer<typeof AgreementItemSchema>;
 export type KakaoSignupRequest = z.infer<typeof KakaoSignupRequestSchema>;
 export type KakaoSignupResponse = z.infer<typeof KakaoSignupResponseSchema>;
-export type MemberProfile = z.infer<typeof MemberProfileSchema>;
+export type { MemberProfile } from '../member/types';

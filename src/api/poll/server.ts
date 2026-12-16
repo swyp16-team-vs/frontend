@@ -57,13 +57,13 @@ export async function getNextPoll(slug: string) {
 
 const todayVoteCountSchema = z.object({ data: z.object({ count: z.number().int().min(0) }) });
 
-export async function getTodayVoteCount(): Promise<number> {
+export async function getTodayVoteCount(): Promise<number | null> {
   'use cache';
   cacheLife('feed');
   try {
     const res = await serverFetch<unknown>('/votes/today');
     return todayVoteCountSchema.parse(res).data.count;
   } catch {
-    return 0;
+    return null;
   }
 }

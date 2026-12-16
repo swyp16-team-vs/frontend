@@ -1,3 +1,4 @@
+import { MemberSummary } from '../member/member-summary';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { buildKakaoStartUrl } from '@/api/auth/api';
@@ -13,7 +14,9 @@ async function getMeForHeader() {
     .join('; ');
   if (!cookieHeader) return null;
   try {
-    const res = await serverFetchWithCookies<unknown>('/members/me', cookieHeader);
+    const res = await serverFetchWithCookies<unknown>('/members/me', cookieHeader, {
+      cache: 'no-store',
+    });
     return MemberProfileSchema.parse(res).data;
   } catch {
     return null;
@@ -217,26 +220,7 @@ export async function GnbHeader() {
                 <div className="flex-1" />
                 <div className="flex shrink-0 items-center gap-2">
                   <VoteCount count={todayCount} />
-                  {/* 등급 배지 */}
-                  <div className="flex h-[34px] shrink-0 items-center gap-1 rounded-[var(--radius-full)] bg-[var(--color-fill-soft)] pr-3">
-                    {me.profileImage ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={me.profileImage}
-                        alt=""
-                        width={34}
-                        height={34}
-                        className="size-[34px] shrink-0 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-a)] text-[12px] font-bold text-white">
-                        {me.level}
-                      </span>
-                    )}
-                    <span className="font-[family-name:var(--font-family-num)] text-[12px] tracking-[-0.24px] text-[var(--color-ink)]">
-                      Lv.{me.level}
-                    </span>
-                  </div>
+                  <MemberSummary profile={me} />
                   <HelpButton />
                 </div>
               </>
@@ -263,7 +247,8 @@ export async function GnbHeader() {
   );
 }
 
-function VoteCount({ count }: { count: number }) {
+function VoteCount({ count }: { count: number | null }) {
+  if (count === null) return null;
   return (
     <div className="flex items-center gap-1">
       <PeopleIcon />

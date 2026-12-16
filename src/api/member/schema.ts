@@ -25,12 +25,12 @@ export const MemberErrorCodeSchema = z.enum([
 export const MemberProfileSchema = z.object({
   data: z.object({
     nickname: z.string(),
-    profileImage: z.string(),
+    imgProfile: z.number().int().min(1).max(9),
     level: z.number().int().min(1).max(7),
     levelName: z.string(),
     totalPoints: z.number().int(),
-    nextLevelName: z.string().nullable(),
-    pointsToNextLevel: z.number().int().nullable(),
+    nextLevelName: z.string().nullish(),
+    pointsToNextLevel: z.number().int().nonnegative().nullish(),
   }),
 });
 

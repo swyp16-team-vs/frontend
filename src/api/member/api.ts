@@ -1,4 +1,5 @@
 import { apiFetch } from '../fetch';
+import { MemberProfileSchema, PollCountsSchema } from './schema';
 import type {
   MemberProfile,
   NicknameCandidate,
@@ -9,7 +10,7 @@ import type {
 } from './types';
 
 export async function getMe(): Promise<MemberProfile> {
-  return apiFetch<MemberProfile>('/members/me');
+  return MemberProfileSchema.parse(await apiFetch<unknown>('/members/me'));
 }
 
 export async function getNicknameCandidates(): Promise<NicknameCandidate> {
@@ -27,7 +28,7 @@ export async function confirmNickname(
 }
 
 export async function getPollCounts(): Promise<PollCounts> {
-  return apiFetch<PollCounts>('/members/me/poll-counts');
+  return PollCountsSchema.parse(await apiFetch<unknown>('/members/me/mypolls'));
 }
 
 export async function withdrawMember(body: WithdrawRequest): Promise<void> {
