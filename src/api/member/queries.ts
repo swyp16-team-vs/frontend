@@ -50,3 +50,21 @@ export function useWithdrawMember() {
     },
   });
 }
+
+// 다른 탭에서 계정이 바뀔 수 있어 시트가 열릴 때와 재시도할 때 두 응답을 함께 갱신한다.
+export function useMemberSummary() {
+  return useQuery({
+    queryKey: queryKeys.me.summary(),
+    queryFn: async () => {
+      const [profile, counts] = await Promise.allSettled([getMe(), getPollCounts()]);
+      if (profile.status === 'rejected') throw profile.reason;
+      return {
+        profile: profile.value.data,
+        count: counts.status === 'fulfilled' ? counts.value.data.pollCount : null,
+      };
+    },
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+}

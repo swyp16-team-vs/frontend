@@ -45,11 +45,3 @@ export const KakaoSignupResponseSchema = z.object({
     nickname: z.string(),
   }),
 });
-
-// TODO: 실제 엔드포인트 명세 확정 후 보완
-export const MemberProfileSchema = z.object({
-  data: z.object({
-    id: z.string(),
-    nickname: z.string(),
-  }),
-});

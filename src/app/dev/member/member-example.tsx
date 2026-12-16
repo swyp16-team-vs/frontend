@@ -126,15 +126,8 @@ function ProfileCard() {
   if (isPending) return <div style={c.card}>프로필 불러오는 중…</div>;
   if (isError) return <div style={c.card}>프로필을 불러올 수 없어요.</div>;
 
-  const {
-    nickname,
-    profileImage,
-    level,
-    levelName,
-    totalPoints,
-    nextLevelName,
-    pointsToNextLevel,
-  } = data.data;
+  const { nickname, imgProfile, level, levelName, totalPoints, nextLevelName, pointsToNextLevel } =
+    data.data;
 
   const LEVEL_THRESHOLDS = [0, 100, 300, 600, 1000, 1500, 2100, Infinity];
   const levelStart = LEVEL_THRESHOLDS[level - 1] ?? 0;
@@ -151,8 +144,7 @@ function ProfileCard() {
       </h2>
 
       <div style={c.profileRow}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={profileImage} alt={`${nickname} 프로필 이미지`} style={c.avatar} />
+        <span style={c.avatar}>{imgProfile ?? nickname[0]}</span>
         <div style={{ display: 'grid', gap: '4px' }}>
           <p style={c.nickname}>{nickname}</p>
           <p style={c.levelRow}>
@@ -176,7 +168,7 @@ function ProfileCard() {
         >
           <div style={c.bar(progress)} />
         </div>
-        {nextLevelName && pointsToNextLevel !== null ? (
+        {nextLevelName && pointsToNextLevel != null ? (
           <div style={c.pointsMetaRow}>
             <span>다음 레벨 · {nextLevelName}</span>
             <span>{pointsToNextLevel.toLocaleString()}P 남음</span>

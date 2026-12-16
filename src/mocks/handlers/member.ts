@@ -6,7 +6,7 @@ export const memberHandlers = [
     return HttpResponse.json({
       data: {
         nickname: '공정한 햄스터',
-        profileImage: 'https://picsum.photos/seed/mock/96/96',
+        imgProfile: 3,
         level: 4,
         levelName: '노련한 배심원',
         totalPoints: 837,
@@ -27,7 +27,7 @@ export const memberHandlers = [
   }),
 
   // 내가 올린 사연 개수 조회
-  http.get('/api/v1/members/me/poll-counts', () => {
+  http.get('/api/v1/members/me/mypolls', () => {
     return HttpResponse.json({ data: { pollCount: 3 } });
   }),
 

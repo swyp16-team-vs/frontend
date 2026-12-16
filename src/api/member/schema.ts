@@ -23,15 +23,18 @@ export const MemberErrorCodeSchema = z.enum([
 
 // ── 내 정보 조회 ───────────────────────────────────────────────
 export const MemberProfileSchema = z.object({
-  data: z.object({
-    nickname: z.string(),
-    profileImage: z.string(),
-    level: z.number().int().min(1).max(7),
-    levelName: z.string(),
-    totalPoints: z.number().int(),
-    nextLevelName: z.string().nullable(),
-    pointsToNextLevel: z.number().int().nullable(),
-  }),
+  data: z
+    .object({
+      nickname: z.string(),
+      imgProfile: z.number().int().min(1).max(9).optional(),
+      profileImage: z.string().optional(),
+      level: z.number().int().min(1).max(7),
+      levelName: z.string(),
+      totalPoints: z.number().int(),
+      nextLevelName: z.string().nullish(),
+      pointsToNextLevel: z.number().int().nonnegative().nullish(),
+    })
+    .refine((profile) => profile.imgProfile !== undefined || profile.profileImage !== undefined),
 });
 
 // ── 닉네임 후보 발급 ───────────────────────────────────────────

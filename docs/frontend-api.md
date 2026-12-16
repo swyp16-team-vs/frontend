@@ -44,8 +44,11 @@
 | 내 정보 조회             | `GET /api/v1/members/me`                     | 로그인 | 진행 중  | 시작 전   |
 | 닉네임 후보 발급         | `GET /api/v1/members/me/nickname-candidates` | 로그인 | 완료     | 완료      |
 | 닉네임 확정              | `PATCH /api/v1/members/me/nickname`          | 로그인 | 완료     | 완료      |
-| 내가 올린 사연 개수 조회 | `GET /api/v1/members/me/poll-counts`         | 로그인 | 진행 중  | 시작 전   |
+| 내가 올린 사연 개수 조회 | `GET /api/v1/members/me/mypolls`             | 로그인 | 진행 중  | 시작 전   |
 | 회원 탈퇴                | `DELETE /api/v1/members/me`                  | 로그인 | 진행 중  | 시작 전   |
+
+[BE #56](https://github.com/swyp16-team-vs/backend/pull/56)의 컨트롤러 테스트를 기준으로 회원 조회 두 경로를 연결했다. 표의 개발 여부는 초기 명세 기준이며 로그인한 dev 검증은 남아 있다.
+상단 프로필은 `imgProfile`(1~9)을 URL로 쓰지 않고 이미지 매핑 전까지 닉네임 첫 글자를 표시한다. 최고 등급은 다음 등급 정보가 생략되거나 null이다. 이전 응답의 `profileImage` 문자열도 허용한다. 시트를 열거나 재시도할 때 프로필과 `mypolls` 공개 사연 수를 함께 다시 읽고 이전 조회 결과를 표시하지 않는다. 집계 오류를 0건으로 대체하지 않는다. 프로필 변경 요청은 아직 전송하지 않는다.
 
 ### 사연 (`poll`)
 

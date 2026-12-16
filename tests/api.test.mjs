@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { KakaoSignupRequestSchema } from '../src/api/auth/schema.ts';
-import { ConfirmNicknameRequestSchema, MemberProfileSchema } from '../src/api/member/schema.ts';
+import {
+  ConfirmNicknameRequestSchema,
+  MemberProfileSchema,
+  PollCountsSchema,
+} from '../src/api/member/schema.ts';
 import {
   pollListSchema,
   pollDetailSchema,
@@ -75,7 +79,7 @@ test('닉네임 확정에는 정수 후보 ID를 사용한다', () => {
 test('최고 레벨은 다음 레벨이 없고 7을 초과할 수 없다', () => {
   const data = {
     nickname: '예시',
-    profileImage: '',
+    imgProfile: 9,
     level: 7,
     levelName: '예시',
     totalPoints: 100,
@@ -84,4 +88,48 @@ test('최고 레벨은 다음 레벨이 없고 7을 초과할 수 없다', () =>
   };
   assert.deepEqual(MemberProfileSchema.parse({ data }).data, data);
   assert.equal(MemberProfileSchema.safeParse({ data: { ...data, level: 8 } }).success, false);
+});
+
+test('회원 API는 숫자 프로필과 최고 레벨의 생략된 다음 등급을 허용한다', () => {
+  const data = {
+    nickname: '예시',
+    imgProfile: 3,
+    level: 4,
+    levelName: '노련한 배심원',
+    totalPoints: 837,
+    nextLevelName: '명판관',
+    pointsToNextLevel: 463,
+  };
+  assert.deepEqual(MemberProfileSchema.parse({ data }).data, data);
+  for (const imgProfile of [0, 10, '3', 1.5]) {
+    assert.equal(MemberProfileSchema.safeParse({ data: { ...data, imgProfile } }).success, false);
+  }
+  const max = {
+    nickname: '예시',
+    imgProfile: 1,
+    level: 7,
+    levelName: '최고 등급',
+    totalPoints: 3000,
+  };
+  assert.equal(MemberProfileSchema.parse({ data: max }).data.nextLevelName, undefined);
+});
+
+test('사연 수가 0인 응답과 잘못된 응답을 구별한다', () => {
+  assert.equal(PollCountsSchema.parse({ data: { pollCount: 0 } }).data.pollCount, 0);
+  for (const pollCount of [null, -1, 0.5, '0']) {
+    assert.equal(PollCountsSchema.safeParse({ data: { pollCount } }).success, false);
+  }
+});
+
+test('혼합 배포 중 이전 프로필 문자열을 허용하고 잘못된 숫자 ID는 거부한다', () => {
+  const data = { nickname: '예시', level: 4, levelName: '배심원', totalPoints: 837 };
+  assert.equal(MemberProfileSchema.safeParse({ data }).success, false);
+  assert.equal(
+    MemberProfileSchema.safeParse({ data: { ...data, profileImage: '' } }).success,
+    true,
+  );
+  assert.equal(
+    MemberProfileSchema.safeParse({ data: { ...data, profileImage: '', imgProfile: 0 } }).success,
+    false,
+  );
 });
