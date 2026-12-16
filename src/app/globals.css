@@ -32,6 +32,131 @@
   }
 }
 
+/* ── GNB — 브랜드마크 로고 애니메이션 ── */
+.gnb-bm {
+  display: inline-grid;
+  align-items: center;
+  justify-items: start;
+  height: 31px;
+  flex: none;
+}
+.gnb-bm > svg {
+  grid-area: 1/1;
+  height: 100%;
+  width: auto;
+  display: block;
+  overflow: visible;
+}
+.gnb-bm-ic {
+  animation: gnbBmIc 9s ease-in-out infinite;
+}
+.gnb-bm-wm {
+  height: 19px !important;
+  opacity: 0;
+  animation: gnbBmWm 9s ease-in-out infinite;
+}
+.gnb-wm1 {
+  stop-color: var(--color-gnb-wm-from, #131d30);
+}
+.gnb-wm2 {
+  stop-color: var(--color-gnb-wm-to, #2c405b);
+}
+@keyframes gnbBmIc {
+  0%,
+  38% {
+    opacity: 1;
+    transform: none;
+  }
+  46%,
+  92% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gnbBmWm {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  48%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ── GNB — ? 버튼 ping ripple ── */
+.gnb-help-ping {
+  position: relative;
+}
+.gnb-help-ping::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: gnbHelpPing 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes gnbHelpPing {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink-brand) 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gnb-bm-ic {
+    opacity: 0 !important;
+    animation: none !important;
+  }
+  .gnb-bm-wm {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  .gnb-help-ping::before {
+    animation: none;
+  }
+}
+
+/* ── GNB 유리 바 — 다크모드에서 흰색 하이라이트 감쇄 ── */
+:root {
+  --color-gnb-inner-glow: rgba(255, 255, 255, 0.95);
+  --color-gnb-border: rgba(255, 255, 255, 0.7);
+  --color-gnb-outer-shadow: rgba(24, 34, 64, 0.38);
+  --color-gnb-wm-from: #131d30;
+  --color-gnb-wm-to: #2c405b;
+}
+[data-theme='dark'] {
+  --color-gnb-inner-glow: rgba(255, 255, 255, 0.07);
+  --color-gnb-border: rgba(255, 255, 255, 0.11);
+  --color-gnb-outer-shadow: rgba(0, 0, 0, 0.55);
+  --color-gnb-wm-from: #c8d0e0;
+  --color-gnb-wm-to: #eef1f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-gnb-inner-glow: rgba(255, 255, 255, 0.07);
+    --color-gnb-border: rgba(255, 255, 255, 0.11);
+    --color-gnb-outer-shadow: rgba(0, 0, 0, 0.55);
+    --color-gnb-wm-from: #c8d0e0;
+    --color-gnb-wm-to: #eef1f6;
+  }
+}
+
 /* ── 색상 · 반경 · 그림자 · 모션 — tokens.css CSS 변수 참조 ── */
 @theme inline {
   /* 색상 — 브랜드 */
