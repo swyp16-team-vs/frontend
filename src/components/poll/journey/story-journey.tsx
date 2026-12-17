@@ -47,7 +47,15 @@ function Journey({ header }: { header: ReactNode }) {
   const [entry, setEntry] = useState<Entry>();
   const [preview, setPreview] = useState<Draft | null>(null);
   return (
-    <main className="poll-browse-shell journey service-journey" data-practice={practice}>
+    <main
+      className={
+        'poll-browse-shell journey service-journey' +
+        (practice
+          ? ' flex flex-col bg-transparent! pb-[calc(var(--size-nav)+var(--space-8)+env(safe-area-inset-bottom))]!'
+          : '')
+      }
+      data-practice={practice}
+    >
       {practice ? (
         <>
           {header}

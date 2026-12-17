@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { storyFragment, type Draft } from '@/api/poll/draft';
 
-export function Share({ story, id, compact }: { story: Draft; id?: string; compact?: boolean }) {
+// 공유 버튼의 모양과 무관하게 같은 확인·복사·안내를 쓴다.
+export function useShare(story: Draft, id?: string) {
   const [confirm, setConfirm] = useState(false);
   const [message, setMessage] = useState('');
   const [manual, setManual] = useState('');
@@ -41,50 +42,41 @@ export function Share({ story, id, compact }: { story: Draft; id?: string; compa
       setMessage('공유할 수 없어요. 아래 링크를 직접 복사해 주세요.');
     }
   }
+  return {
+    label: id ? '사연 공유하기' : '친구에게 판결 부탁하기',
+    start: () => (id ? share() : setConfirm(true)),
+    ui: (
+      <>
+        {message && <p role="status">{message}</p>}
+        {manual && (
+          <input
+            aria-label="직접 복사할 링크"
+            readOnly
+            value={manual}
+            onFocus={(e) => e.target.select()}
+          />
+        )}
+        <ConfirmDialog
+          open={confirm}
+          title="사연을 링크로 보낼까요?"
+          description="제목, 설명, 선택지와 이유가 링크와 브라우저 방문 기록에 남을 수 있어요. 링크를 가진 누구나 내용을 볼 수 있고 보낸 뒤에는 회수할 수 없어요. 개인 정보가 없는지 확인해 주세요."
+          confirmLabel="공유하기"
+          onClose={() => setConfirm(false)}
+          onConfirm={share}
+        />
+      </>
+    ),
+  };
+}
+
+export function Share({ story, id }: { story: Draft; id?: string }) {
+  const { label, start, ui } = useShare(story, id);
   return (
     <div className="share-story">
-      <Button
-        aria-label={compact ? '사연 공유하기' : undefined}
-        variant={compact || id ? 'secondary' : 'primary'}
-        onClick={() => (id ? share() : setConfirm(true))}
-      >
-        {compact ? (
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 15V3m-5 5 5-5 5 5M4 13v7h16v-7" />
-          </svg>
-        ) : id ? (
-          '사연 공유하기'
-        ) : (
-          '친구에게 판결 부탁하기'
-        )}
+      <Button variant={id ? 'secondary' : 'primary'} onClick={start}>
+        {label}
       </Button>
-      {message && <p role="status">{message}</p>}
-      {manual && (
-        <input
-          aria-label="직접 복사할 링크"
-          readOnly
-          value={manual}
-          onFocus={(e) => e.target.select()}
-        />
-      )}
-      <ConfirmDialog
-        open={confirm}
-        title="사연을 링크로 보낼까요?"
-        description="제목, 설명, 선택지와 이유가 링크와 브라우저 방문 기록에 남을 수 있어요. 링크를 가진 누구나 내용을 볼 수 있고 보낸 뒤에는 회수할 수 없어요. 개인 정보가 없는지 확인해 주세요."
-        confirmLabel="공유하기"
-        onClose={() => setConfirm(false)}
-        onConfirm={share}
-      />
+      {ui}
     </div>
   );
 }
