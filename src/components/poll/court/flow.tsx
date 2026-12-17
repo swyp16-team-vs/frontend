@@ -1,0 +1,311 @@
+'use client';
+
+// 판결 카드 → 이유 확인창 → 결과 시트. 체험판(journey/jury)과 실제 사연(poll-jury)이 함께 쓴다.
+// 저장·집계·신고는 감싸는 쪽이 맡고, 여기서는 고르는 동작과 화면 상태만 다룬다.
+import { useRef, useState, type ReactNode } from 'react';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { leaning, opinionValid, ratio } from '../journey/verdict';
+import {
+  CardActions,
+  CardDeck,
+  ChoiceButtons,
+  ConfirmNote,
+  CourtHint,
+  RatioSlider,
+  ReasonPicker,
+  SwipeCard,
+  VerdictCard,
+} from './court';
+import type { CourtResult, CourtStory, Opinion } from './model';
+import { ResultSheet } from './result';
+
+export type Method = 'neutral' | 'button' | 'slider' | 'swipe';
+
+export type Submission = {
+  score: number;
+  method: Method;
+  // 이번 확인창에 보인 이유 목록에서 고른 순서. 실제 사연은 publicId로 바꿔 보낸다.
+  picked: number[];
+  reasons: string[];
+  side: 'A' | 'B' | 'COMMON' | null;
+  opinion: string;
+  fullRead: boolean;
+};
+
+export type ShareHandle = { label: string; start: () => void; ui?: ReactNode };
+
+export function JuryFlow({
+  story,
+  jurors,
+  result,
+  locked,
+  initialScore,
+  share,
+  notice,
+  menuExtra,
+  suspended = false,
+  opinionHidden,
+  status,
+  footer,
+  onSubmit,
+  onPass,
+  onNext,
+  onReportStory,
+  onReportOpinion,
+  onCancel,
+}: {
+  story: CourtStory;
+  jurors: number;
+  // 있으면 판결을 마친 상태다. 결과 시트를 열 수 있다.
+  result: CourtResult | null;
+  // 판결할 수 없는 사람(작성자·마감)에게 보여 줄 안내. 카드가 잠긴다.
+  locked?: string;
+  initialScore?: number | null;
+  share?: ShareHandle;
+  notice?: ReactNode;
+  menuExtra?: ReactNode;
+  // 신고 시트처럼 위에 다른 화면이 열려 있으면 결과 시트를 잠시 닫는다.
+  suspended?: boolean;
+  opinionHidden?: boolean;
+  status?: ReactNode;
+  footer?: ReactNode;
+  // 실패하면 보여 줄 문구를 돌려준다. 선택과 입력은 그대로 둔다.
+  onSubmit: (submission: Submission) => Promise<string | null>;
+  onPass: () => void;
+  onNext: () => void;
+  onReportStory?: () => void;
+  onReportOpinion?: (item: Opinion) => void;
+  onCancel?: () => void;
+}) {
+  const scale = story.mode === 'SCALE';
+  const binary = !scale;
+  const method = useRef<Method>('neutral');
+  const fullRead = useRef(false);
+  const [full, setFull] = useState(false);
+  const [score, setScore] = useState<number | null>(initialScore ?? (scale ? 5 : null));
+  const [indices, setIndices] = useState<number[]>([]);
+  const [other, setOther] = useState(false);
+  const [opinion, setOpinion] = useState('');
+  const [panel, setPanel] = useState<'menu' | 'confirm' | 'result' | null>(null);
+  const [retry, setRetry] = useState(false);
+  const [error, setError] = useState('');
+  const done = !!result || !!locked;
+  const side = score === null ? null : leaning(score);
+  const common = scale ? story.reasons.COMMON : undefined;
+  const choices = (common ?? (side ? story.reasons[side] : []))
+    .map((r) => r.trim())
+    .filter(Boolean);
+  const label = scale ? ratio(score ?? 5) : side ? side + '편' : '';
+
+  function openFull() {
+    fullRead.current = true;
+    setFull(true);
+  }
+  function select(n: number, via: Method = 'button') {
+    method.current = via;
+    if (!common && leaning(n) !== side) setIndices([]);
+    setScore(n);
+    setError('');
+  }
+  function ask(n: number, via: Method) {
+    select(n, via);
+    setRetry(false);
+    setPanel('confirm');
+  }
+  function cancel() {
+    onCancel?.();
+    setPanel(null);
+    setError('');
+    setRetry(false);
+  }
+  async function submit() {
+    if (score === null || done) return;
+    if (other && !opinionValid(opinion)) {
+      setError('기타 의견을 10자 이상 적어 주세요.');
+      return;
+    }
+    setError('');
+    const message = await onSubmit({
+      score,
+      method: method.current,
+      picked: indices,
+      reasons: indices.map((i) => choices[i]),
+      side: common ? 'COMMON' : side,
+      opinion: other ? opinion.trim() : '',
+      fullRead: fullRead.current,
+    });
+    if (message) {
+      setRetry(true);
+      setError(message);
+      return;
+    }
+    setRetry(false);
+    setPanel('result');
+  }
+
+  return (
+    <section className="mt-3 flex min-h-0 flex-1 flex-col gap-3" aria-label="판결">
+      <CardDeck>
+        <SwipeCard
+          binary={binary}
+          locked={done}
+          holding={panel === 'confirm'}
+          describedBy="court-keys"
+          onPick={ask}
+          onPass={onPass}
+          onOpen={openFull}
+        >
+          <VerdictCard
+            story={story}
+            count={jurors}
+            onReadAll={openFull}
+            actions={<CardActions share={share} more={done ? undefined : () => setPanel('menu')} />}
+          />
+        </SwipeCard>
+      </CardDeck>
+      {!done && (
+        <p id="court-keys" className="sr-only">
+          {binary
+            ? '왼쪽 화살표는 A편, 오른쪽 화살표는 B편 선택이에요.'
+            : '왼쪽 화살표는 7대3 A편, 오른쪽 화살표는 3대7 B편, 위 화살표는 5대5예요.'}{' '}
+          아래 화살표는 패스, Enter는 사연 전체 보기예요.
+        </p>
+      )}
+      {notice}
+      {done ? (
+        <div className="grid gap-2">
+          {locked && (
+            <p role="status" className="text-body-sm text-text-2 text-center">
+              {locked}
+            </p>
+          )}
+          {result && (
+            <Button onClick={() => setPanel('result')}>
+              {locked ? '결과 보기' : '결과 다시 보기'}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={onNext}>
+            다음 사연
+          </Button>
+        </div>
+      ) : (
+        <>
+          <CourtHint binary={binary} />
+          <div className="grid gap-2">
+            {binary ? (
+              <ChoiceButtons story={story} onPick={(n) => ask(n, 'button')} />
+            ) : (
+              <RatioSlider
+                story={story}
+                score={score ?? 5}
+                onChange={(n) => select(n, 'slider')}
+                onCommit={() => ask(score ?? 5, 'slider')}
+              />
+            )}
+          </div>
+        </>
+      )}
+      {share?.ui}
+      {footer}
+      <BottomSheet open={full} title={story.title} onClose={() => setFull(false)}>
+        <div className="journey-stack">
+          <p>
+            A {story.A} vs B {story.B}
+          </p>
+          {story.body && <p className="poll-browse-body">{story.body}</p>}
+        </div>
+      </BottomSheet>
+      <BottomSheet
+        open={panel === 'menu' && !suspended}
+        title="사연 메뉴"
+        closePlacement="footer"
+        onClose={() => setPanel(null)}
+      >
+        <div className="journey-stack">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setPanel(null);
+              onPass();
+            }}
+          >
+            패스하고 다음 사연
+          </Button>
+          {onReportStory && (
+            <Button variant="danger" onClick={onReportStory}>
+              사연 신고
+            </Button>
+          )}
+          {menuExtra}
+        </div>
+      </BottomSheet>
+      <ConfirmDialog
+        open={panel === 'confirm'}
+        eyebrow={scale ? (side ? side + '편' : '팽팽') + ' · ' + label : label}
+        title={
+          side === null
+            ? '5:5 팽팽하게 판결할까요?'
+            : binary
+              ? '「' + story[side] + '」 쪽을 고를까요?'
+              : '「' + story[side] + '」 쪽으로 판결할까요?'
+        }
+        cancelLabel="다시 고를게요"
+        confirmLabel={retry ? '다시 시도' : '제출'}
+        onClose={cancel}
+        onConfirm={submit}
+      >
+        <ReasonPicker
+          side={side}
+          reasons={choices}
+          picked={indices}
+          onToggle={(i) =>
+            setIndices(indices.includes(i) ? indices.filter((j) => j !== i) : [...indices, i])
+          }
+          other={other}
+          onOther={() => {
+            setOther(!other);
+            setError('');
+          }}
+        >
+          {other && (
+            <label className="journey mt-3 grid">
+              <span className="sr-only">기타 의견</span>
+              <textarea
+                className="resize-none!"
+                rows={3}
+                placeholder="직접 적어 주세요 (10자 이상)"
+                value={opinion}
+                onChange={(e) => {
+                  setOpinion(e.target.value);
+                  setError('');
+                }}
+              />
+            </label>
+          )}
+        </ReasonPicker>
+        {error && (
+          <p role="alert" className="text-caption-bold text-status-danger mt-1.5">
+            {error}
+          </p>
+        )}
+        <ConfirmNote />
+      </ConfirmDialog>
+      {result && (
+        <ResultSheet
+          open={panel === 'result' && !suspended}
+          story={story}
+          result={result}
+          opinionHidden={opinionHidden}
+          status={status}
+          share={share}
+          onClose={() => setPanel(null)}
+          onNext={onNext}
+          onReportStory={onReportStory}
+          onReportOpinion={onReportOpinion}
+        />
+      )}
+    </section>
+  );
+}

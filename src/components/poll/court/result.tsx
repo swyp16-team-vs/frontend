@@ -1,0 +1,713 @@
+'use client';
+
+// Figma 「결과 바텀시트 라이브러리」(138:24807)의 일반 결과 · 진행 중 · 판결함 조합.
+// 체험판 결과(sample)는 분포·이유 비율·의견이 예시 값이라 화면에도 예시라고 적는다.
+import Image from 'next/image';
+import { useId, useState, type ReactNode, type RefObject } from 'react';
+import { Button } from '@/components/ui/button';
+import { ModalOverlay } from '@/components/ui/modal-overlay';
+import { leaning, ratio, strength } from '../journey/verdict';
+import type { CourtResult, CourtStory, Opinion, Side } from './model';
+
+const cn = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
+const asset = (name: string) => '/court/result/' + name + '.svg';
+
+// 단색 아이콘은 마스크로 써서 글자색을 따른다.
+function Mask({ src, className }: { src: string; className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'inline-block shrink-0 bg-current mask-contain mask-center mask-no-repeat',
+        className,
+      )}
+      style={{ maskImage: 'url("' + src + '")' }}
+    />
+  );
+}
+
+const sideText = { A: 'text-a-text', B: 'text-b-text' } as const;
+const axisText = { A: 'text-a-axis', B: 'text-b-axis' } as const;
+const pinBg = { A: 'bg-brand-a-sel', B: 'bg-brand-b-sel', none: 'bg-text-3' } as const;
+
+type Tally = CourtResult;
+const sampleMark = (t: Tally) => (t.sample ? ' · 예시' : '');
+
+// 이긴 쪽 62, 진 쪽은 6:4면 54, 7:3 이상이면 47이고 흐리다(그림에 들어 있음).
+function SummaryFace({ side, head }: { side: Side; head: number }) {
+  const lead = leaning(head);
+  const level = strength(head);
+  const win = lead === null || lead === side;
+  const name = win
+    ? level >= 3
+      ? 'laugh'
+      : 'smile'
+    : level >= 3
+      ? 'frown'
+      : level === 1
+        ? 'sulk-lg'
+        : 'sulk';
+  const size = win ? 62 : level === 1 ? 54 : 47;
+  return (
+    <Image
+      src={asset('face-' + side.toLowerCase() + '-' + name)}
+      width={size}
+      height={size}
+      alt=""
+      unoptimized
+      className="shrink-0"
+    />
+  );
+}
+
+function Summary({ story, t }: { story: CourtStory; t: Tally }) {
+  const lead = leaning(t.head);
+  if (!t.total)
+    return (
+      <div className="flex h-[--spacing(25.75)] flex-col items-center justify-center gap-1 px-2 text-center">
+        <p className="text-caption-bold text-text-3">지금까지 · 0명 판결</p>
+        <p className="text-label-sm-strong text-ink">아직 판결이 없어요</p>
+      </div>
+    );
+  return (
+    <div className="flex h-[--spacing(25.75)] items-center justify-between px-2">
+      <SummaryFace side="A" head={t.head} />
+      <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-center">
+        <p className="text-caption-bold text-text-3">지금까지 · {t.total}명 판결</p>
+        <p className="font-num text-num-lg text-text-4 flex items-center gap-px font-normal">
+          <span className="sr-only">사람들 판결 </span>
+          {t.head}
+          <span
+            aria-hidden="true"
+            className="text-text-3 text-[calc(var(--text-num-lg)*0.7)] leading-[0.75] opacity-70"
+          >
+            :
+          </span>
+          <span className="sr-only">대</span>
+          {10 - t.head}
+        </p>
+        <p className="text-label-sm-strong text-ink break-keep">
+          {lead ? lead + ' ‘' + story[lead] + '’ 쪽이 더 많아요' : 'A쪽과 B쪽이 팽팽해요'}
+        </p>
+      </div>
+      <SummaryFace side="B" head={t.head} />
+    </div>
+  );
+}
+
+function Pin({ tone, children }: { tone: Side | 'none'; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'text-chip-strong text-selected-text relative inline-flex h-4.5 items-center rounded-full px-2 whitespace-nowrap',
+        pinBg[tone],
+      )}
+    >
+      {children}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'absolute top-full left-1/2 -mt-px h-1.75 w-2 -translate-x-1/2 rotate-180 mask-contain mask-center mask-no-repeat',
+          pinBg[tone],
+        )}
+        style={{ maskImage: 'url("' + asset('pin-tail') + '")' }}
+      />
+    </span>
+  );
+}
+
+const light = {
+  A: 'bg-[color-mix(in_srgb,var(--color-brand-a)_38%,var(--color-surface))]',
+  B: 'bg-[color-mix(in_srgb,var(--color-brand-b)_38%,var(--color-surface))]',
+  none: 'bg-[color-mix(in_srgb,var(--color-ink)_16%,var(--color-surface))]',
+};
+const strong = {
+  A: 'bg-brand-a',
+  B: 'bg-brand-b',
+  none: 'bg-[color-mix(in_srgb,var(--color-ink)_35%,var(--color-surface))]',
+};
+
+function ScaleSpread({
+  story,
+  t,
+  counts,
+  mine,
+}: {
+  story: CourtStory;
+  t: Tally;
+  counts: number[];
+  mine: number | null;
+}) {
+  // 왼쪽이 10:0, 오른쪽이 0:10이다.
+  const bins = counts
+    .map((n, score) => ({ score, pct: t.total ? Math.round((n * 100) / t.total) : 0 }))
+    .reverse();
+  const top = Math.max(...bins.map((b) => b.pct));
+  return (
+    <div className="flex flex-col gap-1.5 px-4 pb-4">
+      <p className="text-caption-bold text-text-3 text-center">전체 판결 분포{sampleMark(t)}</p>
+      <ol className="grid h-29 grid-cols-11 items-end gap-0.75" aria-label="비율별 판결 비율">
+        {bins.map(({ score, pct }) => {
+          const tone = leaning(score) ?? 'none';
+          const lit = score === mine || (top > 0 && pct === top);
+          const height = top ? Math.max(4, Math.round((pct / top) * 76)) : 4;
+          return (
+            <li key={score} className="flex flex-col items-center justify-end">
+              {score === mine && (
+                <span className="pb-1.5">
+                  <Pin tone={tone}>나</Pin>
+                </span>
+              )}
+              <span
+                className={cn(
+                  'text-chip pb-0.75',
+                  top > 0 && pct === top ? 'text-ink' : 'text-text-3',
+                )}
+              >
+                <span className="sr-only">{ratio(score)} </span>
+                {pct}%
+              </span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'w-full rounded-t-[--spacing(1.5)] rounded-b-[--spacing(0.75)]',
+                  lit ? strong[tone] : light[tone],
+                )}
+                style={{ height: 'calc(var(--spacing) * ' + height / 4 + ')' }}
+              />
+            </li>
+          );
+        })}
+      </ol>
+      <div aria-hidden="true" className="grid grid-cols-11 gap-0.75">
+        {bins.map(({ score }) => (
+          <span
+            key={score}
+            className={cn(
+              'font-num text-num-sm text-text-3 font-normal',
+              score === 0 ? 'text-right' : 'text-center',
+            )}
+          >
+            {ratio(score)}
+          </span>
+        ))}
+      </div>
+      <div className="text-chip flex justify-between gap-2">
+        <span className={cn('truncate', axisText.A)}>
+          A {story.A} {t.aPct}%
+        </span>
+        <span className={cn('truncate text-right', axisText.B)}>
+          B {story.B} {100 - t.aPct}%
+        </span>
+      </div>
+      <p className="text-caption-regular text-text-3 pt-1.5 text-center text-balance">
+        A·B 비율은 중립(5:5) {t.tie}표를 빼고 계산해요 (A {t.a}표 · B {t.b}표)
+      </p>
+    </div>
+  );
+}
+
+function BinarySpread({ story, t, mine }: { story: CourtStory; t: Tally; mine: Side | null }) {
+  const cell = (side: Side, pct: number) => (
+    <div
+      className={cn(
+        'relative flex h-full min-w-13 items-center px-3',
+        side === 'A' ? 'rounded-l-sm rounded-r-xs' : 'justify-end rounded-l-xs rounded-r-sm',
+        side === mine
+          ? strong[side]
+          : side === 'A'
+            ? 'bg-[color-mix(in_srgb,var(--color-brand-a)_55%,var(--color-surface))]'
+            : 'bg-[color-mix(in_srgb,var(--color-brand-b)_55%,var(--color-surface))]',
+      )}
+      style={{ flex: pct + ' 1 0' }}
+    >
+      <b className="font-num text-num-base text-ink font-normal">
+        <span className="sr-only">{side}편 </span>
+        {pct}%
+      </b>
+      {side === mine && (
+        <span className="absolute bottom-[calc(100%+var(--spacing)*1.5)] left-1/2 -translate-x-1/2">
+          <Pin tone={side}>내 선택</Pin>
+        </span>
+      )}
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-1.5 px-4 pb-4">
+      <p className="text-caption-bold text-text-3 text-center">
+        전체 판결 분포 · {t.a}표 대 {t.b}표{sampleMark(t)}
+      </p>
+      <div className="flex h-16 gap-0.75 pt-8.5 pb-2">
+        {cell('A', t.aPct)}
+        {cell('B', 100 - t.aPct)}
+      </div>
+      <div className="text-chip flex justify-between gap-2">
+        <span className={cn('truncate', axisText.A)}>A {story.A}</span>
+        <span className={cn('truncate text-right', axisText.B)}>B {story.B}</span>
+      </div>
+    </div>
+  );
+}
+
+function myLabel(story: CourtStory, t: Tally) {
+  const mine = t.mine;
+  if (!mine) return '';
+  if (story.mode === 'SCALE') {
+    if (mine.score !== null) return ratio(mine.score);
+    return mine.side ? mine.side + '편' : '5:5';
+  }
+  return mine.side ? mine.side + ' ' + story[mine.side] : '';
+}
+
+function ResultBox({ story, t }: { story: CourtStory; t: Tally }) {
+  const side = t.mine?.side ?? null;
+  return (
+    <section
+      aria-label="판결 결과"
+      className="border-line-strong overflow-hidden rounded-lg border"
+    >
+      <Summary story={story} t={t} />
+      {t.total > 0 &&
+        (story.mode === 'SCALE' ? (
+          t.counts && (
+            <ScaleSpread story={story} t={t} counts={t.counts} mine={t.mine?.score ?? null} />
+          )
+        ) : (
+          <BinarySpread story={story} t={t} mine={side} />
+        ))}
+      {t.mine && (
+        <div className="border-line flex items-center justify-between gap-3 border-t px-4 py-3">
+          <span className="text-body-xs text-text-3">내 판결</span>
+          <b className={cn('text-card-title min-w-0 truncate', side ? sideText[side] : 'text-ink')}>
+            {myLabel(story, t)}
+          </b>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Fold({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="border-line-strong bg-surface rounded-sm border">
+      <button
+        type="button"
+        className="text-label-strong text-ink flex min-h-13 w-full items-center gap-2.5 px-4 text-left"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        {label}
+        <Mask
+          src={asset('icon-chevron-down')}
+          className={cn(
+            'size-5 transition-transform motion-reduce:transition-none',
+            open && 'rotate-180',
+          )}
+        />
+      </button>
+      <div
+        id={id}
+        hidden={!open}
+        className="text-body-sm text-text-2 px-4 pb-4 break-keep whitespace-pre-line"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Heading({ children }: { children: ReactNode }) {
+  return <h3 className="text-card-title text-ink">{children}</h3>;
+}
+
+function MyReasons({ mine }: { mine: NonNullable<Tally['mine']> }) {
+  if (!mine.reasons.length && !mine.opinion) return null;
+  return (
+    <section className="flex flex-col gap-2.5">
+      <Heading>내가 고른 이유</Heading>
+      {mine.reasons.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {mine.reasons.map((reason) => (
+            <li
+              key={reason}
+              className={cn(
+                'text-label-sm-semi text-selected-text inline-flex h-8.5 items-center rounded-full px-3.25',
+                mine.side ? pinBg[mine.side] : 'bg-selected-bg',
+              )}
+            >
+              {reason}
+            </li>
+          ))}
+        </ul>
+      )}
+      {mine.opinion && <p className="text-body-xs text-text-2">기타 의견: {mine.opinion}</p>}
+    </section>
+  );
+}
+
+function ReasonRows({ rows }: { rows: { body: string; pct: number | null }[] }) {
+  // 같은 비율이 여럿이어도 최다는 첫 줄 하나만 표시한다. 아무도 안 골랐으면 표시하지 않는다.
+  const max = Math.max(0, ...rows.map((x) => x.pct ?? 0));
+  const top = max > 0 ? rows.findIndex((r) => r.pct === max) : -1;
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {rows.map(({ body, pct }, i) => (
+        <li key={i}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1.5">
+              {i === top && (
+                <b className="bg-selected-bg text-chip-strong text-surface inline-flex h-4.25 shrink-0 items-center rounded-full px-2">
+                  최다
+                </b>
+              )}
+              <span className="text-label-sm-strong text-ink truncate">{body}</span>
+            </span>
+            <span className="font-num text-text-3 text-[length:var(--text-caption)] opacity-80">
+              {pct === null ? '—' : Math.round(pct) + '%'}
+            </span>
+          </div>
+          <span
+            aria-hidden="true"
+            className="bg-fill-soft mt-1.25 block h-1.5 overflow-hidden rounded-full"
+          >
+            <span
+              className="bg-line-strong block h-full rounded-full"
+              style={{ width: (pct ?? 0) + '%' }}
+            />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PopularReasons({ story, t }: { story: CourtStory; t: Tally }) {
+  const groups =
+    story.mode === 'SCALE'
+      ? [{ side: null, pct: 0, rows: t.reasons }]
+      : (['A', 'B'] as const).map((side) => ({
+          side,
+          pct: side === 'A' ? t.aPct : 100 - t.aPct,
+          rows: t.reasons.filter((r) => r.side === side),
+        }));
+  if (!groups.some((g) => g.rows.length)) return null;
+  return (
+    <section className="flex flex-col gap-2.5">
+      <Heading>많이 고른 이유</Heading>
+      {groups.map(
+        (group, i) =>
+          group.rows.length > 0 && (
+            <div key={i} className={cn(i > 0 && 'pt-4')}>
+              {group.side && (
+                <p className={cn('flex items-baseline justify-between', axisText[group.side])}>
+                  <b className="text-label-sm-strong truncate">
+                    {group.side} {story[group.side]}
+                  </b>
+                  <b className="font-num text-num-base font-normal">{group.pct}%</b>
+                </p>
+              )}
+              <div className={cn(group.side && 'pt-1.5')}>
+                <ReasonRows rows={group.rows} />
+              </div>
+            </div>
+          ),
+      )}
+      <p className="text-caption-regular text-text-3 pt-1.5 text-center text-balance">
+        {t.sample && '예시 비율이에요. '}이유는 선택이라 고른 사람만 세고, 고른 이유 수를 기준으로
+        계산해요
+      </p>
+    </section>
+  );
+}
+
+function Opinions({
+  items,
+  count,
+  hidden,
+  onReport,
+}: {
+  items: Opinion[];
+  count: number;
+  hidden: boolean;
+  onReport?: (item: Opinion) => void;
+}) {
+  return (
+    <section className="flex flex-col gap-2.5">
+      <h3 className="text-card-title text-ink flex items-baseline gap-1.5">
+        기타 의견
+        <span className="font-num text-text-3 text-[length:var(--text-caption)] font-normal">
+          {hidden ? 0 : count}
+        </span>
+      </h3>
+      {hidden ? (
+        <p role="status" className="text-body-xs text-text-3">
+          신고한 의견이라 내 화면에서 가렸어요.
+        </p>
+      ) : !items.length ? (
+        <p className="text-body-xs text-text-3">아직 기타 의견이 없어요.</p>
+      ) : (
+        <ul>
+          {items.map((item, i) => (
+            <li
+              key={item.id ?? i}
+              className={cn(
+                'relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1',
+                onReport && 'pr-9',
+                i ? 'border-line border-t py-3' : 'pt-1 pb-3',
+              )}
+            >
+              <span
+                className={cn(
+                  'bg-fill-soft text-chip-strong row-span-2 mt-px inline-flex h-4.25 items-center self-start rounded-full px-2',
+                  item.side ? axisText[item.side] : 'text-text-3',
+                )}
+              >
+                {item.side ?? '5:5'}
+                <span className="sr-only">{item.side ? '편' : ' 판결'}</span>
+              </span>
+              <span className="text-caption-bold text-text-3">{item.name}</span>
+              <p className="text-body-sm text-ink col-start-2 break-keep">{item.body}</p>
+              <span className="text-caption-sm text-text-4 col-start-2">{item.time}</span>
+              {onReport && (
+                <button
+                  type="button"
+                  className="text-text-3 absolute top-[calc(var(--spacing)*-1.5)] right-0 grid size-(--size-hit) place-items-center rounded-full"
+                  aria-label={'의견 더 보기: 신고, ' + item.name}
+                  onClick={() => onReport(item)}
+                >
+                  <Mask src={asset('icon-more')} className="size-4.5" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AiJudge({ story, t }: { story: CourtStory; t: Tally }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const ai = t.ai;
+  const scale = story.mode === 'SCALE';
+  const aiSide = ai ? leaning(ai.score) : null;
+  if (!ai)
+    return (
+      <section className="border-line-strong flex items-center gap-2.5 rounded-lg border p-4">
+        <span
+          aria-hidden="true"
+          className="bg-fill-soft font-num text-ink grid size-9 shrink-0 place-items-center rounded-sm text-[length:var(--text-caption)]"
+        >
+          AI
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <b className="text-card-title text-ink">AI 판사는 어떻게 봤을까?</b>
+          <span role="status" className="text-caption-regular text-text-3">
+            AI 판사가 사연을 읽고 있어요. 잠시 뒤에 다시 열어 주세요.
+          </span>
+        </span>
+      </section>
+    );
+  const aiLabel = scale ? ratio(ai.score) : aiSide + '편';
+  return (
+    <section className="border-line-strong overflow-hidden rounded-lg border">
+      <button
+        type="button"
+        className="grid w-full grid-cols-[--spacing(9)_minmax(0,1fr)_auto_--spacing(5)] items-center gap-x-2.5 p-4 text-left"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        <span
+          aria-hidden="true"
+          className="bg-fill-soft font-num text-ink grid size-9 place-items-center rounded-sm text-[length:var(--text-caption)]"
+        >
+          AI
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <b className="text-card-title text-ink">AI 판사는 어떻게 봤을까?</b>
+          <span className="text-caption-regular text-text-3">참고용 의견이에요{sampleMark(t)}</span>
+        </span>
+        <span
+          className={cn(
+            'bg-fill-soft text-label-sm-strong self-start rounded-full px-2 py-0.5',
+            aiSide ? sideText[aiSide] : 'text-ink',
+          )}
+        >
+          <span className="sr-only">AI 판결 </span>
+          {scale ? ratio(ai.score) : aiSide}
+        </span>
+        <Mask
+          src={asset('icon-chevron-down')}
+          className={cn(
+            'text-ink size-5 transition-transform motion-reduce:transition-none',
+            open && 'rotate-180',
+          )}
+        />
+      </button>
+      <div id={id} hidden={!open} className="flex flex-col gap-1 px-4 pb-4">
+        <p className="text-caption-regular text-text-3">
+          {t.total > 0 && '사람 ' + ratio(t.head) + ' · '}AI {aiLabel}
+          {t.mine && ' · 내 판결과 ' + (t.mine.side === aiSide ? '같은 생각' : '다른 생각')}
+        </p>
+        <p className="text-body-xs text-ink break-keep">{ai.body}</p>
+        <p className="text-caption-sm text-text-4">
+          AI 의견, 참고용이에요. 사람을 진단하거나 단정하지 않아요.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+// 「조별 과제, 마지막 …」처럼 첫 쉼표 뒤에서 줄을 나눈다.
+function titleLines(title: string) {
+  const at = title.indexOf(', ');
+  return at < 0 ? [title] : [title.slice(0, at + 1), title.slice(at + 2)];
+}
+
+export function ResultSheet({
+  open,
+  story,
+  result,
+  opinionHidden = false,
+  status,
+  share,
+  returnFocusRef,
+  onClose,
+  onNext,
+  onReportStory,
+  onReportOpinion,
+}: {
+  open: boolean;
+  story: CourtStory;
+  result: CourtResult;
+  opinionHidden?: boolean;
+  status?: ReactNode;
+  share?: { label: string; start: () => void };
+  returnFocusRef?: RefObject<HTMLElement | null>;
+  onClose: () => void;
+  onNext: () => void;
+  // 신고를 연결하지 않은 화면에서는 신고 버튼을 숨긴다.
+  onReportStory?: () => void;
+  onReportOpinion?: (item: Opinion) => void;
+}) {
+  const titleId = useId();
+  const t = result;
+  const left = story.left;
+  return (
+    <ModalOverlay
+      open={open}
+      placement="bottom"
+      onDismiss={onClose}
+      returnFocusRef={returnFocusRef}
+      aria-labelledby={titleId}
+    >
+      <div className="ui-overlay-sheet">
+        <div className="ui-overlay-handle" aria-hidden="true" />
+        <header className="border-line px-gutter flex-none border-b pb-3">
+          <div className="flex h-10.5 items-center gap-2 pt-2">
+            <span
+              className="text-caption-bold inline-flex h-7 items-center gap-1 rounded-full px-3 whitespace-nowrap"
+              style={{
+                background: 'var(--category-' + story.category + '-bg)',
+                color: 'var(--category-' + story.category + '-fg)',
+              }}
+            >
+              <Mask
+                src={'/court/' + encodeURIComponent('cat-' + story.category) + '.svg'}
+                className="size-3.25"
+              />
+              {story.category}
+            </span>
+            <span
+              className={cn(
+                'text-caption-bold inline-flex h-7 items-center gap-0.75 whitespace-nowrap',
+                left.soon ? 'text-status-danger' : 'text-text-3',
+              )}
+            >
+              <Mask src={asset('icon-clock')} className="size-3" />
+              <span className="sr-only">마감까지 </span>
+              <span suppressHydrationWarning>{left.text}</span>
+            </span>
+            <span className="min-w-1 flex-1" />
+            {share && (
+              <button
+                type="button"
+                className="text-ink relative grid size-8.5 shrink-0 place-items-center rounded-full after:absolute after:-inset-1.25 after:content-['']"
+                aria-label={share.label}
+                onClick={share.start}
+              >
+                <Mask src={asset('icon-share')} className="size-5.25" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="text-ink grid size-(--size-hit) shrink-0 place-items-center rounded-full"
+              aria-label="닫기"
+              onClick={onClose}
+            >
+              <Mask src={asset('icon-close')} className="size-5" />
+            </button>
+          </div>
+          <h2
+            id={titleId}
+            tabIndex={-1}
+            data-overlay-initial-focus
+            className="text-title-sm text-ink pt-2 text-center break-keep"
+          >
+            {titleLines(story.title).map((line, i) => (
+              <span key={i} className="block">
+                {line}
+              </span>
+            ))}
+          </h2>
+          <p className="text-label-sm-strong flex items-baseline justify-center gap-1.5 pt-1 text-center">
+            <span className={cn('min-w-0 truncate', sideText.A)}>A {story.A}</span>
+            <span className="text-chip text-text-3">VS</span>
+            <span className={cn('min-w-0 truncate', sideText.B)}>B {story.B}</span>
+          </p>
+        </header>
+        <div
+          className="px-gutter flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pt-4 pb-6 *:shrink-0"
+          tabIndex={0}
+          aria-labelledby={titleId}
+        >
+          {status}
+          <ResultBox story={story} t={t} />
+          {story.body && <Fold label="사연 다시 보기">{story.body}</Fold>}
+          {t.mine && <MyReasons mine={t.mine} />}
+          <PopularReasons story={story} t={t} />
+          <Opinions
+            items={t.opinions}
+            count={t.opinionCount}
+            hidden={opinionHidden}
+            onReport={onReportOpinion}
+          />
+          <AiJudge story={story} t={t} />
+          <p className="text-caption-regular text-text-3">
+            판결 결과는 재미·참고용이며 법적 효력이 없어요.
+            {t.sample && ' (체험판: 분포·이유 비율·의견은 예시예요)'}
+          </p>
+          {onReportStory && (
+            <button
+              type="button"
+              className="text-caption-regular text-text-3 min-h-(--size-hit) self-start px-2"
+              onClick={onReportStory}
+            >
+              이 사연 신고하기
+            </button>
+          )}
+        </div>
+        <div className="border-line px-gutter flex-none border-t pt-3 pb-4">
+          <Button className="w-full" onClick={onNext}>
+            다음 사연 판결하기
+          </Button>
+        </div>
+      </div>
+    </ModalOverlay>
+  );
+}

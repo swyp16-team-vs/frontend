@@ -1,0 +1,212 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  otherOpinionsSchema,
+  voteRequestSchema,
+  voteResultSchema,
+} from '../src/api/vote/schema.ts';
+import {
+  deadlineLabel,
+  fromVoteResult,
+  timeAgo,
+  toVoteRequest,
+} from '../src/components/poll/court/model.ts';
+
+const now = Date.parse('2026-12-17T09:00:00Z');
+
+// 2026-12-17 Notion 「판결결과 조회」 응답 예시를 JSON으로 고친 것(예시 본문에 쉼표·주석 오류가 있음).
+const scaleResult = {
+  poll: {
+    slug: 'k3JfQ9xYp2LmVb7TnA4sWe',
+    title: '조별과제, 마지막 수정은 발표자가 맡아야할까',
+    category: '학교',
+    judgeType: 'SCALE',
+    status: 'OPEN',
+    closesAt: '2026-12-12T18:00:00+09:00',
+    options: { A: '각자 고쳐야한다', B: '발표자가 맡아야한다' },
+  },
+  totalVotes: 100,
+  humanResult: {
+    result: { A: 7, B: 3 },
+    sideCounts: { A: 81, B: 10, NEUTRAL: 9 },
+    sidePercentages: { A: 81.0, B: 10.0, NEUTRAL: 9.0 },
+    distribution: [1, 1, 1, 2, 5, 9, 25, 26, 16, 10, 4],
+  },
+  myVote: {
+    side: 'A',
+    selectedReasons: [{ publicId: 'Rq5TnW8cLd2KxYb7MpHjAe', body: '역할을 미리 나눴어요' }],
+  },
+  reasonVoterCount: 214,
+  reasonResults: [
+    {
+      publicId: 'Rq5TnW8cLd2KxYb7MpHjAe',
+      side: 'COMMON',
+      body: '역할을 미리 나눴어요',
+      selectedCount: 55,
+      percentage: 21,
+    },
+  ],
+  otherOpinionCount: 10,
+  otherOpinions: [
+    {
+      publicId: 103,
+      side: 'NEUTRAL',
+      nickname: '꼼꼼한 수달',
+      body: '각자 맡은 부분은 끝까지 책임지는 게 맞아요.',
+      createdAt: '2026-12-17T07:00:00Z',
+    },
+  ],
+  aiResult: { score: 4, body: '역할 경계를 지키는 게 공정해요.' },
+};
+
+const binaryResult = {
+  ...scaleResult,
+  poll: { ...scaleResult.poll, judgeType: 'BINARY', status: 'CLOSED' },
+  humanResult: { result: { A: 7, B: 3 }, sideCounts: { A: 214, B: 92 } },
+  myVote: null,
+  reasonResults: [
+    { publicId: 'a1', side: 'A', body: '역할을 미리 나눴어요', percentage: 40.0 },
+    { publicId: 'b1', side: 'B', body: '마지막 확인은 발표자 몫이에요', percentage: null },
+  ],
+  aiResult: null,
+};
+
+test('명세 예시의 정도형·양자택일 결과를 읽고 의견 ID는 문자열로 맞춘다', () => {
+  const scale = voteResultSchema.parse({ data: scaleResult }).data;
+  assert.equal(scale.otherOpinions[0].publicId, '103');
+  assert.equal(scale.humanResult.distribution.length, 11);
+  const binary = voteResultSchema.parse({ data: binaryResult }).data;
+  assert.equal(binary.humanResult.distribution, undefined);
+  assert.equal(binary.myVote, null);
+});
+
+test('투표가 없으면 사람 판결 집계가 null이고, 분포는 11칸이어야 한다', () => {
+  const empty = { ...scaleResult, totalVotes: 0, humanResult: null, myVote: null };
+  assert.equal(voteResultSchema.parse({ data: empty }).data.humanResult, null);
+  const short = { ...scaleResult.humanResult, distribution: [1, 2, 3] };
+  assert.equal(
+    voteResultSchema.safeParse({ data: { ...scaleResult, humanResult: short } }).success,
+    false,
+  );
+});
+
+test('투표 요청은 side와 score 중 하나만, 이유 ID는 겹치지 않게 보낸다', () => {
+  const base = { inputMethod: 'BUTTON', fullRead: false };
+  assert.equal(voteRequestSchema.safeParse({ ...base, side: 'A' }).success, true);
+  assert.equal(voteRequestSchema.safeParse({ ...base, score: 7 }).success, true);
+  assert.equal(voteRequestSchema.safeParse({ ...base, side: 'A', score: 7 }).success, false);
+  assert.equal(voteRequestSchema.safeParse(base).success, false);
+  assert.equal(voteRequestSchema.safeParse({ ...base, score: 11 }).success, false);
+  assert.equal(
+    voteRequestSchema.safeParse({ ...base, side: 'B', reasonPublicIds: ['x', 'x'] }).success,
+    false,
+  );
+});
+
+test('기타 의견 목록은 명세의 두 필드 이름을 모두 읽는다', () => {
+  const item = { ...scaleResult.otherOpinions[0], publicId: 'op1' };
+  const meta = { nextCursor: null };
+  for (const key of ['otherOpinions', 'items']) {
+    const parsed = otherOpinionsSchema.parse({ data: { totalCount: 1, [key]: [item] }, meta });
+    assert.equal(parsed.items[0].publicId, 'op1');
+    assert.equal(parsed.nextCursor, null);
+  }
+});
+
+test('남은 시간 칩은 분·시간·D-day로 줄이고 6시간 미만은 임박이다', () => {
+  const at = (ms) => new Date(now + ms).toISOString();
+  const hour = 3_600_000;
+  assert.deepEqual(deadlineLabel(at(41 * 60_000), now), { text: '41분', soon: true });
+  assert.deepEqual(deadlineLabel(at(5 * hour), now), { text: '5시간', soon: true });
+  assert.deepEqual(deadlineLabel(at(6 * hour), now), { text: '6시간', soon: false });
+  assert.deepEqual(deadlineLabel(at(4.5 * 24 * hour), now), { text: 'D-5', soon: false });
+  assert.deepEqual(deadlineLabel(at(-hour), now), { text: '마감', soon: false });
+  assert.deepEqual(deadlineLabel(at(hour), now, true), { text: '마감', soon: false });
+});
+
+test('결과 응답을 결과 시트 형태로 바꾸고 5:5 의견은 편 없이 둔다', () => {
+  const data = voteResultSchema.parse({ data: scaleResult }).data;
+  const view = fromVoteResult(data, now, { score: 8, opinion: '직접 쓴 의견이에요.' });
+  assert.equal(view.sample, false);
+  assert.equal(view.head, 7);
+  assert.deepEqual([view.a, view.b, view.tie], [81, 10, 9]);
+  assert.equal(view.aPct, 89);
+  assert.deepEqual(view.mine, {
+    side: 'A',
+    score: 8,
+    reasons: ['역할을 미리 나눴어요'],
+    opinion: '직접 쓴 의견이에요.',
+  });
+  assert.equal(view.opinions[0].side, null);
+  assert.equal(view.opinions[0].time, '2시간 전');
+  assert.deepEqual(view.ai, { score: 4, body: '역할 경계를 지키는 게 공정해요.' });
+  // 다시 열면 정도형 점수를 모른다.
+  assert.equal(fromVoteResult(data, now).mine.score, null);
+});
+
+test('양자택일 결과는 분포 없이 편 점수로 읽고, 내 판결이 없으면 mine이 null이다', () => {
+  const data = voteResultSchema.parse({ data: binaryResult }).data;
+  const view = fromVoteResult(data, now);
+  assert.equal(view.counts, null);
+  assert.equal(view.mine, null);
+  assert.equal(view.ai, null);
+  assert.equal(view.reasons[1].pct, null);
+  const voted = fromVoteResult({ ...data, myVote: { side: 'B', selectedReasons: [] } }, now);
+  assert.equal(voted.mine.score, 0);
+});
+
+test('고른 이유는 publicId로, 기타 의견을 적으면 서버의 기타 선택지도 함께 보낸다', () => {
+  const story = {
+    title: '',
+    category: '학교',
+    mode: 'SCALE',
+    A: 'A',
+    B: 'B',
+    body: '',
+    left: { text: 'D-1', soon: false },
+    reasons: { A: [], B: [], COMMON: ['첫째', '둘째'] },
+    reasonIds: { A: [], B: [], COMMON: ['c1', 'c2'] },
+    otherIds: { COMMON: 'c-other' },
+  };
+  const submission = {
+    score: 7,
+    method: 'slider',
+    picked: [1],
+    reasons: ['둘째'],
+    side: 'COMMON',
+    opinion: '',
+    fullRead: true,
+  };
+  assert.deepEqual(toVoteRequest(story, submission), {
+    inputMethod: 'SLIDER',
+    score: 7,
+    reasonPublicIds: ['c2'],
+    fullRead: true,
+  });
+  const withOpinion = toVoteRequest(
+    story,
+    { ...submission, opinion: '열 글자가 넘는 의견이에요' },
+    'sh_1',
+  );
+  assert.deepEqual(withOpinion.reasonPublicIds, ['c2', 'c-other']);
+  assert.equal(withOpinion.ref, 'sh_1');
+  const binary = toVoteRequest(
+    { ...story, mode: 'BINARY', reasonIds: { A: ['a1'], B: ['b1'] } },
+    { ...submission, score: 0, method: 'swipe', side: 'B', picked: [0] },
+  );
+  assert.deepEqual(binary, {
+    inputMethod: 'SWIPE',
+    side: 'B',
+    reasonPublicIds: ['b1'],
+    fullRead: true,
+  });
+  assert.equal(voteRequestSchema.safeParse(binary).success, true);
+});
+
+test('작성 시각은 방금 전·분·시간·일 전으로 보여 준다', () => {
+  const ago = (ms) => timeAgo(new Date(now - ms).toISOString(), now);
+  assert.deepEqual(
+    [ago(10_000), ago(5 * 60_000), ago(3 * 3_600_000), ago(50 * 3_600_000)],
+    ['방금 전', '5분 전', '3시간 전', '2일 전'],
+  );
+});
