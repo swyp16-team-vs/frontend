@@ -22,17 +22,19 @@ const story = {
   closed: false,
 };
 
-test('빈 피드와 추가 카테고리 집계를 허용한다', () => {
-  const result = pollListSchema.parse({
-    data: [],
-    meta: { ...meta, categoryCounts: { FRIEND: 0 } },
-  });
-  assert.deepEqual(result, { data: [], meta });
+test('빈 피드와 첫 페이지의 카테고리 집계를 읽는다', () => {
+  const first = { ...meta, categoryCounts: { FRIEND: 0, DAILY: 2 } };
+  assert.deepEqual(pollListSchema.parse({ data: [], meta: first }), { data: [], meta: first });
+  // 다음 페이지에서는 집계가 null이다.
+  const next = { ...meta, categoryCounts: null };
+  assert.equal(pollListSchema.parse({ data: [], meta: next }).meta.categoryCounts, null);
 });
+
+const card = { ...story, voteCount: 12, viewerState: 'VOTABLE', result: null };
 
 test('두 판결 유형과 다음 페이지 커서를 읽는다', () => {
   const page = {
-    data: ['BINARY', 'SCALE'].map((judgeType) => ({ ...story, judgeType })),
+    data: ['BINARY', 'SCALE'].map((judgeType) => ({ ...card, judgeType })),
     meta: { totalCount: 3, nextCursor: 'a+b=', hasNext: true },
   };
   assert.deepEqual(pollListSchema.parse(page), page);
@@ -40,7 +42,7 @@ test('두 판결 유형과 다음 페이지 커서를 읽는다', () => {
 
 test('알 수 없는 카테고리와 음수 건수는 정상 목록으로 취급하지 않는다', () => {
   assert.equal(
-    pollListSchema.safeParse({ data: [{ ...story, category: 'NEW', judgeType: 'SCALE' }], meta })
+    pollListSchema.safeParse({ data: [{ ...card, category: 'NEW', judgeType: 'SCALE' }], meta })
       .success,
     false,
   );
@@ -50,13 +52,46 @@ test('알 수 없는 카테고리와 음수 건수는 정상 목록으로 취급
   );
 });
 
-test('미리보기와 달리 상세에는 판결 유형이 필요하다', () => {
+test('미리보기와 달리 상세에는 판결 유형과 조회자 상태가 필요하다', () => {
   const data = { ...story, optionA: '찬성', optionB: '반대', body: '내용' };
   assert.deepEqual(pollPreviewSchema.parse({ data }).data, data);
-  assert.equal(pollDetailSchema.safeParse({ data }).success, false);
+  const detail = {
+    ...data,
+    judgeType: 'SCALE',
+    createdAt: '2026-12-13T10:00:00Z',
+    voteCount: 0,
+    viewerState: 'VOTABLE',
+    reasonOptions: [{ publicId: 'Rq5TnW8cLd2KxYb7MpHjAe', side: 'COMMON', body: '기타' }],
+  };
+  assert.deepEqual(pollDetailSchema.parse({ data: detail }).data, detail);
+  for (const key of ['judgeType', 'viewerState', 'reasonOptions']) {
+    const rest = { ...detail };
+    delete rest[key];
+    assert.equal(pollDetailSchema.safeParse({ data: rest }).success, false, key);
+  }
   assert.equal(
-    pollDetailSchema.parse({ data: { ...data, judgeType: 'SCALE' } }).data.judgeType,
-    'SCALE',
+    pollDetailSchema.safeParse({ data: { ...detail, viewerState: 'PASSED' } }).success,
+    false,
+  );
+});
+
+test('목록 카드의 결과는 투표 전 null이고 음수 표는 거부한다', () => {
+  const voted = {
+    ...card,
+    judgeType: 'BINARY',
+    viewerState: 'VOTED',
+    result: { aCount: 3, bCount: 1 },
+  };
+  assert.deepEqual(pollListSchema.parse({ data: [voted], meta }).data[0].result, {
+    aCount: 3,
+    bCount: 1,
+  });
+  assert.equal(
+    pollListSchema.safeParse({
+      data: [{ ...voted, result: { aCount: -1, bCount: 0 } }],
+      meta,
+    }).success,
+    false,
   );
 });
 
