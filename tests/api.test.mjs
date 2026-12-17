@@ -11,6 +11,7 @@ import {
   pollDetailSchema,
   pollPreviewSchema,
   nextPollSchema,
+  todayVoteCountSchema,
 } from '../src/api/poll/schema.ts';
 
 const meta = { totalCount: 0, nextCursor: null, hasNext: false };
@@ -167,4 +168,11 @@ test('혼합 배포 중 이전 프로필 문자열을 허용하고 잘못된 숫
     MemberProfileSchema.safeParse({ data: { ...data, profileImage: '', imgProfile: 0 } }).success,
     false,
   );
+});
+
+test('하루 판결 건수는 명세의 data.voteCount를 읽고 음수·옛 필드는 거절한다', () => {
+  assert.equal(todayVoteCountSchema.parse({ data: { voteCount: 785 } }).data.voteCount, 785);
+  assert.equal(todayVoteCountSchema.parse({ data: { voteCount: 0 } }).data.voteCount, 0);
+  assert.equal(todayVoteCountSchema.safeParse({ data: { voteCount: -1 } }).success, false);
+  assert.equal(todayVoteCountSchema.safeParse({ data: { count: 785 } }).success, false);
 });

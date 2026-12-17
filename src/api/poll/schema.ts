@@ -76,3 +76,8 @@ export type PollDetail = z.infer<typeof pollDetailDataSchema>;
 export const pollDetailSchema = z.object({ data: pollDetailDataSchema });
 
 export const nextPollSchema = z.object({ data: z.object({ slug: z.string().min(1) }).nullable() });
+
+// 명세 「하루 판결 건수 조회」 GET /votes/today. KST 기준 오늘 전체 유효 판결 수, 없으면 0.
+export const todayVoteCountSchema = z.object({
+  data: z.object({ voteCount: z.number().int().min(0) }),
+});
