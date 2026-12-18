@@ -29,7 +29,7 @@ function faceParts(svg: SVGSVGElement, name: string) {
 
 const faceTimers = new WeakMap<SVGSVGElement, ReturnType<typeof setTimeout>>();
 
-export function showFace(svg: SVGSVGElement, face: number) {
+function showFace(svg: SVGSVGElement, face: number) {
   clearTimeout(faceTimers.get(svg));
   svg.dataset.face = String(face);
 }
@@ -208,7 +208,7 @@ const actions = {
   },
 } satisfies Record<string, (svg: SVGSVGElement) => void>;
 
-export type Motion = keyof typeof actions;
+type Motion = keyof typeof actions;
 
 // 값이 클수록 자주 나온다.
 const WEIGHTS: Record<Motion, number> = {
@@ -226,7 +226,7 @@ const WEIGHTS: Record<Motion, number> = {
   swap: 22,
   shuffle: 8,
 };
-export const MOTIONS = Object.keys(WEIGHTS) as Motion[];
+const MOTIONS = Object.keys(WEIGHTS) as Motion[];
 
 function hop(svg: SVGSVGElement, big = false) {
   const duration = big ? 480 : 400;
@@ -272,7 +272,7 @@ function swapFace(svg: SVGSVGElement, duration: number) {
   );
 }
 
-export function playMotion(svg: SVGSVGElement, motion: Motion) {
+function playMotion(svg: SVGSVGElement, motion: Motion) {
   actions[motion](svg);
 }
 
