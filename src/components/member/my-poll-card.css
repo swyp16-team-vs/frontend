@@ -1,4 +1,5 @@
 .my-poll-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -11,7 +12,7 @@
   box-shadow: var(--fx-shadow-lift);
   color: var(--color-text-1);
 }
-.my-poll-card svg {
+.my-poll-card > div svg {
   flex: none;
 }
 .my-poll-meta,
@@ -172,7 +173,22 @@
 .my-poll-foot > span svg {
   inline-size: var(--size-icon-sm);
 }
-.my-poll-foot strong {
+.my-poll-foot strong,
+.my-poll-foot button {
   font: var(--type-meta-strong);
   letter-spacing: var(--type-meta-strong-ls);
+}
+/* 카드 어디를 눌러도 「관리하기」가 눌린다. */
+.my-poll-foot button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+}
+.my-poll-foot button {
+  outline: none;
+}
+.my-poll-foot button:focus-visible::after {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: var(--border-width-strong);
 }
