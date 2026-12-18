@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import './crown.css';
 
 // 디자인 시안의 면류관 7단계. 가로로 긴 고리를 뒤쪽·앞쪽 반으로 나눠 그린다.
 const CX = 60;
@@ -66,6 +67,7 @@ function Gem({ position = 0.5, color, size }: GemProps) {
 
 const Sparkle = ({ x, y, r }: { x: number; y: number; r: number }) => (
   <path
+    className="crown-sparkle"
     d={`M${x} ${y - r}q${r * 0.25} ${r * 0.75} ${r} ${r}q${-r * 0.75} ${r * 0.25} ${-r} ${r}q${-r * 0.25} ${-r * 0.75} ${-r} ${-r}q${r * 0.75} ${-r * 0.25} ${r} ${-r}z`}
     fill="#fff"
   />
