@@ -109,24 +109,7 @@ body:has(.my-page) {
   letter-spacing: var(--type-caption-ls);
 }
 .my-guest {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
   padding-block: var(--space-10) var(--space-6);
-  text-align: center;
-  word-break: keep-all;
-}
-.my-guest h2 {
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-ls);
-}
-.my-guest p {
-  color: var(--color-text-2);
-  font: var(--type-caption);
-  letter-spacing: var(--type-caption-ls);
-}
-.my-guest .ui-button {
-  inline-size: 100%;
 }
 .my-back {
   display: flex;
