@@ -49,7 +49,7 @@ git merge-base --is-ancestor origin/dev "$candidate" && git push origin "$candid
 
 [Actions](https://github.com/swyp16-team-vs/frontend/actions/workflows/fe-checks.yml)에서 같은 SHA의 검사와 DEV Deployment 두 작업을 확인한다. `pnpm smoke:dev`로 상태·목록 API·전체/우정/판결 가능 피드를 읽고 변경한 화면도 확인한다. PR에 실행 링크와 실측 결과를 남긴다. 빌드 실패 시 기존 배포를 확인하고, rollout 실패 시 [CD 워크플로](.github/workflows/cd.yml)의 실행 로그에서 자동 복구 결과를 먼저 확인한다. 회귀는 원인 변경을 되돌리는 PR을 검증한 뒤 재배포한다. 강제 푸시는 하지 않는다.
 
-`NEXT_PUBLIC_SITE_URL`은 빌드에 필요하다. `BACKEND_INTERNAL_URL`은 k3s 런타임에 주입하므로 서버 요청 시 검증한다([복구 PR #16](https://github.com/swyp16-team-vs/frontend/pull/16)). 공유 dev의 공개 조회는 [#17](https://github.com/swyp16-team-vs/frontend/pull/17)에서 같은 도메인의 `/api`로 연결했다. 내부 경로 복원 전에는 실제 Pod에서 동일한 응답을 확인한다.
+`NEXT_PUBLIC_SITE_URL`은 빌드에 필요하다. `BACKEND_INTERNAL_URL`은 k3s 런타임에 주입하므로 서버 요청 시 검증한다([복구 PR #16](https://github.com/swyp16-team-vs/frontend/pull/16)). 운영과 공유 dev의 공개 조회는 주입한 주소 대신 같은 도메인의 `/api`로 연결한다(dev는 [#17](https://github.com/swyp16-team-vs/frontend/pull/17), 운영은 13-79 후속 수정). 내부 경로 복원 전에는 실제 Pod에서 동일한 응답을 확인한다.
 
 ## 디자인 시스템
 
