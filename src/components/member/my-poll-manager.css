@@ -17,29 +17,6 @@
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
-.manage-gone {
-  display: grid;
-  flex: 1;
-  align-content: center;
-  justify-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  text-align: center;
-  word-break: keep-all;
-}
-.manage-gone-art {
-  inline-size: calc(var(--space-4) * 6);
-  filter: grayscale(1);
-}
-.manage-gone h3 {
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-ls);
-}
-.manage-gone p {
-  color: var(--color-text-3);
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-ls);
-}
 .manage-tip {
   position: relative;
   inline-size: fit-content;
@@ -69,4 +46,12 @@
   stroke-width: var(--size-icon-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.manage-delete {
+  justify-self: start;
+  align-self: flex-start;
+  min-block-size: var(--size-hit);
+  color: var(--color-status-danger);
+  font: var(--type-label-sm-semi);
+  letter-spacing: var(--type-label-sm-semi-ls);
 }

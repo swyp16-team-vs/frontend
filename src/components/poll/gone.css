@@ -1,0 +1,23 @@
+.poll-gone {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  text-align: center;
+  word-break: keep-all;
+}
+.poll-gone-art {
+  inline-size: calc(var(--space-4) * 6);
+  filter: grayscale(1);
+}
+.poll-gone :is(h1, h2, h3) {
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-ls);
+}
+.poll-gone p {
+  color: var(--color-text-3);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-ls);
+}

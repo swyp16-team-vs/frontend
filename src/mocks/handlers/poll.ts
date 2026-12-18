@@ -1,11 +1,13 @@
 import { http, HttpResponse, passthrough } from 'msw';
 import { voteRequestSchema, type VoteRequest } from '@/api/vote/schema';
 
-// 판결 API(투표 제출·결과·기타 의견·패스)는 BE에 아직 없어 2026-12-17 Notion 명세로 만든 예시 응답이다.
+// 판결 API(투표 제출·결과·기타 의견·패스)와 사연 신고를 BE 구현과 같은 형태로 돌려주는 예시 응답이다.
 // 실제 사연과 섞이지 않게 msw-로 시작하는 slug만 응답하고 나머지는 실제 서버로 보낸다.
 // 브라우저 worker와 개발 서버(instrumentation)가 같은 핸들러를 쓰지만 판결 상태는 각자 메모리에 둔다.
 
 const hour = 3_600_000;
+// BE ReasonOptions.OTHER_REASON
+export const OTHER_REASON = '기타: 자유로운 의견';
 type Seed = {
   title: string;
   category: 'FRIEND' | 'LOVE' | 'FAMILY' | 'SCHOOL' | 'WORK' | 'DAILY';
@@ -19,6 +21,8 @@ type Seed = {
   // 정도형은 0~10점별, 양자택일은 [B, A] 표 수.
   base: number[];
   ai: { score?: number; side?: 'A' | 'B'; body: string } | null;
+  // 내 사연으로 보이는 예시.
+  author?: true;
 };
 
 const seeds: Record<string, Seed> = {
@@ -35,11 +39,11 @@ const seeds: Record<string, Seed> = {
       { side: 'A', body: '읽었으면 짧게라도 답할 수 있어요' },
       { side: 'A', body: '준비하는 사람만 애쓰게 돼요' },
       { side: 'A', body: '날짜를 빨리 정해야 했어요' },
-      { side: 'A', body: '기타' },
+      { side: 'A', body: OTHER_REASON },
       { side: 'B', body: '하루는 기다릴 수 있어요' },
       { side: 'B', body: '급한 일이 아니었어요' },
       { side: 'B', body: '읽고 나중에 답하려 했을 수 있어요' },
-      { side: 'B', body: '기타' },
+      { side: 'B', body: OTHER_REASON },
     ],
     base: [92, 214],
     ai: null,
@@ -60,7 +64,7 @@ const seeds: Record<string, Seed> = {
       { side: 'COMMON', body: '전날 밤은 너무 늦었어요' },
       { side: 'COMMON', body: '고생한 만큼 인정받아야 해요' },
       { side: 'COMMON', body: '서로 확인하는 시간이 없었어요' },
-      { side: 'COMMON', body: '기타' },
+      { side: 'COMMON', body: OTHER_REASON },
     ],
     base: [1, 1, 1, 2, 5, 9, 25, 26, 16, 10, 4],
     ai: {
@@ -81,13 +85,30 @@ const seeds: Record<string, Seed> = {
       { side: 'COMMON', body: '일정은 미리 말하면 돼요' },
       { side: 'COMMON', body: '1차까지는 함께했어요' },
       { side: 'COMMON', body: '아직 신입이라 조심스러워요' },
-      { side: 'COMMON', body: '기타' },
+      { side: 'COMMON', body: OTHER_REASON },
     ],
     base: [0, 1, 2, 3, 6, 8, 14, 21, 18, 9, 6],
     ai: {
       score: 7,
       body: '1차에 함께했고 사정을 말했다면 먼저 일어나도 괜찮아요. 처음이라면 다음 날 짧게 인사를 건네면 좋아요.',
     },
+  },
+  'msw-mine': {
+    title: '주말 늦잠, 깨우지 않는 게 배려일까?',
+    category: 'DAILY',
+    categoryLabel: '일상',
+    judgeType: 'BINARY',
+    optionA: '깨우지 않는다',
+    optionB: '약속한 시간엔 깨운다',
+    body: '주말 아침에 같이 장을 보기로 했는데 동생이 자고 있어서 깨우지 않았어요.',
+    expiresIn: 20 * hour,
+    reasons: [
+      { side: 'A', body: OTHER_REASON },
+      { side: 'B', body: OTHER_REASON },
+    ],
+    base: [3, 7],
+    ai: null,
+    author: true,
   },
 };
 
@@ -106,6 +127,7 @@ const closed = (seed: Seed) => seed.expiresIn < 0;
 const expires = (seed: Seed) => new Date(created + hour + seed.expiresIn).toISOString();
 
 function viewerState(slug: string, seed: Seed) {
+  if (seed.author) return 'AUTHOR';
   if (closed(seed)) return 'CLOSED';
   return ballots.has(slug) ? 'VOTED' : 'VOTABLE';
 }
@@ -137,6 +159,32 @@ function detail(slug: string, seed: Seed) {
   };
 }
 
+// 목록의 카드. 판결하기 전에는 결과를 주지 않는다.
+function card(slug: string) {
+  const seed = seeds[slug];
+  const c = counts(slug, seed);
+  const scale = seed.judgeType === 'SCALE';
+  const sum = (list: number[]) => list.reduce((s, n) => s + n, 0);
+  const state = viewerState(slug, seed);
+  return {
+    slug,
+    title: seed.title,
+    category: seed.category,
+    judgeType: seed.judgeType,
+    expiresAt: expires(seed),
+    closed: closed(seed),
+    voteCount: sum(c),
+    viewerState: state,
+    result:
+      state === 'VOTABLE'
+        ? null
+        : {
+            aCount: scale ? sum(c.slice(6)) : c[1],
+            bCount: scale ? sum(c.slice(0, 5)) : c[0],
+          },
+  };
+}
+
 const opinions = [
   {
     side: 'A',
@@ -164,12 +212,20 @@ const opinions = [
   },
 ] as const;
 
+// 정도형 사연에는 「더 보기」를 볼 수 있게 한 쪽(20개)을 넘긴다.
+const more = Array.from({ length: 20 }, (_, i) => ({
+  side: (['A', 'B', 'NEUTRAL'] as const)[i % 3],
+  nickname: '배심원 ' + (i + 1),
+  body: '이어 보기를 확인하는 예시 의견이에요. ' + (i + 1) + '번째예요.',
+  ago: 21 + i,
+}));
+
 function opinionList(slug: string) {
   const vote = ballots.get(slug);
   const mine = vote?.otherOpinion
     ? [{ side: side(vote), nickname: '나', body: vote.otherOpinion, ago: 0 }]
     : [];
-  return [...mine, ...opinions].map((o, i) => ({
+  return [...mine, ...opinions, ...(slug === 'msw-scale' ? more : [])].map((o, i) => ({
     publicId: id(slug, 100 + i),
     side: o.side,
     nickname: o.nickname,
@@ -191,7 +247,10 @@ function result(slug: string, seed: Seed) {
   const a = scale ? c.slice(6).reduce((s, n) => s + n, 0) : c[1];
   const b = scale ? c.slice(0, 5).reduce((s, n) => s + n, 0) : c[0];
   const tie = scale ? c[5] : 0;
-  const head = Math.round((a * 10) / Math.max(1, a + b));
+  // 정도형은 평균 점수, 양자택일은 득표 비율을 반올림한다.
+  const head = scale
+    ? Math.round(c.reduce((sum, n, score) => sum + n * score, 0) / Math.max(1, total))
+    : Math.round((a * 10) / Math.max(1, total));
   const vote = ballots.get(slug);
   const reasons = seed.reasons
     .map((r, i) => ({ ...r, publicId: id(slug, i), selectedCount: Math.max(2, 40 - i * 5) }))
@@ -258,16 +317,67 @@ const find = (slug: string | readonly string[]) =>
 const notFound = () => problem(404, 'POLL_NOT_FOUND', '사연을 찾을 수 없어요.');
 
 export const pollHandlers = [
+  // 피드와 판결 탭의 목록. 다음 목록을 볼 수 있게 한 쪽에 두 개씩 준다.
+  // 연애·가족은 빈 주제이고, `?cursor=msw-fail`은 서버 오류를 낸다.
+  http.get('*/api/v1/polls', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const cursor = query.get('cursor');
+    if (cursor === 'msw-fail') return problem(500, 'INTERNAL_ERROR', '서버 오류예요.');
+    if (cursor && !seeds[cursor])
+      return problem(400, 'POLL_INVALID_CURSOR', '목록을 처음부터 다시 불러와 주세요.');
+    const category = query.get('category');
+    const matched = order.filter(
+      (slug) =>
+        (!category || seeds[slug].category === category) &&
+        (query.get('openOnly') !== 'true' || !closed(seeds[slug])),
+    );
+    const rest = cursor
+      ? matched.filter((slug) => order.indexOf(slug) > order.indexOf(cursor))
+      : matched;
+    const page = rest.slice(0, 2);
+    const hasNext = rest.length > page.length;
+    return HttpResponse.json({
+      data: page.map(card),
+      meta: {
+        nextCursor: hasNext ? page.at(-1) : null,
+        hasNext,
+        totalCount: matched.length,
+        categoryCounts: cursor ? null : {},
+      },
+    });
+  }),
+  http.post('*/api/v1/reports', async ({ request }) => {
+    const { targetType, targetId } = (await request.clone().json()) as Record<string, string>;
+    if (!targetId?.startsWith('msw-')) return passthrough();
+    // 기타 의견 신고는 BE가 아직 받지 않는다.
+    if (targetType !== 'POLL' || !seeds[targetId])
+      return problem(404, 'REPORT_TARGET_NOT_FOUND', '신고할 수 없는 대상이에요.');
+    return HttpResponse.json(
+      { data: { targetType, targetId, reportedAt: new Date().toISOString() } },
+      { status: 201 },
+    );
+  }),
+  http.post('*/api/v1/polls/:slug/share-tokens', ({ params }) => {
+    const slug = params.slug as string;
+    if (!slug.startsWith('msw-')) return passthrough();
+    if (!seeds[slug]) return notFound();
+    return HttpResponse.json({ data: { token: 'mock-' + slug, unlockedBadges: [] } });
+  }),
   http.get('*/api/v1/polls/:slug', ({ params }) => {
     const slug = params.slug as string;
     if (!slug.startsWith('msw-')) return passthrough();
+    // 삭제·숨김 안내를 볼 때 쓰는 주소.
+    if (slug === 'msw-deleted') return problem(404, 'POLL_DELETED', '삭제된 사연입니다.');
+    if (slug === 'msw-hidden') return problem(404, 'POLL_HIDDEN', '볼 수 없는 사연입니다.');
     const seed = find(slug);
     return seed ? HttpResponse.json({ data: detail(slug, seed) }) : notFound();
   }),
   http.get('*/api/v1/polls/:slug/next', ({ params }) => {
     const slug = params.slug as string;
     if (!slug.startsWith('msw-')) return passthrough();
-    const next = order.slice(order.indexOf(slug) + 1).find((s) => !ballots.has(s));
+    const next = order
+      .slice(order.indexOf(slug) + 1)
+      .find((s) => !ballots.has(s) && !closed(seeds[s]));
     return HttpResponse.json({ data: next ? { slug: next } : null });
   }),
   http.get('*/api/v1/polls/:slug/result', ({ params }) => {
@@ -286,11 +396,15 @@ export const pollHandlers = [
     if (!seed) return notFound();
     if (viewerState(slug, seed) === 'VOTABLE')
       return problem(403, 'VOTE_RESULT_NOT_AVAILABLE', '판결을 마치면 기타 의견을 볼 수 있어요.');
-    const limit = Number(new URL(request.url).searchParams.get('limit') ?? 3);
+    const cursor = new URL(request.url).searchParams.get('cursor');
     const list = opinionList(slug);
+    const at = cursor === null ? 0 : list.findIndex((o) => o.publicId === cursor) + 1;
+    if (cursor !== null && !at)
+      return problem(400, 'VOTE_OTHER_OPINIONS_INVALID_QUERY', '유효하지 않은 커서예요.');
+    const page = list.slice(at, at + 20);
     return HttpResponse.json({
-      data: { totalCount: list.length, otherOpinions: list.slice(0, limit) },
-      meta: { nextCursor: list.length > limit ? 'mock-cursor' : null },
+      data: { totalCount: list.length, otherOpinions: page },
+      meta: { nextCursor: list.length > at + 20 ? page[19].publicId : null },
     });
   }),
   http.post('*/api/v1/polls/:slug/votes', async ({ params, request }) => {

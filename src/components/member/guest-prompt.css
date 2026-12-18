@@ -4,7 +4,7 @@
   gap: var(--space-3);
   word-break: keep-all;
 }
-.guest-prompt h2 {
+:is(.guest-prompt, .court .guest-prompt) h2 {
   font: var(--type-title-md);
   letter-spacing: var(--type-title-md-ls);
   text-align: center;

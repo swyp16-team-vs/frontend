@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { shareOfA } from '@/api/poll/feed';
 import { categories, type MyPoll } from '@/api/poll/schema';
 import { Pal } from '../poll/arena';
 import { deadlineLabel } from '../poll/court/model';
@@ -9,14 +10,7 @@ import { Chevron } from './chevron';
 import { MyPollManager } from './my-poll-manager';
 import './my-poll-card.css';
 
-const UNAVAILABLE = { PENDING: '검토 중이에요', HIDDEN: '지금은 볼 수 없어요' } as const;
-
-// A의 몫(0~10). 판결이 없으면 null이고, 정도형에서 모두 5점이면 5:5다.
-function shareOfA({ voteCount, result }: MyPoll) {
-  if (!voteCount) return null;
-  const sides = result.aCount + result.bCount;
-  return sides ? Math.round((result.aCount / sides) * 10) : 5;
-}
+const UNAVAILABLE = { PENDING: '검토 중이에요', HIDDEN: '신고로 비공개된 사연' } as const;
 
 function Matchup({ poll }: { poll: MyPoll }) {
   const share = shareOfA(poll);

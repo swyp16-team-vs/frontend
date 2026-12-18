@@ -1,4 +1,4 @@
-import { clearPollSession } from '../poll/draft';
+import { clearDraft } from '../poll/draft';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getMe,
@@ -9,7 +9,14 @@ import {
   WITHDRAWN_STORAGE_KEY,
 } from './api';
 import { getMyPolls, getMyRecord, type MyPollStatus } from './polls';
-import { editPoll, getMyPoll, issueShareToken, retryAiVerdict } from '../poll/manage';
+import {
+  createPoll,
+  deletePoll,
+  editPoll,
+  getMyPoll,
+  issueShareToken,
+  retryAiVerdict,
+} from '../poll/manage';
 import type { EditPollRequest } from '../poll/edit';
 import type { MyPollDetail } from '../poll/schema';
 import { getVoteResult } from '../vote/api';
@@ -106,8 +113,28 @@ export function useRefreshMyPoll(slug: string) {
     );
 }
 
+export function useCreatePoll() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createPoll,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() }),
+  });
+}
+
 export function useEditPoll(slug: string) {
   return useMutation({ mutationFn: (body: EditPollRequest) => editPoll(slug, body) });
+}
+
+// 시트를 닫은 뒤에도 목록을 새로 읽도록 여기서 무효화한다.
+export function useDeletePoll(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => deletePoll(slug),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.viewer(slug) });
+    },
+  });
 }
 
 // 접수되면 현황을 PENDING으로 바꿔 useMyPoll과 useMyPollResult가 다시 확인하게 한다.
@@ -144,10 +171,12 @@ export function useWithdrawMember() {
     mutationFn: (data: WithdrawRequest) => withdrawMember(data),
     onSuccess: () => {
       try {
-        clearPollSession(sessionStorage);
+        clearDraft(localStorage);
         sessionStorage.setItem(WITHDRAWN_STORAGE_KEY, '1');
       } catch {
-        window.alert('탈퇴했지만 이 탭에 작성한 내용이 남아 있을 수 있어요. 탭을 닫아 주세요.');
+        window.alert(
+          '탈퇴했지만 이 기기에 쓰던 사연이 남아 있을 수 있어요. 브라우저에서 사이트 데이터를 지워 주세요.',
+        );
       }
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       location.href = '/'; // 탈퇴 후 전체 새로고침으로 세션·캐시 초기화

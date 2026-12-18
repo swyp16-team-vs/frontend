@@ -1,12 +1,16 @@
 // 판결 카드와 결과 시트가 읽는 화면용 형태.
-// 체험판 Draft와 실제 사연 API 응답을 각각 이 형태로 바꿔 같은 컴포넌트를 쓴다.
+// 실제 사연 API 응답을 이 형태로 바꿔 쓴다.
 // Node 테스트가 바로 읽도록 이 파일에는 타입 외의 import를 두지 않는다.
-import type { Draft } from '@/api/poll/draft';
 import type { OtherOpinion, VoteRequest, VoteResult } from '@/api/vote/schema';
 import type { Submission } from './flow';
 
 export type Side = 'A' | 'B';
 export type ReasonSide = Side | 'COMMON';
+
+// 서버가 이유 목록마다 붙이는 선택지(BE ReasonOptions.OTHER_REASON). 화면에서는 「기타」로 쓴다.
+const OTHER_REASON = '기타: 자유로운 의견';
+export const isOtherReason = (body: string) => body.trim() === OTHER_REASON;
+const reasonLabel = (body: string) => (isOtherReason(body) ? '기타' : body);
 
 export type CourtStory = {
   title: string;
@@ -18,7 +22,7 @@ export type CourtStory = {
   body: string;
   left: { text: string; soon: boolean };
   reasons: { A: string[]; B: string[]; COMMON?: string[] };
-  // 실제 사연에서만 있다. reasons와 같은 순서의 publicId다.
+  // reasons와 같은 순서의 publicId다.
   reasonIds?: { A: string[]; B: string[]; COMMON?: string[] };
   // 서버가 붙인 「기타」 선택지의 publicId. 확인창의 기타 칩이 대신하고, 의견을 적으면 함께 보낸다.
   otherIds?: Partial<Record<ReasonSide, string>>;
@@ -28,8 +32,6 @@ export type CourtStory = {
 export type Opinion = { id?: string; side: Side | null; name: string; body: string; time: string };
 
 export type CourtResult = {
-  // 체험판 예시 값이면 화면에 「예시」라고 적는다.
-  sample: boolean;
   total: number;
   // 머리 비율의 A 몫(0~10).
   head: number;
@@ -63,29 +65,6 @@ export function deadlineLabel(expiresAt: string, now: number, closed = false) {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return { text: hours + '시간', soon: hours < 6 };
   return { text: 'D-' + Math.ceil(ms / 86_400_000), soon: false };
-}
-
-// 체험판 사연은 고른 기간을 그대로 남은 시간으로 보여 준다.
-export function durationLeft(duration: Draft['duration']) {
-  if (duration === '일주일') return { text: 'D-7', soon: false };
-  const day = /^(\d+)일$/.exec(duration);
-  if (day) return { text: 'D-' + day[1], soon: false };
-  if (duration === '24시간') return { text: 'D-1', soon: false };
-  const hour = /^(\d+)시간$/.exec(duration);
-  return { text: duration, soon: !!hour && Number(hour[1]) < 6 };
-}
-
-export function fromDraft(draft: Draft): CourtStory {
-  return {
-    title: draft.title,
-    category: draft.category,
-    mode: draft.mode,
-    A: draft.A,
-    B: draft.B,
-    body: draft.body,
-    left: durationLeft(draft.duration),
-    reasons: draft.reasons,
-  };
 }
 
 // 머리 비율·편별 비율. 정도형의 5:5 표는 A·B 비율에서 뺀다.
@@ -128,7 +107,6 @@ export function fromVoteResult(
   const binaryScore = side === 'A' ? 10 : side === 'B' ? 0 : null;
   const ai = result.aiResult;
   return {
-    sample: false,
     total: result.totalVotes,
     head: human?.result.A ?? 5,
     a,
@@ -139,10 +117,14 @@ export function fromVoteResult(
     mine: vote && {
       side,
       score: scale ? (mine?.score ?? (vote.side === 'NEUTRAL' ? 5 : null)) : binaryScore,
-      reasons: vote.selectedReasons.map((r) => r.body),
+      reasons: vote.selectedReasons.map((r) => reasonLabel(r.body)),
       opinion: mine?.opinion ?? '',
     },
-    reasons: result.reasonResults.map((r) => ({ side: r.side, body: r.body, pct: r.percentage })),
+    reasons: result.reasonResults.map((r) => ({
+      side: r.side,
+      body: reasonLabel(r.body),
+      pct: r.percentage,
+    })),
     opinionCount: result.otherOpinionCount,
     opinions: result.otherOpinions.map((item) => fromOpinion(item, now)),
     ai: ai && {

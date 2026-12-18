@@ -115,6 +115,7 @@ html:has(.ui-overlay[open]) {
   font: var(--type-title-lg);
   letter-spacing: var(--type-title-lg-ls);
   text-align: center;
+  text-wrap: balance;
 }
 
 .ui-overlay-description {

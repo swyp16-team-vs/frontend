@@ -46,6 +46,8 @@ export const pollListSchema = z.object({
   }),
 });
 
+export type PollPage = z.infer<typeof pollListSchema>;
+
 export const pollPreviewSchema = z.object({
   data: commonPollSchema.extend({
     optionA: z.string(),
@@ -123,6 +125,11 @@ export const myPollDetailSchema = z.object({
   }),
 });
 export type MyPollDetail = z.infer<typeof myPollDetailSchema>['data'];
+
+// 사연 등록 POST /polls. 보상은 아직 항상 null이라 읽지 않는다.
+export const createPollResponseSchema = z.object({
+  data: z.object({ slug: z.string().min(1), privacyWarning: z.boolean() }),
+});
 
 // 내 사연 수정 PATCH /polls/{slug}. 화면은 현황을 다시 읽으므로 안내에 쓰는 값만 받는다.
 export const editPollResponseSchema = z.object({

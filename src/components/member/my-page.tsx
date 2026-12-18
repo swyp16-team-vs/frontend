@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLogout } from '@/api/auth/queries';
 import { useMyRecord } from '@/api/member/queries';
-import { journeyEnabled } from '../poll/journey/enabled';
+import { HowToUseOverlay } from '../ui/how-to-use-overlay';
+import { Bars, Skeleton } from '../ui/skeleton';
 import { AccountGate, LoadError } from './account-gate';
 import { Chevron } from './chevron';
 import { MyPollCard } from './my-poll-card';
@@ -18,9 +19,9 @@ function Record() {
     return isError && !isFetching ? (
       <LoadError message="내 기록을 불러오지 못했어요." retry={() => void refetch()} />
     ) : (
-      <p className="my-note" role="status">
-        내 기록을 불러오고 있어요.
-      </p>
+      <Skeleton label="내 기록을 불러오고 있어요.">
+        <Bars widths={[100, 80, 60]} tall />
+      </Skeleton>
     );
   }
 
@@ -49,13 +50,10 @@ function Record() {
       ) : (
         <p className="my-note">아직 올린 사연이 없어요</p>
       )}
-      {/* 사연 올리기는 아직 체험판이라 운영에는 열려 있지 않다. */}
-      {journeyEnabled && (
-        <Link className="ui-button ui-button-primary" href="/polls/new">
-          <span aria-hidden="true">＋</span>
-          {data.poll ? '새 사연 올리기' : '사연 올리기'}
-        </Link>
-      )}
+      <Link className="ui-button ui-button-primary" href="/polls/new">
+        <span aria-hidden="true">＋</span>
+        {data.poll ? '새 사연 올리기' : '사연 올리기'}
+      </Link>
     </>
   );
 }
@@ -63,11 +61,16 @@ function Record() {
 function Settings() {
   const logout = useLogout();
   const [withdrawing, setWithdrawing] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const withdrawRef = useRef<HTMLButtonElement>(null);
   return (
     <section className="my-section" aria-labelledby="my-settings">
       <h2 id="my-settings">설정</h2>
       <div className="my-settings">
+        <button type="button" className="my-setting" onClick={() => setGuideOpen(true)}>
+          조작 안내 보기
+          <Chevron />
+        </button>
         <button
           type="button"
           className="my-setting"
@@ -92,6 +95,7 @@ function Settings() {
           로그아웃하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
+      <HowToUseOverlay open={guideOpen} onClose={() => setGuideOpen(false)} />
       {withdrawing && (
         <WithdrawDialog returnFocusRef={withdrawRef} onClose={() => setWithdrawing(false)} />
       )}

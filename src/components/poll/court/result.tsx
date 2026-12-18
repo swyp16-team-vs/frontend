@@ -1,12 +1,11 @@
 'use client';
 
 // Figma 「결과 바텀시트 라이브러리」(138:24807)의 일반 결과 · 진행 중 · 판결함 조합.
-// 체험판 결과(sample)는 분포·이유 비율·의견이 예시 값이라 화면에도 예시라고 적는다.
 import Image from 'next/image';
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
-import { leaning, ratio, strength } from '../journey/verdict';
+import { leaning, ratio, strength } from './verdict';
 import type { CourtResult, CourtStory, Opinion, Side } from './model';
 
 const cn = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
@@ -31,7 +30,6 @@ const axisText = { A: 'text-a-axis', B: 'text-b-axis' } as const;
 const pinBg = { A: 'bg-brand-a-sel', B: 'bg-brand-b-sel', none: 'bg-text-3' } as const;
 
 type Tally = CourtResult;
-const sampleMark = (t: Tally) => (t.sample ? ' · 예시' : '');
 
 // 이긴 쪽 62, 진 쪽은 6:4면 54, 7:3 이상이면 47이고 흐리다(그림에 들어 있음).
 function SummaryFace({ side, head }: { side: Side; head: number }) {
@@ -145,7 +143,7 @@ function ScaleSpread({
   const top = Math.max(...bins.map((b) => b.pct));
   return (
     <div className="flex flex-col gap-1.5 px-4 pb-4">
-      <p className="text-caption-bold text-text-3 text-center">전체 판결 분포{sampleMark(t)}</p>
+      <p className="text-caption-bold text-text-3 text-center">전체 판결 분포</p>
       <ol className="grid h-29 grid-cols-11 items-end gap-0.75" aria-label="비율별 판결 비율">
         {bins.map(({ score, pct }) => {
           const tone = leaning(score) ?? 'none';
@@ -235,7 +233,7 @@ function BinarySpread({ story, t, mine }: { story: CourtStory; t: Tally; mine: S
   return (
     <div className="flex flex-col gap-1.5 px-4 pb-4">
       <p className="text-caption-bold text-text-3 text-center">
-        전체 판결 분포 · {t.a}표 대 {t.b}표{sampleMark(t)}
+        전체 판결 분포 · {t.a}표 대 {t.b}표
       </p>
       <div className="flex h-16 gap-0.75 pt-8.5 pb-2">
         {cell('A', t.aPct)}
@@ -416,10 +414,55 @@ function PopularReasons({ story, t }: { story: CourtStory; t: Tally }) {
           ),
       )}
       <p className="text-caption-regular text-text-3 pt-1.5 text-center text-balance">
-        {t.sample && '예시 비율이에요. '}이유는 선택이라 고른 사람만 세고, 고른 이유 수를 기준으로
-        계산해요
+        이유는 선택이라 고른 사람만 세고, 고른 이유 수를 기준으로 계산해요
       </p>
     </section>
+  );
+}
+
+export function OpinionList({
+  items,
+  onReport,
+}: {
+  items: Opinion[];
+  onReport?: (item: Opinion) => void;
+}) {
+  return (
+    <ul>
+      {items.map((item, i) => (
+        <li
+          key={item.id ?? i}
+          className={cn(
+            'relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1',
+            onReport && 'pr-9',
+            i ? 'border-line border-t py-3' : 'pt-1 pb-3',
+          )}
+        >
+          <span
+            className={cn(
+              'bg-fill-soft text-chip-strong row-span-2 mt-px inline-flex h-4.25 items-center self-start rounded-full px-2',
+              item.side ? axisText[item.side] : 'text-text-3',
+            )}
+          >
+            {item.side ?? '5:5'}
+            <span className="sr-only">{item.side ? '편' : ' 판결'}</span>
+          </span>
+          <span className="text-caption-bold text-text-3">{item.name}</span>
+          <p className="text-body-sm text-ink col-start-2 break-keep">{item.body}</p>
+          <span className="text-caption-sm text-text-4 col-start-2">{item.time}</span>
+          {onReport && (
+            <button
+              type="button"
+              className="text-text-3 absolute top-[calc(var(--spacing)*-1.5)] right-0 grid size-(--size-hit) place-items-center rounded-full"
+              aria-label={'의견 더 보기: 신고, ' + item.name}
+              onClick={() => onReport(item)}
+            >
+              <Mask src={asset('icon-more')} className="size-4.5" />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -428,11 +471,13 @@ function Opinions({
   count,
   hidden,
   onReport,
+  onShowAll,
 }: {
   items: Opinion[];
   count: number;
   hidden: boolean;
   onReport?: (item: Opinion) => void;
+  onShowAll?: () => void;
 }) {
   return (
     <section className="flex flex-col gap-2.5">
@@ -449,41 +494,18 @@ function Opinions({
       ) : !items.length ? (
         <p className="text-body-xs text-text-3">아직 기타 의견이 없어요.</p>
       ) : (
-        <ul>
-          {items.map((item, i) => (
-            <li
-              key={item.id ?? i}
-              className={cn(
-                'relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1',
-                onReport && 'pr-9',
-                i ? 'border-line border-t py-3' : 'pt-1 pb-3',
-              )}
+        <>
+          <OpinionList items={items} onReport={onReport} />
+          {onShowAll && count > items.length && (
+            <button
+              type="button"
+              className="text-label-sm text-text-2 min-h-(--size-hit) self-center px-3 underline underline-offset-4"
+              onClick={onShowAll}
             >
-              <span
-                className={cn(
-                  'bg-fill-soft text-chip-strong row-span-2 mt-px inline-flex h-4.25 items-center self-start rounded-full px-2',
-                  item.side ? axisText[item.side] : 'text-text-3',
-                )}
-              >
-                {item.side ?? '5:5'}
-                <span className="sr-only">{item.side ? '편' : ' 판결'}</span>
-              </span>
-              <span className="text-caption-bold text-text-3">{item.name}</span>
-              <p className="text-body-sm text-ink col-start-2 break-keep">{item.body}</p>
-              <span className="text-caption-sm text-text-4 col-start-2">{item.time}</span>
-              {onReport && (
-                <button
-                  type="button"
-                  className="text-text-3 absolute top-[calc(var(--spacing)*-1.5)] right-0 grid size-(--size-hit) place-items-center rounded-full"
-                  aria-label={'의견 더 보기: 신고, ' + item.name}
-                  onClick={() => onReport(item)}
-                >
-                  <Mask src={asset('icon-more')} className="size-4.5" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+              기타 의견 {count.toLocaleString('ko-KR')}개 모두 보기
+            </button>
+          )}
+        </>
       )}
     </section>
   );
@@ -587,7 +609,7 @@ function AiJudge({ story, t, author }: { story: CourtStory; t: Tally; author?: A
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-card-title text-ink">AI 판사는 어떻게 봤을까?</b>
           <span className="text-caption-regular text-text-3">
-            {author ? '글쓴이에게는 등록 직후부터 보여요' : '참고용 의견이에요' + sampleMark(t)}
+            {author ? '글쓴이에게는 등록 직후부터 보여요' : '참고용 의견이에요'}
           </span>
         </span>
         {ai ? (
@@ -661,6 +683,8 @@ export function ResultSheet({
   returnFocusRef,
   onClose,
   onNext,
+  nextLabel = '다음 사연 판결하기',
+  onShowOpinions,
   onReportStory,
   onReportOpinion,
 }: {
@@ -677,6 +701,9 @@ export function ResultSheet({
   returnFocusRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
   onNext?: () => void;
+  nextLabel?: string;
+  // 결과에 담긴 최신 3개보다 의견이 많을 때 전체 목록을 연다.
+  onShowOpinions?: () => void;
   // 신고를 연결하지 않은 화면에서는 신고 버튼을 숨긴다.
   onReportStory?: () => void;
   onReportOpinion?: (item: Opinion) => void;
@@ -778,6 +805,7 @@ export function ResultSheet({
                     count={t.opinionCount}
                     hidden={opinionHidden}
                     onReport={onReportOpinion}
+                    onShowAll={onShowOpinions}
                   />
                 </>
               )}
@@ -785,7 +813,6 @@ export function ResultSheet({
               {author?.note}
               <p className="text-caption-regular text-text-3">
                 판결 결과는 재미·참고용이며 법적 효력이 없어요.
-                {t.sample && ' (체험판: 분포·이유 비율·의견은 예시예요)'}
               </p>
             </>
           )}
@@ -805,7 +832,7 @@ export function ResultSheet({
               author.footer
             ) : (
               <Button className="w-full" onClick={onNext}>
-                다음 사연 판결하기
+                {nextLabel}
               </Button>
             )}
           </div>

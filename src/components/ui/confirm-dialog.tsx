@@ -10,7 +10,8 @@ export type ConfirmDialogProps = {
   eyebrow?: string;
   description?: string;
   children?: ReactNode;
-  cancelLabel?: string;
+  /** null이면 확인 버튼만 있는 안내다. */
+  cancelLabel?: string | null;
   confirmLabel: string;
   confirmVariant?: 'primary' | 'danger';
   confirmDisabled?: boolean;
@@ -40,7 +41,7 @@ export function ConfirmDialog({
   const descriptionId = useId();
   const confirming = useRef(false);
   const [pending, setPending] = useState(false);
-  const stackActions = Array.from(cancelLabel + confirmLabel).length > 18;
+  const stackActions = Array.from((cancelLabel ?? '') + confirmLabel).length > 18;
 
   async function confirm() {
     if (confirming.current || loading || confirmDisabled) return;
@@ -83,13 +84,15 @@ export function ConfirmDialog({
           {children}
         </div>
         <div className="ui-overlay-actions" data-stacked={stackActions || undefined}>
-          <Button
-            variant="secondary"
-            onClick={() => onClose('cancel')}
-            data-overlay-initial-focus={children == null ? '' : undefined}
-          >
-            {cancelLabel}
-          </Button>
+          {cancelLabel !== null && (
+            <Button
+              variant="secondary"
+              onClick={() => onClose('cancel')}
+              data-overlay-initial-focus={children == null ? '' : undefined}
+            >
+              {cancelLabel}
+            </Button>
+          )}
           <Button
             variant={confirmVariant}
             disabled={confirmDisabled && !pending && !loading}

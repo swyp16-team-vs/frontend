@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { Draft } from '../poll/draft';
 
 const text = (min: number, max: number) =>
   z
@@ -18,16 +17,6 @@ export const requestSchema = z.object({
   scope: z.literal('ALL'),
 });
 export type ReasonOption = { side: 'A' | 'B' | 'COMMON'; body: string };
-export function reasonRequest(story: Draft) {
-  return requestSchema.safeParse({
-    title: story.title,
-    optionA: story.A,
-    optionB: story.B,
-    judgeType: story.mode,
-    body: story.body,
-    scope: 'ALL',
-  });
-}
 export type ReasonRequest = z.infer<typeof requestSchema>;
 const responseSchema = z.object({
   data: z.object({
@@ -37,7 +26,7 @@ const responseSchema = z.object({
       .length(6),
   }),
 });
-export function readSuggestions(value: unknown, mode: Draft['mode']) {
+export function readSuggestions(value: unknown, mode: ReasonRequest['judgeType']) {
   const { reasonOptions, remainingToday } = responseSchema.parse(value).data;
   const group = (side: 'A' | 'B' | 'COMMON') =>
     reasonOptions.filter((r) => r.side === side).map((r) => r.body);
@@ -46,7 +35,8 @@ export function readSuggestions(value: unknown, mode: Draft['mode']) {
     B = group('B');
   if (mode === 'SCALE' ? common.length !== 6 : A.length !== 3 || B.length !== 3)
     throw new Error('Unexpected reason groups');
-  const reasons: Draft['reasons'] = mode === 'SCALE' ? { A: [], B: [], COMMON: common } : { A, B };
+  const reasons: { A: string[]; B: string[]; COMMON?: string[] } =
+    mode === 'SCALE' ? { A: [], B: [], COMMON: common } : { A, B };
   return { reasons, remainingToday };
 }
 

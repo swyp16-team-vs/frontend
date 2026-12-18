@@ -1,116 +1,51 @@
-import { FeedCard } from './feed-card';
-import { SampleFeed, Topics } from './sample-feed';
-import { journeyEnabled } from './journey/enabled';
-import { MyFeedPoll } from '../member/my-feed-poll';
 import Link from 'next/link';
-import { categories, type PollCategory } from '@/api/poll/schema';
+import { feedHref, type FeedFilter } from '@/api/poll/feed';
 import { getPolls } from '@/api/poll/server';
+import { MyFeedPoll } from '../member/my-feed-poll';
+import { FeedList } from './feed-list';
 import { PollRetry } from './retry';
+import { Topics } from './topics';
 import './poll-browse.css';
 
-function feedHref(category?: PollCategory, cursor?: string) {
-  const params = new URLSearchParams();
-  if (category) params.set('category', category);
-  if (cursor) params.set('cursor', cursor);
-  return params.size ? `/?${params}` : '/';
-}
-
-export async function PollFeed({ category, cursor }: { category?: PollCategory; cursor?: string }) {
+export function PollFeed({ filter }: { filter: FeedFilter }) {
   return (
     <section className="poll-browse-flow" aria-labelledby="feed-title">
-      <h1 id="feed-title" className={journeyEnabled ? 'sr-only' : 'poll-browse-title'}>
+      <h1 id="feed-title" className="sr-only">
         피드
       </h1>
-      {!journeyEnabled && (
-        <nav className="poll-browse-filters" aria-label="사연 카테고리">
-          <Link href="/" aria-current={!category ? 'true' : undefined} prefetch={false}>
-            전체
-          </Link>
-          {Object.entries(categories).map(([value, label]) => (
-            <Link
-              key={value}
-              href={feedHref(value as PollCategory)}
-              aria-current={category === value ? 'true' : undefined}
-              prefetch={false}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-      )}
-      <PollFeedResults category={category} cursor={cursor} />
+      <Topics category={filter.category} open={!!filter.open} />
+      {!filter.cursor && <MyFeedPoll />}
+      <Results filter={filter} />
     </section>
   );
 }
 
-async function PollFeedResults({ category, cursor }: { category?: PollCategory; cursor?: string }) {
-  let response;
+// 남은 시간은 저장해 둔 때가 아니라 화면을 그리는 때를 기준으로 센다.
+async function load(filter: FeedFilter) {
+  const page = await getPolls(filter);
+  return { page, now: Date.now() };
+}
+
+async function Results({ filter }: { filter: FeedFilter }) {
+  let loaded;
   try {
-    response = await getPolls(category, cursor);
+    loaded = await load(filter);
   } catch {
-    // 예시 사연이 대신 나오는 개발 환경에서는 오류 안내를 띄우지 않는다.
-    if (journeyEnabled && !cursor) return <SampleFeed category={category} />;
     return (
-      <>
-        {journeyEnabled && <Topics category={category} />}
-        {!cursor && <MyFeedPoll />}
-        <div className="poll-browse-panel">
-          <p role="status">사연을 불러오지 못했어요.</p>
-          <PollRetry />
-        </div>
-      </>
+      <div className="poll-browse-panel">
+        <p role="status">사연을 불러오지 못했어요.</p>
+        <PollRetry />
+      </div>
     );
   }
-
-  if (response === null) {
+  const { page, now } = loaded;
+  if (page === null)
     return (
-      <>
-        {journeyEnabled && <Topics category={category} />}
-        <p>
-          목록이 바뀌었어요. <Link href={feedHref(category)}>처음부터 보기</Link>
-        </p>
-      </>
+      <p>
+        목록이 바뀌었어요.{' '}
+        <Link href={feedHref({ ...filter, cursor: undefined })}>처음부터 보기</Link>
+      </p>
     );
-  }
-
-  const { data, meta } = response;
-  if (journeyEnabled && !cursor && !data.length) return <SampleFeed category={category} />;
-  return (
-    <>
-      {journeyEnabled && <Topics category={category} />}
-      {!cursor && <MyFeedPoll />}
-      <p className="poll-browse-muted">{meta.totalCount}개 · 최신순</p>
-      {data.length === 0 ? (
-        <p className="poll-browse-panel">이 카테고리에 사연이 없어요.</p>
-      ) : (
-        <ul className="service-grid">
-          {data.map((poll) => (
-            <li key={poll.slug}>
-              <FeedCard
-                title={poll.title}
-                category={categories[poll.category]}
-                scale={poll.judgeType === 'SCALE'}
-                time={poll.closed ? '마감' : '진행 중'}
-                href={`/polls/${encodeURIComponent(poll.slug)}`}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {meta.hasNext && meta.nextCursor && meta.nextCursor !== cursor && (
-        <Link
-          className="poll-browse-link"
-          href={feedHref(category, meta.nextCursor)}
-          prefetch={false}
-        >
-          다음 목록 보기
-        </Link>
-      )}
-      {cursor && (
-        <Link className="poll-browse-link" href={feedHref(category)} prefetch={false}>
-          첫 목록 보기
-        </Link>
-      )}
-    </>
-  );
+  // 다른 주제로 옮기면 앞 목록의 상태가 이어지지 않게 새로 그린다.
+  return <FeedList key={feedHref(filter)} page={page} now={now} filter={filter} />;
 }

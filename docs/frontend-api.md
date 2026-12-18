@@ -59,20 +59,21 @@ BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 �
 - 카카오 연결 해제 웹훅(`POST /api/v1/auth/kakao/unlink-webhook`)은 카카오가 BE로 직접 보내므로 FE에서 부르지 않는다. 카카오 쪽에서 연결을 끊은 회원은 다음 요청에서 401을 받아 비로그인 화면으로 바뀐다.
 - 내 사연 목록의 `meta.openCount`·`closedCount`는 `status`와 관계없이 전체 기준이다.
 - 로그인 `returnTo` 허용 목록에 `/me`가 없다. BE가 추가하기 전까지 `/me`의 로그인 버튼은 `returnTo`를 보내지 않는다.
+- 첫 판결 뒤 로그인은 `returnTo=/polls/{slug}/result`와 `fromFirstVote=true`를 보낸다. BE가 `/polls/{slug}`를 허용하지 않아, 돌아온 주소를 `next.config.ts`에서 `/polls/{slug}?view=result`로 넘겨 결과를 연다.
 - 비로그인 목 화면은 브라우저 콘솔에서 `localStorage.setItem('msw:guest', '1')`로 본다.
 
 ### 사연 (`poll`)
 
 | 기능           | 메서드·경로                              | 인증   | API 확정 | 개발 여부                    |
 | -------------- | ---------------------------------------- | ------ | -------- | ---------------------------- |
-| 사연 등록      | `POST /api/v1/polls`                     | 로그인 | 진행 중  | 시작 전                      |
+| 사연 등록      | `POST /api/v1/polls`                     | 로그인 | 완료     | 화면·목 완료, 실서버 확인 전 |
 | 사연 목록      | `GET /api/v1/polls`                      | 공개   | 완료     | 완료                         |
 | 사연 상세      | `GET /api/v1/polls/{slug}`               | 공개   | 완료     | 완료                         |
 | 다음 사연      | `GET /api/v1/polls/{slug}/next`          | 공개   | 완료     | 완료                         |
 | 내 사연 목록   | `GET /api/v1/members/me/polls`           | 로그인 | 진행 중  | 시작 전                      |
 | 내 사연 현황   | `GET /api/v1/members/me/polls/{slug}`    | 로그인 | 진행 중  | 화면·목 완료, 실서버 확인 전 |
 | 내 사연 수정   | `PATCH /api/v1/polls/{slug}`             | 로그인 | 진행 중  | 화면·목 완료, 실서버 확인 전 |
-| 내 사연 삭제   | `DELETE /api/v1/polls/{slug}`            | 로그인 | 진행 중  | 시작 전                      |
+| 내 사연 삭제   | `DELETE /api/v1/polls/{slug}`            | 로그인 | 완료     | 화면·목 완료, 실서버 확인 전 |
 | 공유 토큰 발급 | `POST /api/v1/polls/{slug}/share-tokens` | 공개   | 진행 중  | 화면·목 완료, 실서버 확인 전 |
 | 공유 미리보기  | `GET /api/v1/polls/{slug}/preview`       | 공개   | 완료     | 완료                         |
 
@@ -90,13 +91,31 @@ BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 �
 
 ### 판결 (`vote`)
 
-| 기능                | 메서드·경로                                      | 인증 | API 확정 | 개발 여부 |
-| ------------------- | ------------------------------------------------ | ---- | -------- | --------- |
-| 투표 제출           | `POST /api/v1/polls/{slug}/votes`                | 공개 | 진행 중  | 시작 전   |
-| 패스                | `POST /api/v1/polls/{slug}/passes`               | 공개 | 진행 중  | 시작 전   |
-| 판결결과 조회       | `GET /api/v1/polls/{slug}/result`                | 공개 | 진행 중  | 시작 전   |
-| 기타 의견 목록      | `GET /api/v1/polls/{slug}/result/other-opinions` | 공개 | 진행 중  | 시작 전   |
-| 하루 판결 건수 조회 | `GET /api/v1/votes/today`                        | 공개 | 진행 중  | 시작 전   |
+| 기능                | 메서드·경로                                      | 인증 | API 확정 | 개발 여부                    |
+| ------------------- | ------------------------------------------------ | ---- | -------- | ---------------------------- |
+| 투표 제출           | `POST /api/v1/polls/{slug}/votes`                | 공개 | 완료     | 화면·목 완료, 실서버 확인 전 |
+| 패스                | `POST /api/v1/polls/{slug}/passes`               | 공개 | 완료     | 화면·목 완료, 실서버 확인 전 |
+| 판결결과 조회       | `GET /api/v1/polls/{slug}/result`                | 공개 | 완료     | 화면·목 완료, 실서버 확인 전 |
+| 기타 의견 목록      | `GET /api/v1/polls/{slug}/result/other-opinions` | 공개 | 완료     | 화면·목 완료, 실서버 확인 전 |
+| 하루 판결 건수 조회 | `GET /api/v1/votes/today`                        | 공개 | 완료     | 완료                         |
+
+BE #72·#79의 `vote` 도메인 구현에 맞췄다.
+
+- 투표 제출(201)과 결과 조회는 응답 형식이 같다. 제출 응답을 결과 캐시에 바로 넣고 다시 조회하지 않는다.
+- `otherOpinions`에는 최신 의견이 최대 3개 들어 있다. 전체 목록은 「기타 의견 N개 모두 보기」를 눌렀을 때만 조회한다. 20개씩 오며 `meta.nextCursor`를 `cursor`로 보낸다. 개수를 바꾸는 값은 없다.
+- 서버는 이유 목록마다 `기타: 자유로운 의견`을 붙인다. 화면은 이 문구를 「기타」 칩과 이름으로 쓴다.
+- 정도형 `humanResult.result.A`는 평균 점수를, 양자택일은 득표 비율을 반올림한 값이다.
+- 기기를 구별하는 쿠키가 없으면 투표는 400 `VOTE_VOTER_KEY_REQUIRED`다.
+- `fullRead`는 「사연 전체 보기」에서 끝까지 내리고 3초가 지났을 때만 `true`다.
+- 피드의 `openOnly=true`는 마감만 빼고, 판결한 사연은 `viewerState`로 화면에서 뺀다. 카드의 `result`는 판결하기 전이면 null이다. 정도형 평균 점수는 목록에 없다.
+- 판결 탭(`/polls`)은 `GET /polls?openOnly=true`에서 `VOTABLE`인 첫 사연으로 이동한다.
+
+사연 등록 `POST /polls`는 회원만 쓴다.
+
+- `Idempotency-Key`(UUID)가 필수다. 응답을 못 받고 다시 보낼 때 내용이 같으면 같은 키를 써서 두 번 등록되지 않게 한다. 같은 키로 다른 내용을 보내면 422 `COMMON_IDEMPOTENCY_KEY_REUSED`다.
+- 하루 5건을 넘으면 429 `POLL_DAILY_LIMIT_EXCEEDED`, 욕설은 400 `MODERATION_PROFANITY_DETECTED`와 해당 칸(`errors[].field`), 의미 없는 내용은 칸 없이 400 `MODERATION_MEANINGLESS_CONTENT`다.
+- `reward`는 아직 항상 `null`이라 포인트 안내를 띄우지 않는다.
+- AI 이유의 하루 한도는 `AI_DAILY_LIMIT_EXCEEDED`일 때만이다. 다른 429는 잠시 뒤 다시 시도할 수 있다.
 
 ### 사전 검사 (`moderation`)
 
@@ -106,9 +125,12 @@ BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 �
 
 ### 신고 (`report`)
 
-| 기능 | 메서드·경로            | 인증 | API 확정 | 개발 여부 |
-| ---- | ---------------------- | ---- | -------- | --------- |
-| 신고 | `POST /api/v1/reports` | 공개 | 진행 중  | 시작 전   |
+| 기능 | 메서드·경로            | 인증 | API 확정 | 개발 여부                            |
+| ---- | ---------------------- | ---- | -------- | ------------------------------------ |
+| 신고 | `POST /api/v1/reports` | 공개 | 완료     | 화면·목 완료, 실서버 확인 전(사연만) |
+
+- 사연 신고는 성공하면 이 기기(`localStorage`)에서 바로 가린다. 같은 기기나 회원의 반복 신고는 200이다.
+- 기타 의견 신고(`OPINION`)는 BE가 아직 받지 않고 항상 404 `REPORT_TARGET_NOT_FOUND`다. 열릴 때까지 의견 신고 버튼을 두지 않는다.
 
 ### 운영 (`admin`)
 

@@ -1,0 +1,62 @@
+.court {
+  overflow-wrap: anywhere;
+  color: var(--color-text-1);
+  font: var(--type-body);
+}
+.court h1 {
+  font: var(--type-title-sm);
+}
+.court h2 {
+  font: var(--type-title-lg);
+  word-break: keep-all;
+}
+.court h3,
+.court legend,
+.court label {
+  font: var(--type-title-xs);
+}
+.court-stack,
+.court label {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.court-stack {
+  gap: var(--space-5);
+  margin-block: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+.court fieldset,
+.court-stack > * {
+  min-width: 0;
+}
+.court legend {
+  margin-bottom: var(--space-2);
+}
+.court input,
+.court textarea {
+  min-width: 0;
+  width: 100%;
+  background: var(--color-surface);
+  border: var(--border-strong);
+  border-radius: var(--radius-md);
+  min-height: var(--size-btn-lg);
+  padding: var(--space-3);
+  font: var(--type-body);
+  color: var(--color-text-1);
+}
+.court input[type='range'] {
+  accent-color: var(--color-brand-a-sel);
+  padding: 0;
+  cursor: pointer;
+}
+.court textarea {
+  resize: vertical;
+}
+.court summary {
+  min-height: var(--size-hit);
+  cursor: pointer;
+}
+.court [role='alert'] {
+  color: var(--color-status-danger);
+}

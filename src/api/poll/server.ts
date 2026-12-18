@@ -2,23 +2,20 @@ import 'server-only';
 import { cacheLife } from 'next/cache';
 import { ApiError } from '@/api/error';
 import { serverFetch } from '@/api/server-fetch';
+import { feedParams, type FeedFilter } from './feed';
 import {
   nextPollSchema,
   pollDetailSchema,
   pollListSchema,
   pollPreviewSchema,
   todayVoteCountSchema,
-  type PollCategory,
 } from './schema';
 
-export async function getPolls(category?: PollCategory, cursor?: string) {
+export async function getPolls(filter: FeedFilter) {
   'use cache';
   cacheLife('feed');
-  const params = new URLSearchParams({ size: '10' });
-  if (category) params.set('category', category);
-  if (cursor) params.set('cursor', cursor);
   try {
-    return pollListSchema.parse(await serverFetch<unknown>(`/polls?${params}`));
+    return pollListSchema.parse(await serverFetch<unknown>(`/polls?${feedParams(filter)}`));
   } catch (error) {
     if (error instanceof ApiError && error.code === 'POLL_INVALID_CURSOR') return null;
     throw error;
@@ -29,10 +26,13 @@ export async function getPoll(slug: string) {
   'use cache';
   cacheLife('feed');
   try {
-    return pollDetailSchema.parse(await serverFetch<unknown>(`/polls/${encodeURIComponent(slug)}`))
-      .data;
+    const { data } = pollDetailSchema.parse(
+      await serverFetch<unknown>(`/polls/${encodeURIComponent(slug)}`),
+    );
+    return { data, code: null };
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
+    // 삭제(POLL_DELETED)와 숨김(POLL_HIDDEN)은 안내가 달라 코드를 함께 돌려준다.
+    if (error instanceof ApiError && error.status === 404) return { data: null, code: error.code };
     throw error;
   }
 }

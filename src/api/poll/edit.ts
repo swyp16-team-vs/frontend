@@ -22,8 +22,9 @@ export type ReasonSlot = {
 
 export type EditForm = {
   title: string;
-  category: PollCategory;
-  judgeType: 'BINARY' | 'SCALE';
+  // 새 사연은 카테고리와 판결 방식을 고르기 전이면 null이다.
+  category: PollCategory | null;
+  judgeType: 'BINARY' | 'SCALE' | null;
   // 응답에는 기한 선택지가 없어 등록·마감 시각으로 찾는다. 맞는 값이 없으면 null이다.
   duration: PollDuration | null;
   optionA: string;
@@ -31,8 +32,14 @@ export type EditForm = {
   body: string;
 };
 
-export type EditPollRequest = Partial<Omit<EditForm, 'duration'>> & {
+export type EditPollRequest = {
+  title?: string;
+  category?: PollCategory;
+  judgeType?: 'BINARY' | 'SCALE';
   duration?: PollDuration;
+  optionA?: string;
+  optionB?: string;
+  body?: string;
   reasonOptions?: { side: ReasonSlot['side']; body: string; edited: boolean }[];
 };
 
@@ -62,10 +69,10 @@ export function editChanges(before: EditForm, after: EditForm) {
   const content: EditPollRequest = {};
   for (const key of ['title', 'optionA', 'optionB', 'body'] as const)
     if (normalize(before[key]) !== normalize(after[key])) content[key] = after[key].trim();
-  if (before.judgeType !== after.judgeType) content.judgeType = after.judgeType;
+  if (after.judgeType && before.judgeType !== after.judgeType) content.judgeType = after.judgeType;
 
   const rest: EditPollRequest = {};
-  if (before.category !== after.category) rest.category = after.category;
+  if (after.category && before.category !== after.category) rest.category = after.category;
   if (after.duration && before.duration !== after.duration) rest.duration = after.duration;
 
   return {
@@ -78,13 +85,22 @@ export function editChanges(before: EditForm, after: EditForm) {
 
 const size = (value: string) => Array.from(value.trim()).length;
 
-export type EditErrors = { title?: string; options?: string; body?: string };
+export type EditErrors = {
+  title?: string;
+  category?: string;
+  judgeType?: string;
+  options?: string;
+  body?: string;
+};
 
 export function editErrors(form: EditForm): EditErrors {
   const errors: EditErrors = {};
-  if (size(form.title) < 2) errors.title = '제목을 두 글자 이상 적어 주세요';
+  if (!size(form.title)) errors.title = '제목을 적어 주세요';
+  else if (size(form.title) < 2) errors.title = '제목을 두 글자 이상 적어 주세요';
   else if (size(form.title) > 100) errors.title = '제목은 100자까지 적을 수 있어요';
-  if (!size(form.optionA) || !size(form.optionB)) errors.options = 'A와 B를 모두 적어 주세요';
+  if (!form.category) errors.category = '카테고리를 골라 주세요';
+  if (!form.judgeType) errors.judgeType = '판결 방식을 골라 주세요';
+  if (!size(form.optionA) || !size(form.optionB)) errors.options = 'A·B를 모두 적어 주세요';
   else if (size(form.optionA) > 100 || size(form.optionB) > 100)
     errors.options = 'A와 B는 각각 100자까지 적을 수 있어요';
   else if (normalize(form.optionA) === normalize(form.optionB))
@@ -117,6 +133,13 @@ export function stillRejected(rejected: Rejected[], form: EditForm, slots: Reaso
   return rejected
     .filter(({ field, value }) => valueOf(field, form, slots) === value)
     .map(({ field }) => field);
+}
+
+// 「바다를」「산을」. 한글로 끝나지 않으면 둘 다 적는다.
+export function withObject(word: string) {
+  const code = (word.at(-1)?.charCodeAt(0) ?? 0) - 0xac00;
+  if (code < 0 || code > 11_171) return word + '을(를)';
+  return word + (code % 28 ? '을' : '를');
 }
 
 // 지운 칸은 보내지 않는다. 「기타」는 서버가 붙인다.

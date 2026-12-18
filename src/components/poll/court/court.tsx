@@ -1,7 +1,7 @@
 'use client';
 
-// Figma 「판결탭」(142:23068)과 HTML 시안 판결 탭. 판정 규칙은 journey/verdict.ts에 있다.
-// 기존 journey.css의 `.journey h2`·`.journey input`은 레이어 밖 규칙이라 겹치는 속성만 `!`로 덮는다.
+// Figma 「판결탭」(142:23068)과 HTML 시안 판결 탭. 판정 규칙은 verdict.ts에 있다.
+// court.css의 `.court h2`·`.court input`은 레이어 밖 규칙이라 겹치는 속성만 `!`로 덮는다.
 import Image from 'next/image';
 import {
   LazyMotion,
@@ -34,7 +34,7 @@ import {
   verdictLabel,
   type DragRead,
   type Mood,
-} from '../journey/verdict';
+} from './verdict';
 
 const asset = (name: string) => '/court/' + encodeURIComponent(name) + '.svg';
 const cn = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
@@ -392,6 +392,7 @@ export function SwipeCard({
   onPick,
   onPass,
   onOpen,
+  onTouch,
   children,
 }: {
   binary: boolean;
@@ -399,8 +400,11 @@ export function SwipeCard({
   holding: boolean;
   describedBy?: string;
   onPick: (score: number, via: 'swipe' | 'button') => void;
-  onPass: () => void;
+  // false면 패스하지 못한 것이다.
+  onPass: () => void | Promise<boolean>;
   onOpen: () => void;
+  // 카드를 움직이기 시작했다.
+  onTouch?: () => void;
   children: ReactNode;
 }) {
   const reduce = useReducedMotion();
@@ -444,7 +448,14 @@ export function SwipeCard({
   function leave() {
     const out = reduce ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0.8, 0.2, 1] as const };
     if (!reduce) animate(dy, 1200, out);
-    animate(fade, 0, out).then(onPass);
+    animate(fade, 0, out).then(async () => {
+      if ((await onPass()) !== false) return;
+      // 패스하지 못했으면 카드를 제자리에 돌려놓는다.
+      dx.jump(0);
+      dy.jump(0);
+      fade.jump(1);
+      setRead(null);
+    });
   }
   function onPointerDown(e: PointerEvent<HTMLElement>) {
     if (locked || !e.isPrimary || e.button !== 0) return;
@@ -462,7 +473,7 @@ export function SwipeCard({
     const offset = { dx: e.clientX - origin.x, dy: e.clientY - origin.y };
     dx.set(offset.dx);
     dy.set(offset.dy);
-    track(offset);
+    if (track(offset)) onTouch?.();
   }
   function release(e: PointerEvent<HTMLElement>) {
     const origin = start.current;
@@ -701,6 +712,9 @@ export function ReasonPicker({
         <span className="bg-fill-soft text-caption-sm-semi text-text-3 rounded-full px-2 py-0.5">
           선택 · 여러 개
         </span>
+        {reasons.length > 0 && (
+          <span className="text-caption-regular text-text-3">AI가 만든 선택지예요</span>
+        )}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {reasons.map((reason, i) => (
