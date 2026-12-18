@@ -1,11 +1,15 @@
 import { apiFetch } from '../fetch';
-import { MemberProfileSchema, PollCountsSchema } from './schema';
+import {
+  ChangeProfileImageRequestSchema,
+  ChangeProfileImageResponseSchema,
+  MemberProfileSchema,
+  NicknameCandidateSchema,
+} from './schema';
 import type {
   MemberProfile,
   NicknameCandidate,
   ConfirmNicknameRequest,
   ConfirmNicknameResponse,
-  PollCounts,
   WithdrawRequest,
 } from './types';
 
@@ -14,7 +18,9 @@ export async function getMe(): Promise<MemberProfile> {
 }
 
 export async function getNicknameCandidates(): Promise<NicknameCandidate> {
-  return apiFetch<NicknameCandidate>('/members/me/nickname-candidates');
+  return NicknameCandidateSchema.parse(
+    await apiFetch<unknown>('/members/me/nickname-candidates', { cache: 'no-store' }),
+  );
 }
 
 export async function confirmNickname(
@@ -27,10 +33,15 @@ export async function confirmNickname(
   });
 }
 
-export async function getPollCounts(): Promise<PollCounts> {
-  return PollCountsSchema.parse(
-    await apiFetch<unknown>('/members/me/mypolls', { cache: 'no-store' }),
-  );
+export async function changeProfileImage(image: number) {
+  const body = ChangeProfileImageRequestSchema.parse({ img_profile: image });
+  return ChangeProfileImageResponseSchema.parse(
+    await apiFetch<unknown>('/members/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  ).data;
 }
 
 export async function withdrawMember(body: WithdrawRequest): Promise<void> {

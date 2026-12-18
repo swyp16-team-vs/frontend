@@ -8,13 +8,8 @@ export const MemberErrorCodeSchema = z.enum([
   'MEMBER_NICKNAME_CANDIDATE_UNAVAILABLE',
   // 닉네임 확정
   'MEMBER_NICKNAME_CONFIRMATION_INVALID',
-  'MEMBER_NICKNAME_CANDIDATE_NOT_FOUND',
   'MEMBER_NICKNAME_ALREADY_IN_USE',
-  'MEMBER_NICKNAME_CANDIDATE_ALREADY_USED',
-  'MEMBER_NICKNAME_CANDIDATE_EXPIRED',
   'MEMBER_NICKNAME_CONFIRMATION_UNAVAILABLE',
-  // 내가 올린 사연 개수 조회
-  'AUTH_SERVER_ERROR',
   // 회원 탈퇴
   'MEMBER_WITHDRAWAL_CONFIRMATION_INVALID',
   'AUTH_INVALID_ORIGIN',
@@ -32,7 +27,8 @@ export const MemberProfileSchema = z.object({
       levelName: z.string(),
       totalPoints: z.number().int(),
       nextLevelName: z.string().nullish(),
-      pointsToNextLevel: z.number().int().nonnegative().nullish(),
+      // 레벨이 포인트보다 늦게 오르면 음수일 수 있다. 화면에서 0으로 맞춘다.
+      pointsToNextLevel: z.number().int().nullish(),
     })
     .refine((profile) => profile.imgProfile !== undefined || profile.profileImage !== undefined),
 });
@@ -40,14 +36,13 @@ export const MemberProfileSchema = z.object({
 // ── 닉네임 후보 발급 ───────────────────────────────────────────
 export const NicknameCandidateSchema = z.object({
   data: z.object({
-    nicknameId: z.number().int(),
     nickname: z.string(),
   }),
 });
 
 // ── 닉네임 확정 ────────────────────────────────────────────────
 export const ConfirmNicknameRequestSchema = z.object({
-  nicknameId: z.number().int(),
+  nickname: z.string().trim().min(1).max(81),
 });
 
 export const ConfirmNicknameResponseSchema = z.object({
@@ -56,11 +51,14 @@ export const ConfirmNicknameResponseSchema = z.object({
   }),
 });
 
-// ── 내가 올린 사연 개수 조회 ──────────────────────────────────
-export const PollCountsSchema = z.object({
-  data: z.object({
-    pollCount: z.number().int().min(0),
-  }),
+// ── 프로필 이미지 변경 ─────────────────────────────────────────
+// 요청만 snake_case다. 조회·변경 응답은 imgProfile이다.
+export const ChangeProfileImageRequestSchema = z.object({
+  img_profile: z.number().int().min(1).max(9),
+});
+
+export const ChangeProfileImageResponseSchema = z.object({
+  data: z.object({ imgProfile: z.number().int().min(1).max(9) }),
 });
 
 // ── 회원 탈퇴 ─────────────────────────────────────────────────

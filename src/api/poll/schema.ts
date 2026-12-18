@@ -81,3 +81,26 @@ export const nextPollSchema = z.object({ data: z.object({ slug: z.string().min(1
 export const todayVoteCountSchema = z.object({
   data: z.object({ voteCount: z.number().int().min(0) }),
 });
+
+// 내 사연 목록 GET /members/me/polls. 글쓴이에게는 숨김·검토 중 사연과 진행 중 결과도 준다.
+export const myPollSchema = commonPollSchema.extend({
+  judgeType: judgeTypeSchema,
+  voteCount: z.number().int().nonnegative(),
+  // 정도형에서 5점을 준 표는 두 값 모두에서 빠진다.
+  result: z.object({
+    aCount: z.number().int().nonnegative(),
+    bCount: z.number().int().nonnegative(),
+  }),
+  visibility: z.enum(['PUBLIC', 'PENDING', 'HIDDEN']),
+});
+export type MyPoll = z.infer<typeof myPollSchema>;
+
+export const myPollListSchema = z.object({
+  data: z.array(myPollSchema),
+  meta: z.object({
+    page: z.number().int().nonnegative(),
+    openCount: z.number().int().nonnegative(),
+    closedCount: z.number().int().nonnegative(),
+    hasNext: z.boolean(),
+  }),
+});
