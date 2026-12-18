@@ -1,0 +1,20 @@
+.login-prompt p {
+  text-align: center;
+}
+.login-prompt-eyebrow {
+  color: var(--color-text-3);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-ls);
+}
+.login-prompt .login-prompt-error {
+  color: var(--color-status-danger);
+}
+.login-prompt-kakao {
+  --button-bg: var(--color-kakao-bg);
+  --button-fg: var(--color-kakao-ink);
+}
+.login-prompt-kakao svg {
+  inline-size: var(--size-icon-md);
+  block-size: var(--size-icon-md);
+  fill: currentColor;
+}

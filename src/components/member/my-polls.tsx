@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import type { MyPollStatus } from '@/api/member/polls';
 import { useMyPolls } from '@/api/member/queries';
 import { Button } from '../ui/button';
+import { Bars, Skeleton } from '../ui/skeleton';
 import { AccountGate, LoadError } from './account-gate';
 import { Chevron } from './chevron';
 import { MyPollCard } from './my-poll-card';
@@ -39,9 +40,11 @@ function PollSection({ status, id, title, empty }: (typeof SECTIONS)[number]) {
       ))}
       {list.data && !polls.length && <p className="my-note">{empty}</p>}
       {list.isPending && !failed && (
-        <p className="my-note" role="status">
-          사연을 불러오고 있어요.
-        </p>
+        <Skeleton label="사연을 불러오고 있어요.">
+          <div className="my-section">
+            <Bars widths={[30, 90, 70]} tall />
+          </div>
+        </Skeleton>
       )}
       {failed ? (
         <LoadError

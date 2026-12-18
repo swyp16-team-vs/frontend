@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLogout } from '@/api/auth/queries';
 import { useMyRecord } from '@/api/member/queries';
+import { HowToUseOverlay } from '../ui/how-to-use-overlay';
+import { Bars, Skeleton } from '../ui/skeleton';
 import { AccountGate, LoadError } from './account-gate';
 import { Chevron } from './chevron';
 import { MyPollCard } from './my-poll-card';
@@ -17,9 +19,9 @@ function Record() {
     return isError && !isFetching ? (
       <LoadError message="내 기록을 불러오지 못했어요." retry={() => void refetch()} />
     ) : (
-      <p className="my-note" role="status">
-        내 기록을 불러오고 있어요.
-      </p>
+      <Skeleton label="내 기록을 불러오고 있어요.">
+        <Bars widths={[100, 80, 60]} tall />
+      </Skeleton>
     );
   }
 
@@ -59,11 +61,16 @@ function Record() {
 function Settings() {
   const logout = useLogout();
   const [withdrawing, setWithdrawing] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const withdrawRef = useRef<HTMLButtonElement>(null);
   return (
     <section className="my-section" aria-labelledby="my-settings">
       <h2 id="my-settings">설정</h2>
       <div className="my-settings">
+        <button type="button" className="my-setting" onClick={() => setGuideOpen(true)}>
+          조작 안내 보기
+          <Chevron />
+        </button>
         <button
           type="button"
           className="my-setting"
@@ -88,6 +95,7 @@ function Settings() {
           로그아웃하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
+      <HowToUseOverlay open={guideOpen} onClose={() => setGuideOpen(false)} />
       {withdrawing && (
         <WithdrawDialog returnFocusRef={withdrawRef} onClose={() => setWithdrawing(false)} />
       )}

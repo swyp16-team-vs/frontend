@@ -90,7 +90,7 @@ export function HelpButton() {
 
 type CardState = { dx: number; dy: number; opacity: number; entering: boolean };
 
-function HowToUseOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function HowToUseOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   const titleId = useId();
   const [activeZone, setActiveZone] = useState<string | null>(null);
   const [card, setCard] = useState<CardState>({ dx: 0, dy: 0, opacity: 1, entering: false });

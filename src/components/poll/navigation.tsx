@@ -12,7 +12,7 @@ const destinations = [
   ['마이', '/me', 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M8 14q4 5 8 0M9 9v1m6-1v1'],
 ] as const;
 
-export function Navigation({ active }: { active: (typeof destinations)[number][0] }) {
+export function Navigation({ active }: { active?: (typeof destinations)[number][0] }) {
   const account = useAccount();
   const [guideOpen, setGuideOpen] = useState(false);
 

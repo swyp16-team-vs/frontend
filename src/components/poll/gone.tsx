@@ -4,6 +4,11 @@ import './gone.css';
 
 // 시안의 사연 상태 안내. 다시 시도해도 같으므로 다른 곳으로 가는 버튼만 둔다.
 const GONE = {
+  page: {
+    image: 4,
+    title: '페이지를 찾을 수 없어요',
+    note: '주소가 바뀌었거나 없는 페이지예요.',
+  },
   deleted: {
     image: 4,
     title: '삭제된 사연입니다',
@@ -46,7 +51,7 @@ export function Gone({
   children,
 }: {
   reason: GoneReason;
-  as?: 'h2' | 'h3';
+  as?: 'h1' | 'h2' | 'h3';
   children: ReactNode;
 }) {
   const { image, title, note } = GONE[reason];

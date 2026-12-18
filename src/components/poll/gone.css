@@ -12,7 +12,7 @@
   inline-size: calc(var(--space-4) * 6);
   filter: grayscale(1);
 }
-.poll-gone :is(h2, h3) {
+.poll-gone :is(h1, h2, h3) {
   font: var(--type-title-md);
   letter-spacing: var(--type-title-md-ls);
 }

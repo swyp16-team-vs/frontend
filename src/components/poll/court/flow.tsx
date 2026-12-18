@@ -96,6 +96,7 @@ export function JuryFlow({
   onSubmit,
   onPass,
   onNext,
+  onResultClose,
   onShowOpinions,
   onReportStory,
   onReportOpinion,
@@ -122,6 +123,7 @@ export function JuryFlow({
   // false면 패스하지 못해 카드를 되돌린다.
   onPass: () => void | Promise<boolean>;
   onNext: () => void;
+  onResultClose?: () => void;
   onShowOpinions?: () => void;
   onReportStory?: () => void;
   onReportOpinion?: (item: Opinion) => void;
@@ -352,7 +354,10 @@ export function JuryFlow({
           opinionHidden={opinionHidden}
           status={status}
           share={share}
-          onClose={() => setPanel(null)}
+          onClose={() => {
+            setPanel(null);
+            onResultClose?.();
+          }}
           onNext={onNext}
           onReportStory={onReportStory}
           onReportOpinion={onReportOpinion}

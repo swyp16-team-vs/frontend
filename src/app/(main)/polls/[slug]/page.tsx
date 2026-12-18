@@ -4,8 +4,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { getPoll, getPollPreview } from '@/api/poll/server';
+import { WelcomeModal } from '@/components/auth/welcomeModal';
 import { CourtShell } from '@/components/poll/court/shell';
 import { goneFromCode } from '@/components/poll/gone';
+import { CourtLoading } from '@/components/poll/loading';
 import { PollGone, PollJury, PollJuryLoader } from '@/components/poll/poll-jury';
 
 export async function generateMetadata({ params }: PageProps<'/polls/[slug]'>): Promise<Metadata> {
@@ -27,9 +29,10 @@ export async function generateMetadata({ params }: PageProps<'/polls/[slug]'>): 
 export default function PollPage({ params }: PageProps<'/polls/[slug]'>) {
   return (
     <CourtShell>
-      <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
+      <Suspense fallback={<CourtLoading />}>
         <PollContent params={params} />
       </Suspense>
+      <WelcomeModal />
     </CourtShell>
   );
 }

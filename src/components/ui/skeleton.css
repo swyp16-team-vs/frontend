@@ -1,0 +1,30 @@
+.ui-skeleton {
+  display: grid;
+  gap: var(--space-3);
+}
+.ui-skeleton-bar {
+  display: block;
+  block-size: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-fill-soft);
+}
+.ui-skeleton-bar[data-tall] {
+  block-size: var(--space-5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-skeleton-bar {
+    background: linear-gradient(
+      90deg,
+      var(--color-fill-soft) 0,
+      var(--color-fill-strong) 50%,
+      var(--color-fill-soft) 100%
+    );
+    background-size: 200% 100%;
+    animation: ui-skeleton calc(var(--duration-slow) * 4) linear infinite;
+  }
+}
+@keyframes ui-skeleton {
+  from {
+    background-position: 200% 0;
+  }
+}

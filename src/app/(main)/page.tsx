@@ -4,6 +4,7 @@ import { LoginModal } from '@/components/auth/loginModal';
 import { WelcomeModal } from '@/components/auth/welcomeModal';
 import { WithdrawnDialog } from '@/components/member/withdrawn-dialog';
 import { PollFeed } from '@/components/poll/feed';
+import { FeedLoading } from '@/components/poll/loading';
 import { Suspense } from 'react';
 
 export const instant = false;
@@ -20,7 +21,7 @@ export default function Home({
 }) {
   return (
     <main className="service-home">
-      <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
+      <Suspense fallback={<FeedLoading />}>
         <FeedContent searchParams={searchParams} />
       </Suspense>
       <Navigation active="피드" />
@@ -36,7 +37,7 @@ async function FeedContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'
       {typeof loginError === 'string' && <LoginModal error={loginError || null} />}
       <WelcomeModal />
       <WithdrawnDialog />
-      <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
+      <Suspense fallback={<FeedLoading />}>
         <PollFeed
           filter={{
             category: filter.data,

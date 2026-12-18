@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { MemberProfile } from '@/api/member/types';
 import { Button } from '../ui/button';
+import { Bars, Skeleton } from '../ui/skeleton';
 import { GuestPrompt } from './guest-prompt';
 import { useAccount } from './use-account';
 import './my-page.css';
@@ -29,9 +30,11 @@ export function AccountGate({
   if (account.status === 'member') return children(account.profile);
   if (account.status === 'checking')
     return (
-      <p className="my-section my-note" role="status">
-        내 정보를 불러오고 있어요.
-      </p>
+      <section className="my-section">
+        <Skeleton label="내 정보를 불러오고 있어요.">
+          <Bars widths={[40, 100, 70]} tall />
+        </Skeleton>
+      </section>
     );
   if (account.status === 'error')
     return (

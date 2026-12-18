@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react';
 import { GnbHeader } from '@/components/ui/gnb-header';
 
-export default function MainLayout({ children }: LayoutProps<'/'>) {
+export default function MainLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <GnbHeader />

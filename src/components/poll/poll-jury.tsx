@@ -2,10 +2,13 @@
 
 // 실제 사연 판결. 판결 카드·확인창·결과 시트는 JuryFlow가 그리고, 여기서 API를 읽고 쓴다.
 // 개발 환경에서는 msw-로 시작하는 사연에만 목이 응답한다.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/api/error';
+import { buildKakaoStartUrl } from '@/api/auth/api';
+import { LoginPrompt } from '@/components/auth/login-prompt';
+import { useAccount } from '@/components/member/use-account';
 import { Button } from '@/components/ui/button';
 import { queryKeys } from '@/api/keys';
 import type { PollDetail, ViewerState } from '@/api/poll/schema';
@@ -25,8 +28,9 @@ import { fromPoll } from './court/from-api';
 import { fromVoteResult, toVoteRequest } from './court/model';
 import { OpinionsSheet } from './court/opinions-sheet';
 import { voteErrorText } from './court/vote-error';
-import { hideReported, isReported, useReported } from './device-store';
+import { hideReported, isReported, takeLoginOffer, useReported } from './device-store';
 import { Gone, goneFromCode, type GoneReason } from './gone';
+import { CourtLoading } from './loading';
 import { ReportSheet } from './report-sheet';
 import { useShareLink } from './share-link';
 
@@ -80,7 +84,8 @@ const missing = (error: unknown) =>
 export function PollJury({ poll }: { poll: PollDetail }) {
   const slug = poll.slug;
   const router = useRouter();
-  const ref = useSearchParams().get('ref') ?? undefined;
+  const search = useSearchParams();
+  const ref = search.get('ref') ?? undefined;
   const queryClient = useQueryClient();
   const [now] = useState(() => Date.now());
   // 방금 제출한 정도형 점수와 기타 의견. 결과 응답에는 없어 이 화면에서만 보여 준다.
@@ -91,6 +96,19 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   const [showToast, toast] = useToast();
   const [, share] = useShareLink(slug, showToast);
   const reported = useReported(slug);
+  const account = useAccount();
+  const [justVoted, setJustVoted] = useState(false);
+  // 로그인 안내를 닫으면 이어서 할 일.
+  const [offer, setOffer] = useState<{ then?: () => void } | null>(null);
+
+  // 이미 받은 카드는 그대로 두고 알리기만 한다. 고른 값과 적은 의견을 지킨다.
+  useEffect(
+    () =>
+      onlineManager.subscribe((online) =>
+        showToast(online ? '다시 연결됐어요' : '연결이 끊겼어요'),
+      ),
+    [showToast],
+  );
 
   // 서버에서 받은 상세는 익명 기준이라 내 판결 여부는 브라우저에서 다시 읽는다.
   const viewer = useQuery({
@@ -134,6 +152,12 @@ export function PollJury({ poll }: { poll: PollDetail }) {
       // 판결 탭에서 볼 수 있는 사연을 처음부터 다시 찾는다.
       router.push('/polls');
     }
+  }
+
+  // 비회원이 첫 판결을 마치고 결과를 떠날 때 한 번만 로그인을 안내한다.
+  function leaveResult(then?: () => void) {
+    if (justVoted && account.status === 'guest' && takeLoginOffer()) setOffer({ then });
+    else then?.();
   }
 
   async function pass() {
@@ -188,7 +212,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
         result={view ?? null}
         locked={locked}
         share={{ label: '사연 링크 복사하기', start: () => void share() }}
-        landing={!!ref && poll.closed}
+        landing={(!!ref && poll.closed) || search.get('view') === 'result'}
         status={
           landing && (
             <p role="status" className="text-label-sm-strong text-ink text-center">
@@ -220,9 +244,11 @@ export function PollJury({ poll }: { poll: PollDetail }) {
           setMine({ score: s.score, opinion: s.opinion });
           try {
             await vote.mutateAsync(toVoteRequest(story, s, ref));
+            setJustVoted(true);
             return null;
           } catch (error) {
             if (error instanceof VoteSavedError) {
+              setJustVoted(true);
               markVoted();
               return null;
             }
@@ -239,8 +265,23 @@ export function PollJury({ poll }: { poll: PollDetail }) {
           }
         }}
         onPass={pass}
-        onNext={landing ? () => router.push('/polls') : goNext}
+        onNext={landing ? () => router.push('/polls') : () => leaveResult(() => void goNext())}
+        onResultClose={() => leaveResult()}
       />
+      {offer && (
+        <LoginPrompt
+          eyebrow="첫 판결 완료"
+          note="30분 안에 로그인하면 방금 한 판결 포인트를 받아요."
+          href={buildKakaoStartUrl({
+            returnTo: '/polls/' + encodeURIComponent(slug) + '/result',
+            fromFirstVote: true,
+          })}
+          onClose={() => {
+            setOffer(null);
+            offer.then?.();
+          }}
+        />
+      )}
       {panel === 'opinions' && <OpinionsSheet slug={slug} onClose={() => setPanel(null)} />}
       {panel === 'report' && (
         <ReportSheet
@@ -265,6 +306,25 @@ function LoadFailed({ retry }: { retry: () => void }) {
   );
 }
 
+// 연결이 끊겨 요청이 멈춘 상태. 다시 연결되면 TanStack Query가 이어서 보낸다.
+function Offline({ retry }: { retry: () => void }) {
+  return (
+    <div className="poll-browse-panel mt-3" role="status">
+      <h2>연결이 끊겼어요</h2>
+      <p>판결은 연결된 뒤에 저장돼요. 와이파이나 데이터를 확인해 주세요.</p>
+      <Button
+        onClick={() => {
+          // 브라우저가 연결을 알리지 않았을 수 있어 지금 상태를 다시 읽는다.
+          onlineManager.setOnline(navigator.onLine);
+          retry();
+        }}
+      >
+        다시 시도
+      </Button>
+    </div>
+  );
+}
+
 // 판결 탭. 아직 판결하지 않은 가장 최근 사연으로 보낸다.
 export function CourtEntry() {
   const router = useRouter();
@@ -280,13 +340,10 @@ export function CourtEntry() {
     if (slug) router.replace('/polls/' + encodeURIComponent(slug));
   }, [slug, router]);
 
+  if (first.fetchStatus === 'paused') return <Offline retry={() => void first.refetch()} />;
   if (slug === null) return <NoMorePolls />;
   if (first.isError && !first.isFetching) return <LoadFailed retry={() => void first.refetch()} />;
-  return (
-    <p role="status" className="mt-3">
-      판결할 사연을 찾고 있어요.
-    </p>
-  );
+  return <CourtLoading label="판결할 사연을 찾고 있어요." />;
 }
 
 // 서버에서 사연을 받지 못했을 때 브라우저에서 한 번 더 받는다(서버 쪽 일시 오류, 개발 서버의 HMR 뒤 MSW).
@@ -297,14 +354,11 @@ export function PollJuryLoader({ slug }: { slug: string }) {
     ...retryOnce,
   });
   if (viewer.data) return <PollJury poll={viewer.data} />;
+  if (viewer.fetchStatus === 'paused') return <Offline retry={() => void viewer.refetch()} />;
   if (viewer.isError) {
     const gone = missing(viewer.error);
     if (gone) return <PollGone reason={gone} />;
     return <LoadFailed retry={() => void viewer.refetch()} />;
   }
-  return (
-    <p role="status" className="mt-3">
-      사연을 불러오는 중이에요.
-    </p>
-  );
+  return <CourtLoading />;
 }
