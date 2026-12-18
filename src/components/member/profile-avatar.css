@@ -1,0 +1,59 @@
+/* 안쪽 비율은 시안 값(타일 112 · 캐릭터 88 · 왕관 74×46, 고리 34 · 캐릭터 26 · 왕관 22×14)이다. */
+.profile-tile,
+.profile-ring {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 1;
+}
+.profile-tile {
+  inline-size: calc(var(--space-4) * 7);
+  border-radius: var(--radius-lg);
+  background: var(--avatar-bg);
+}
+.profile-tile-character {
+  position: absolute;
+  inset-block-start: 17.9%;
+  inset-inline-start: 10.7%;
+  inline-size: 78.6%;
+}
+.profile-tile-crown,
+.profile-ring-crown {
+  position: absolute;
+  inset-inline-start: 50%;
+  transform: translateX(-50%) rotate(-8deg);
+}
+.profile-tile-crown {
+  inset-block-start: 0;
+  inline-size: 66%;
+}
+.profile-ring {
+  inline-size: calc(var(--size-btn-sm) + var(--border-width-strong));
+}
+.profile-ring-gauge {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.profile-ring-gauge circle {
+  fill: none;
+  stroke-width: 3;
+}
+.profile-ring-gauge .profile-ring-track {
+  fill: var(--avatar-bg);
+  stroke: color-mix(in srgb, var(--color-ink-brand-from) 12%, transparent);
+}
+.profile-ring-gauge .profile-ring-value {
+  stroke: var(--color-practice-bg);
+  stroke-linecap: round;
+}
+.profile-ring-character {
+  position: absolute;
+  inset-block-start: 16.2%;
+  inset-inline-start: 11.8%;
+  inline-size: 76.5%;
+}
+.profile-ring-crown {
+  inset-block-start: -2.9%;
+  inline-size: 64.7%;
+}
