@@ -4,7 +4,7 @@ import { KakaoSignupRequestSchema } from '../src/api/auth/schema.ts';
 import {
   ConfirmNicknameRequestSchema,
   MemberProfileSchema,
-  PollCountsSchema,
+  ChangeProfileImageRequestSchema,
 } from '../src/api/member/schema.ts';
 import {
   pollListSchema,
@@ -12,6 +12,7 @@ import {
   pollPreviewSchema,
   nextPollSchema,
   todayVoteCountSchema,
+  myPollListSchema,
 } from '../src/api/poll/schema.ts';
 
 const meta = { totalCount: 0, nextCursor: null, hasNext: false };
@@ -107,9 +108,9 @@ test('가입 약관 항목의 동의는 true여야 한다', () => {
   assert.equal(KakaoSignupRequestSchema.safeParse(signup(false)).success, false);
 });
 
-test('닉네임 확정에는 정수 후보 ID를 사용한다', () => {
-  assert.equal(ConfirmNicknameRequestSchema.safeParse({ nicknameId: 1 }).success, true);
-  assert.equal(ConfirmNicknameRequestSchema.safeParse({ nicknameId: '1' }).success, false);
+test('닉네임 확정에는 후보로 받은 닉네임을 보낸다', () => {
+  assert.equal(ConfirmNicknameRequestSchema.safeParse({ nickname: '차분한 수달' }).success, true);
+  assert.equal(ConfirmNicknameRequestSchema.safeParse({ nickname: ' ' }).success, false);
 });
 
 test('최고 레벨은 다음 레벨이 없고 7을 초과할 수 없다', () => {
@@ -150,11 +151,38 @@ test('회원 API는 숫자 프로필과 최고 레벨의 생략된 다음 등급
   assert.equal(MemberProfileSchema.parse({ data: max }).data.nextLevelName, undefined);
 });
 
-test('사연 수가 0인 응답과 잘못된 응답을 구별한다', () => {
-  assert.equal(PollCountsSchema.parse({ data: { pollCount: 0 } }).data.pollCount, 0);
-  for (const pollCount of [null, -1, 0.5, '0']) {
-    assert.equal(PollCountsSchema.safeParse({ data: { pollCount } }).success, false);
+test('프로필 이미지는 img_profile 1~9만 보낸다', () => {
+  for (const [img_profile, ok] of [
+    [1, true],
+    [9, true],
+    [0, false],
+    [10, false],
+    ['3', false],
+  ]) {
+    assert.equal(ChangeProfileImageRequestSchema.safeParse({ img_profile }).success, ok);
   }
+});
+
+test('내 사연 목록은 상태별 개수와 공개 상태를 읽는다', () => {
+  const list = {
+    data: [
+      {
+        slug: 'mine',
+        title: '약속 시간',
+        category: story.category,
+        judgeType: 'SCALE',
+        voteCount: 3,
+        result: { aCount: 1, bCount: 1 },
+        expiresAt: story.expiresAt,
+        closed: false,
+        visibility: 'PENDING',
+      },
+    ],
+    meta: { page: 0, size: 10, totalElements: 1, openCount: 1, closedCount: 0, hasNext: false },
+  };
+  assert.equal(myPollListSchema.parse(list).data[0].visibility, 'PENDING');
+  const negative = { ...list, meta: { ...list.meta, openCount: -1 } };
+  assert.equal(myPollListSchema.safeParse(negative).success, false);
 });
 
 test('혼합 배포 중 이전 프로필 문자열을 허용하고 잘못된 숫자 ID는 거부한다', () => {

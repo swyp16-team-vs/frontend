@@ -5,9 +5,10 @@ import {
   useMe,
   useNicknameCandidates,
   useConfirmNickname,
-  usePollCounts,
+  useMyRecord,
   useWithdrawMember,
 } from '@/api/member/queries';
+import { levelProgress } from '@/components/member/profile-constants';
 import { Button } from '@/components/ui/button';
 
 const c = {
@@ -129,13 +130,7 @@ function ProfileCard() {
   const { nickname, imgProfile, level, levelName, totalPoints, nextLevelName, pointsToNextLevel } =
     data.data;
 
-  const LEVEL_THRESHOLDS = [0, 100, 300, 600, 1000, 1500, 2100, Infinity];
-  const levelStart = LEVEL_THRESHOLDS[level - 1] ?? 0;
-  const levelEnd = LEVEL_THRESHOLDS[level] ?? totalPoints;
-  const progress =
-    levelEnd === Infinity
-      ? 100
-      : Math.round(((totalPoints - levelStart) / (levelEnd - levelStart)) * 100);
+  const { percent: progress } = levelProgress(data.data);
 
   return (
     <section style={c.card} aria-labelledby="profile-heading">
@@ -200,7 +195,7 @@ function NicknameSection() {
   function handleSave() {
     if (!candidate) return;
     confirm.mutate(
-      { nicknameId: candidate.nicknameId },
+      { nickname: candidate.nickname },
       { onSuccess: ({ data }) => setSaved(data.nickname) },
     );
   }
@@ -243,11 +238,11 @@ function NicknameSection() {
 
 // ── 회원 탈퇴 ─────────────────────────────────────────────────
 function WithdrawSection() {
-  const { data: pollData, isPending } = usePollCounts();
+  const { data: pollData, isPending } = useMyRecord();
   const withdraw = useWithdrawMember();
   const [input, setInput] = useState('');
 
-  const pollCount = pollData?.data.pollCount ?? 0;
+  const pollCount = pollData ? pollData.openCount + pollData.closedCount : 0;
   const confirmed = input === '탈퇴';
 
   return (
