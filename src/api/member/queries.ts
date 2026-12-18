@@ -17,37 +17,37 @@ export function useMe() {
   });
 }
 
-export function useNicknameCandidates() {
-  return useQuery({
-    queryKey: queryKeys.me.nicknameCandidate(),
-    queryFn: getNicknameCandidates,
-    enabled: false, // 버튼 클릭 시 refetch()로만 호출
-  });
+// 후보는 서버에 저장되지 않는다. 누를 때마다 새로 뽑는다.
+export function useDrawNickname() {
+  return useMutation({ mutationFn: getNicknameCandidates });
+}
+
+function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.me.profile();
+  return async (change: Partial<MemberProfile['data']>) => {
+    // 먼저 보낸 조회가 늦게 와서 바꾼 값을 되돌리지 않게 한다.
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<MemberProfile>(
+      queryKey,
+      (current) => current && { data: { ...current.data, ...change } },
+    );
+  };
 }
 
 export function useConfirmNickname() {
-  const queryClient = useQueryClient();
+  const update = useUpdateProfile();
   return useMutation({
     mutationFn: (data: ConfirmNicknameRequest) => confirmNickname(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.me.profile() });
-    },
+    onSuccess: ({ data }) => update({ nickname: data.nickname }),
   });
 }
 
 export function useChangeProfileImage() {
-  const queryClient = useQueryClient();
-  const queryKey = queryKeys.me.profile();
+  const update = useUpdateProfile();
   return useMutation({
     mutationFn: changeProfileImage,
-    onSuccess: async ({ imgProfile }) => {
-      // 먼저 보낸 조회가 늦게 와서 바꾼 캐릭터를 되돌리지 않게 한다.
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<MemberProfile>(
-        queryKey,
-        (current) => current && { data: { ...current.data, imgProfile } },
-      );
-    },
+    onSuccess: ({ imgProfile }) => update({ imgProfile }),
   });
 }
 

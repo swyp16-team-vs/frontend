@@ -1,0 +1,115 @@
+/* 시안의 「닉네임 바꾸기」 모달(353px, 안쪽 24·20px)과 고도화 화면의 캐릭터 고르기를 합쳤다. */
+.profile-editor {
+  max-inline-size: calc(var(--space-10) * 9 + var(--space-5));
+}
+.profile-editor .ui-overlay-scroll-body {
+  padding: var(--space-6) var(--space-5) var(--space-3);
+}
+.profile-editor h2 {
+  outline: none;
+  color: var(--color-text-3);
+  font: var(--type-caption-bold);
+  letter-spacing: var(--type-caption-bold-ls);
+  text-align: center;
+}
+.profile-editor .profile-tile {
+  inline-size: calc(var(--space-8) * 3);
+  margin: var(--space-1) auto 0;
+  border-radius: var(--radius-xl);
+}
+.editor-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-fill-soft);
+}
+.editor-name b {
+  min-inline-size: 0;
+  padding-block: var(--space-3);
+  font: var(--type-title-xs);
+  letter-spacing: var(--type-title-xs-ls);
+}
+/* 보이는 크기는 32px, 누르는 영역은 52px이다. */
+.editor-name button {
+  flex: none;
+  padding-block: calc(var(--space-5) / 2);
+  cursor: pointer;
+}
+.editor-name button span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  block-size: var(--size-btn-sm);
+  padding-inline: calc(var(--space-5) / 2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font: var(--type-label-sm-strong);
+  letter-spacing: var(--type-label-sm-strong-ls);
+}
+.editor-name button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.editor-name svg {
+  inline-size: var(--size-icon-sm);
+}
+.editor-characters {
+  margin-block-start: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.profile-editor h3 {
+  margin-block-start: var(--space-4);
+}
+.profile-editor h3,
+.editor-characters legend {
+  margin-block-end: var(--space-2);
+  font: var(--type-label-sm-strong);
+  letter-spacing: var(--type-label-sm-strong-ls);
+}
+.editor-characters label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--avatar-bg);
+  /* 타일 바탕은 테마와 무관하게 밝아서 글자와 테두리도 고정색을 쓴다. */
+  color: var(--color-ink-brand-from);
+  font: var(--type-caption-bold);
+  letter-spacing: var(--type-caption-bold-ls);
+  cursor: pointer;
+}
+.editor-characters input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.editor-characters label:has(:checked) {
+  outline: var(--border-width-heavy) solid var(--color-ink);
+  outline-offset: calc(-1 * var(--border-width-hairline));
+}
+.editor-characters label:has(:focus-visible) {
+  outline: var(--border-width-heavy) solid var(--color-focus);
+  outline-offset: var(--border-width-strong);
+}
+.editor-characters .character {
+  inline-size: var(--size-hit);
+}
+.editor-alert {
+  padding: var(--space-2) var(--space-5) 0;
+  text-align: center;
+}
+.editor-actions {
+  display: grid;
+  flex: none;
+  grid-template-columns: 5fr 8fr;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}

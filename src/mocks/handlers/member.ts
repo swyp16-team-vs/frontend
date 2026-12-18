@@ -79,12 +79,19 @@ export const memberHandlers = [
   }),
 
   // 닉네임 후보 발급
-  http.get('/api/v1/members/me/nickname-candidates', () => {
-    return HttpResponse.json({ data: { nickname: '차분한 수달' } });
+  http.get('/api/v1/members/me/nickname-candidates', ({ request }) => {
+    if (signedOut(request)) return unauthorized();
+    const pick = (words: string[]) => words[Math.floor(Math.random() * words.length)];
+    const nickname =
+      pick(['차분한', '꼼꼼한', '다정한', '꾸준한']) +
+      ' ' +
+      pick(['수달', '너구리', '쿼카', '판다']);
+    return HttpResponse.json({ data: { nickname } });
   }),
 
   // 닉네임 확정
   http.patch('/api/v1/members/me/nickname', async ({ request }) => {
+    if (signedOut(request)) return unauthorized();
     const { nickname } = (await request.json()) as { nickname: string };
     member.nickname = nickname;
     return HttpResponse.json({ data: { nickname } });
