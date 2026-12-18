@@ -44,23 +44,17 @@ function Record() {
       {data.poll ? (
         <>
           <h3 className="my-subtitle">내 사연 현황</h3>
-          <MyPollCard poll={data.poll} />
+          <MyPollCard key={data.poll.slug} poll={data.poll} />
         </>
       ) : (
         <p className="my-note">아직 올린 사연이 없어요</p>
       )}
       {/* 사연 올리기는 아직 체험판이라 운영에는 열려 있지 않다. */}
       {journeyEnabled && (
-        <>
-          <Link className="ui-button ui-button-primary" href="/polls/new">
-            <span aria-hidden="true">＋</span>
-            {data.poll ? '새 사연 올리기' : '사연 올리기'}
-          </Link>
-          <Link className="my-more" href="/polls/new?mine=1">
-            체험판 사연 보기
-            <Chevron />
-          </Link>
-        </>
+        <Link className="ui-button ui-button-primary" href="/polls/new">
+          <span aria-hidden="true">＋</span>
+          {data.poll ? '새 사연 올리기' : '사연 올리기'}
+        </Link>
       )}
     </>
   );
