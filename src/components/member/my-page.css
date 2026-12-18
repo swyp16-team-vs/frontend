@@ -146,3 +146,20 @@ body:has(.my-page) {
   font: var(--type-title-xs);
   letter-spacing: var(--type-title-xs-ls);
 }
+.my-feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-end: var(--space-3);
+}
+.my-feed-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--size-hit);
+}
+.my-feed-heading h2 {
+  flex: none;
+  font: var(--type-label-strong);
+  letter-spacing: var(--type-label-strong-ls);
+}
