@@ -3,7 +3,7 @@
 // Figma 「결과 바텀시트 라이브러리」(138:24807)의 일반 결과 · 진행 중 · 판결함 조합.
 // 체험판 결과(sample)는 분포·이유 비율·의견이 예시 값이라 화면에도 예시라고 적는다.
 import Image from 'next/image';
-import { useId, useState, type ReactNode, type RefObject } from 'react';
+import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { leaning, ratio, strength } from '../journey/verdict';
@@ -489,13 +489,69 @@ function Opinions({
   );
 }
 
-function AiJudge({ story, t }: { story: CourtStory; t: Tally }) {
-  const [open, setOpen] = useState(false);
+function AiRetry({ ai }: { ai: AuthorAi }) {
+  const box = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      ref={box}
+      tabIndex={-1}
+      role="status"
+      className="flex min-h-34 flex-col items-center gap-2 px-4 pt-4 pb-4 text-center outline-none"
+    >
+      {ai.writing ? (
+        <>
+          <span
+            aria-hidden="true"
+            className="border-fill-soft-2 border-t-ink size-10 rounded-full border-4 motion-safe:animate-spin"
+          />
+          <b className="text-button text-ink">AI 판결문을 쓰는 중</b>
+          <span
+            aria-hidden="true"
+            className="bg-fill-soft mt-1 h-3 w-9/10 self-start rounded-sm motion-safe:animate-pulse"
+          />
+          <span
+            aria-hidden="true"
+            className="bg-fill-soft h-3 w-7/10 self-start rounded-sm motion-safe:animate-pulse"
+          />
+        </>
+      ) : (
+        <>
+          <b className="text-button text-ink">AI 판결을 준비하지 못했어요</b>
+          {!ai.closed && (
+            <button
+              type="button"
+              disabled={!ai.retriesLeft}
+              className="bg-fill-soft text-label-sm text-text-1 relative h-8 rounded-sm px-5 after:absolute after:-inset-1.5 after:content-[''] disabled:cursor-not-allowed disabled:opacity-(--state-disabled)"
+              onClick={() => {
+                // 누르면 버튼이 사라지므로 초점을 안내로 옮긴다.
+                box.current?.focus({ preventScroll: true });
+                ai.retry();
+              }}
+            >
+              다시 시도
+            </button>
+          )}
+          <span className="text-caption-regular text-text-3">
+            {ai.closed
+              ? '마감된 사연은 AI 판결을 다시 시도할 수 없어요'
+              : ai.retriesLeft
+                ? ai.retriesLeft + '번 더 시도할 수 있어요'
+                : '더 이상 다시 시도할 수 없어요'}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function AiJudge({ story, t, author }: { story: CourtStory; t: Tally; author?: AuthorView }) {
+  // 글쓴이에게 아직 볼 것이 AI 판결뿐이거나 AI 판결이 없으면 펼쳐 둔다.
+  const [open, setOpen] = useState(!!author && (!t.total || !t.ai));
   const id = useId();
   const ai = t.ai;
   const scale = story.mode === 'SCALE';
   const aiSide = ai ? leaning(ai.score) : null;
-  if (!ai)
+  if (!ai && !author)
     return (
       <section className="border-line-strong flex items-center gap-2.5 rounded-lg border p-4">
         <span
@@ -512,7 +568,7 @@ function AiJudge({ story, t }: { story: CourtStory; t: Tally }) {
         </span>
       </section>
     );
-  const aiLabel = scale ? ratio(ai.score) : aiSide + '편';
+  const aiLabel = ai && (scale ? ratio(ai.score) : aiSide + '편');
   return (
     <section className="border-line-strong overflow-hidden rounded-lg border">
       <button
@@ -530,17 +586,23 @@ function AiJudge({ story, t }: { story: CourtStory; t: Tally }) {
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-card-title text-ink">AI 판사는 어떻게 봤을까?</b>
-          <span className="text-caption-regular text-text-3">참고용 의견이에요{sampleMark(t)}</span>
+          <span className="text-caption-regular text-text-3">
+            {author ? '글쓴이에게는 등록 직후부터 보여요' : '참고용 의견이에요' + sampleMark(t)}
+          </span>
         </span>
-        <span
-          className={cn(
-            'bg-fill-soft text-label-sm-strong self-start rounded-full px-2 py-0.5',
-            aiSide ? sideText[aiSide] : 'text-ink',
-          )}
-        >
-          <span className="sr-only">AI 판결 </span>
-          {scale ? ratio(ai.score) : aiSide}
-        </span>
+        {ai ? (
+          <span
+            className={cn(
+              'bg-fill-soft text-label-sm-strong self-start rounded-full px-2 py-0.5',
+              aiSide ? sideText[aiSide] : 'text-ink',
+            )}
+          >
+            <span className="sr-only">AI 판결 </span>
+            {scale ? ratio(ai.score) : aiSide}
+          </span>
+        ) : (
+          <span />
+        )}
         <Mask
           src={asset('icon-chevron-down')}
           className={cn(
@@ -549,16 +611,23 @@ function AiJudge({ story, t }: { story: CourtStory; t: Tally }) {
           )}
         />
       </button>
-      <div id={id} hidden={!open} className="flex flex-col gap-1 px-4 pb-4">
-        <p className="text-caption-regular text-text-3">
-          {t.total > 0 && '사람 ' + ratio(t.head) + ' · '}AI {aiLabel}
-          {t.mine && ' · 내 판결과 ' + (t.mine.side === aiSide ? '같은 생각' : '다른 생각')}
-        </p>
-        <p className="text-body-xs text-ink break-keep">{ai.body}</p>
-        <p className="text-caption-sm text-text-4">
-          AI 의견, 참고용이에요. 사람을 진단하거나 단정하지 않아요.
-        </p>
-      </div>
+      {!ai && author && (
+        <div id={id} hidden={!open}>
+          <AiRetry ai={author.ai} />
+        </div>
+      )}
+      {ai && (
+        <div id={id} hidden={!open} className="flex flex-col gap-1 px-4 pb-4">
+          <p className="text-caption-regular text-text-3">
+            {t.total > 0 && '사람 ' + ratio(t.head) + ' · '}AI {aiLabel}
+            {t.mine && ' · 내 판결과 ' + (t.mine.side === aiSide ? '같은 생각' : '다른 생각')}
+          </p>
+          <p className="text-body-xs text-ink break-keep">{ai.body}</p>
+          <p className="text-caption-sm text-text-4">
+            AI 의견, 참고용이에요. 사람을 진단하거나 단정하지 않아요.
+          </p>
+        </div>
+      )}
     </section>
   );
 }
@@ -569,6 +638,17 @@ function titleLines(title: string) {
   return at < 0 ? [title] : [title.slice(0, at + 1), title.slice(at + 2)];
 }
 
+// 아직 AI 판결이 없는 글쓴이에게 보여 줄 상태(Figma AI 판사 본문: 작성 중 · 실패).
+type AuthorAi = { writing: boolean; closed: boolean; retriesLeft: number; retry: () => void };
+
+// 글쓴이가 자기 사연을 관리할 때 결과 시트에 더하는 내용.
+export type AuthorView = {
+  // 수정할 수 있는지 알려 주는 줄.
+  note: ReactNode;
+  footer: ReactNode;
+  ai: AuthorAi;
+};
+
 export function ResultSheet({
   open,
   story,
@@ -576,6 +656,8 @@ export function ResultSheet({
   opinionHidden = false,
   status,
   share,
+  author,
+  overlay,
   returnFocusRef,
   onClose,
   onNext,
@@ -584,13 +666,17 @@ export function ResultSheet({
 }: {
   open: boolean;
   story: CourtStory;
-  result: CourtResult;
+  // 불러오는 동안에는 null이고 status만 보여 준다.
+  result: CourtResult | null;
   opinionHidden?: boolean;
   status?: ReactNode;
   share?: { label: string; start: () => void };
+  author?: AuthorView;
+  // 시트 위에 겹쳐 그리는 토스트.
+  overlay?: ReactNode;
   returnFocusRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
-  onNext: () => void;
+  onNext?: () => void;
   // 신고를 연결하지 않은 화면에서는 신고 버튼을 숨긴다.
   onReportStory?: () => void;
   onReportOpinion?: (item: Opinion) => void;
@@ -630,7 +716,7 @@ export function ResultSheet({
               )}
             >
               <Mask src={asset('icon-clock')} className="size-3" />
-              <span className="sr-only">마감까지 </span>
+              {left.text !== '마감' && <span className="sr-only">마감까지 </span>}
               <span suppressHydrationWarning>{left.text}</span>
             </span>
             <span className="min-w-1 flex-1" />
@@ -665,11 +751,13 @@ export function ResultSheet({
               </span>
             ))}
           </h2>
-          <p className="text-label-sm-strong flex items-baseline justify-center gap-1.5 pt-1 text-center">
-            <span className={cn('min-w-0 truncate', sideText.A)}>A {story.A}</span>
-            <span className="text-chip text-text-3">VS</span>
-            <span className={cn('min-w-0 truncate', sideText.B)}>B {story.B}</span>
-          </p>
+          {story.A && (
+            <p className="text-label-sm-strong flex items-baseline justify-center gap-1.5 pt-1 text-center">
+              <span className={cn('min-w-0 truncate', sideText.A)}>A {story.A}</span>
+              <span className="text-chip text-text-3">VS</span>
+              <span className={cn('min-w-0 truncate', sideText.B)}>B {story.B}</span>
+            </p>
+          )}
         </header>
         <div
           className="px-gutter flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pt-4 pb-6 *:shrink-0"
@@ -677,21 +765,30 @@ export function ResultSheet({
           aria-labelledby={titleId}
         >
           {status}
-          <ResultBox story={story} t={t} />
-          {story.body && <Fold label="사연 다시 보기">{story.body}</Fold>}
-          {t.mine && <MyReasons mine={t.mine} />}
-          <PopularReasons story={story} t={t} />
-          <Opinions
-            items={t.opinions}
-            count={t.opinionCount}
-            hidden={opinionHidden}
-            onReport={onReportOpinion}
-          />
-          <AiJudge story={story} t={t} />
-          <p className="text-caption-regular text-text-3">
-            판결 결과는 재미·참고용이며 법적 효력이 없어요.
-            {t.sample && ' (체험판: 분포·이유 비율·의견은 예시예요)'}
-          </p>
+          {t && (
+            <>
+              <ResultBox story={story} t={t} />
+              {story.body && <Fold label="사연 다시 보기">{story.body}</Fold>}
+              {t.mine && <MyReasons mine={t.mine} />}
+              {(!author || t.total > 0) && (
+                <>
+                  <PopularReasons story={story} t={t} />
+                  <Opinions
+                    items={t.opinions}
+                    count={t.opinionCount}
+                    hidden={opinionHidden}
+                    onReport={onReportOpinion}
+                  />
+                </>
+              )}
+              <AiJudge story={story} t={t} author={author} />
+              {author?.note}
+              <p className="text-caption-regular text-text-3">
+                판결 결과는 재미·참고용이며 법적 효력이 없어요.
+                {t.sample && ' (체험판: 분포·이유 비율·의견은 예시예요)'}
+              </p>
+            </>
+          )}
           {onReportStory && (
             <button
               type="button"
@@ -702,12 +799,19 @@ export function ResultSheet({
             </button>
           )}
         </div>
-        <div className="border-line px-gutter flex-none border-t pt-3 pb-4">
-          <Button className="w-full" onClick={onNext}>
-            다음 사연 판결하기
-          </Button>
-        </div>
+        {(!author || author.footer) && (
+          <div className="border-line px-gutter flex-none border-t pt-3 pb-4">
+            {author ? (
+              author.footer
+            ) : (
+              <Button className="w-full" onClick={onNext}>
+                다음 사연 판결하기
+              </Button>
+            )}
+          </div>
+        )}
       </div>
+      {overlay}
     </ModalOverlay>
   );
 }
