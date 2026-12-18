@@ -1,6 +1,5 @@
 import 'server-only';
 import { cacheLife } from 'next/cache';
-import { z } from 'zod';
 import { ApiError } from '@/api/error';
 import { serverFetch } from '@/api/server-fetch';
 import {
@@ -8,6 +7,7 @@ import {
   pollDetailSchema,
   pollListSchema,
   pollPreviewSchema,
+  todayVoteCountSchema,
   type PollCategory,
 } from './schema';
 
@@ -55,14 +55,12 @@ export async function getNextPoll(slug: string) {
     .data;
 }
 
-const todayVoteCountSchema = z.object({ data: z.object({ count: z.number().int().min(0) }) });
-
 export async function getTodayVoteCount(): Promise<number | null> {
   'use cache';
   cacheLife('feed');
   try {
     const res = await serverFetch<unknown>('/votes/today');
-    return todayVoteCountSchema.parse(res).data.count;
+    return todayVoteCountSchema.parse(res).data.voteCount;
   } catch {
     return null;
   }

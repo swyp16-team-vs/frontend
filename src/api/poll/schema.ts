@@ -20,8 +20,19 @@ const commonPollSchema = z.object({
   closed: z.boolean(),
 });
 
+export const judgeTypeSchema = z.enum(['BINARY', 'SCALE']);
+// 우선순위는 AUTHOR > CLOSED > VOTED > VOTABLE이다. VOTABLE일 때만 판결 화면을 연다.
+export const viewerStateSchema = z.enum(['VOTABLE', 'VOTED', 'AUTHOR', 'CLOSED']);
+export type ViewerState = z.infer<typeof viewerStateSchema>;
+
 const browsePollSchema = commonPollSchema.extend({
-  judgeType: z.enum(['BINARY', 'SCALE']),
+  judgeType: judgeTypeSchema,
+  voteCount: z.number().int().nonnegative(),
+  viewerState: viewerStateSchema,
+  // 투표 전에는 결과를 공개하지 않아 null이다. 정도형 5점 표는 두 값 모두에서 빠진다.
+  result: z
+    .object({ aCount: z.number().int().nonnegative(), bCount: z.number().int().nonnegative() })
+    .nullable(),
 });
 
 export const pollListSchema = z.object({
@@ -30,6 +41,8 @@ export const pollListSchema = z.object({
     nextCursor: z.string().nullable(),
     hasNext: z.boolean(),
     totalCount: z.number().int().nonnegative(),
+    // 첫 페이지에서만 채운다.
+    categoryCounts: z.partialRecord(categorySchema, z.number().int().nonnegative()).nullish(),
   }),
 });
 
@@ -41,12 +54,30 @@ export const pollPreviewSchema = z.object({
   }),
 });
 
-export const pollDetailSchema = z.object({
-  data: browsePollSchema.extend({
-    optionA: z.string(),
-    optionB: z.string(),
-    body: z.string(),
-  }),
+export const reasonOptionSchema = z.object({
+  publicId: z.string().min(1),
+  // 양자택일은 A·B, 정도형은 COMMON이다.
+  side: z.enum(['A', 'B', 'COMMON']),
+  body: z.string(),
 });
 
+const pollDetailDataSchema = commonPollSchema.extend({
+  judgeType: judgeTypeSchema,
+  optionA: z.string(),
+  optionB: z.string(),
+  body: z.string(),
+  createdAt: z.iso.datetime({ offset: true }),
+  voteCount: z.number().int().nonnegative(),
+  viewerState: viewerStateSchema,
+  reasonOptions: z.array(reasonOptionSchema),
+});
+export type PollDetail = z.infer<typeof pollDetailDataSchema>;
+
+export const pollDetailSchema = z.object({ data: pollDetailDataSchema });
+
 export const nextPollSchema = z.object({ data: z.object({ slug: z.string().min(1) }).nullable() });
+
+// 명세 「하루 판결 건수 조회」 GET /votes/today. KST 기준 오늘 전체 유효 판결 수, 없으면 0.
+export const todayVoteCountSchema = z.object({
+  data: z.object({ voteCount: z.number().int().min(0) }),
+});
