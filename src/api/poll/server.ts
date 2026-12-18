@@ -29,10 +29,13 @@ export async function getPoll(slug: string) {
   'use cache';
   cacheLife('feed');
   try {
-    return pollDetailSchema.parse(await serverFetch<unknown>(`/polls/${encodeURIComponent(slug)}`))
-      .data;
+    const { data } = pollDetailSchema.parse(
+      await serverFetch<unknown>(`/polls/${encodeURIComponent(slug)}`),
+    );
+    return { data, code: null };
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
+    // 삭제(POLL_DELETED)와 숨김(POLL_HIDDEN)은 안내가 달라 코드를 함께 돌려준다.
+    if (error instanceof ApiError && error.status === 404) return { data: null, code: error.code };
     throw error;
   }
 }

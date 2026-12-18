@@ -8,6 +8,11 @@ import type { Submission } from './flow';
 export type Side = 'A' | 'B';
 export type ReasonSide = Side | 'COMMON';
 
+// 서버가 이유 목록마다 붙이는 선택지(BE ReasonOptions.OTHER_REASON). 화면에서는 「기타」로 쓴다.
+const OTHER_REASON = '기타: 자유로운 의견';
+export const isOtherReason = (body: string) => body.trim() === OTHER_REASON;
+const reasonLabel = (body: string) => (isOtherReason(body) ? '기타' : body);
+
 export type CourtStory = {
   title: string;
   // 표시명(우정, 연애 …). 카테고리 색 변수와 아이콘 이름에 그대로 쓴다.
@@ -139,10 +144,14 @@ export function fromVoteResult(
     mine: vote && {
       side,
       score: scale ? (mine?.score ?? (vote.side === 'NEUTRAL' ? 5 : null)) : binaryScore,
-      reasons: vote.selectedReasons.map((r) => r.body),
+      reasons: vote.selectedReasons.map((r) => reasonLabel(r.body)),
       opinion: mine?.opinion ?? '',
     },
-    reasons: result.reasonResults.map((r) => ({ side: r.side, body: r.body, pct: r.percentage })),
+    reasons: result.reasonResults.map((r) => ({
+      side: r.side,
+      body: reasonLabel(r.body),
+      pct: r.percentage,
+    })),
     opinionCount: result.otherOpinionCount,
     opinions: result.otherOpinions.map((item) => fromOpinion(item, now)),
     ai: ai && {

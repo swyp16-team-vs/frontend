@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// 2026-12-17 Notion 명세(투표 제출·판결결과 조회·기타 의견 목록·패스) 기준.
-// BE dev에는 아직 판결 API가 없어 화면은 MSW 응답으로만 확인했다.
+// BE vote 도메인(SubmitVoteRequest, VoteResultResponse, OtherOpinionListResponse) 기준.
 
 // 사연 스키마와 같은 값이다. Node 테스트가 이 파일만 읽을 수 있게 따로 둔다.
 const judgeTypeSchema = z.enum(['BINARY', 'SCALE']);
@@ -16,7 +15,7 @@ export const voteRequestSchema = z
     side: z.enum(['A', 'B']).optional(),
     score: z.number().int().min(0).max(10).optional(),
     reasonPublicIds: z.array(z.string().min(1)).optional(),
-    otherOpinion: z.string().optional(),
+    otherOpinion: z.string().max(1000).optional(),
     fullRead: z.boolean(),
     ref: z.string().optional(),
   })
@@ -30,11 +29,9 @@ export type VoteRequest = z.infer<typeof voteRequestSchema>;
 
 const count = z.number().int().nonnegative();
 const voteSideSchema = z.enum(['A', 'B', 'NEUTRAL']);
-// 명세 표는 정수, DB는 22자 문자열이라 둘 다 받아 문자열로 맞춘다.
-const opinionIdSchema = z.union([z.string().min(1), z.number().int()]).transform(String);
 
 const opinionSchema = z.object({
-  publicId: opinionIdSchema,
+  publicId: z.string().min(1),
   side: voteSideSchema,
   nickname: z.string().optional(),
   body: z.string(),
@@ -100,18 +97,17 @@ export const voteResultSchema = z.object({
 });
 export type VoteResult = z.infer<typeof voteResultSchema>['data'];
 
-// 명세의 필드 표는 data.otherOpinions, 행 설명은 data.items라 둘 다 받는다.
+// 「모두 보기」 목록. 최신순으로 20개씩 오고, 다음이 없으면 nextCursor가 null이다.
 export const otherOpinionsSchema = z
   .object({
     data: z.object({
       totalCount: count,
-      otherOpinions: z.array(opinionSchema).optional(),
-      items: z.array(opinionSchema).optional(),
+      otherOpinions: z.array(opinionSchema),
     }),
     meta: z.object({ nextCursor: z.string().nullable() }),
   })
   .transform(({ data, meta }) => ({
     totalCount: data.totalCount,
-    items: data.otherOpinions ?? data.items ?? [],
+    items: data.otherOpinions,
     nextCursor: meta.nextCursor,
   }));

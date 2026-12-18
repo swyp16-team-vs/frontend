@@ -1,6 +1,6 @@
 import { ApiError } from '../error';
 import { apiFetch } from '../fetch';
-import { nextPollSchema, pollDetailSchema } from '../poll/schema';
+import { nextPollSchema, pollDetailSchema, pollListSchema } from '../poll/schema';
 import {
   otherOpinionsSchema,
   voteRequestSchema,
@@ -45,13 +45,10 @@ export async function getVoteResult(slug: string) {
   ).data;
 }
 
-export async function getOtherOpinions(slug: string, cursor?: string, limit = 20) {
-  const params = new URLSearchParams({ limit: String(limit) });
-  if (cursor) params.set('cursor', cursor);
+export async function getOtherOpinions(slug: string, cursor?: string) {
+  const query = cursor ? '?' + new URLSearchParams({ cursor }) : '';
   return otherOpinionsSchema.parse(
-    await apiFetch<unknown>(path(slug) + '/result/other-opinions?' + params, {
-      cache: 'no-store',
-    }),
+    await apiFetch<unknown>(path(slug) + '/result/other-opinions' + query, { cache: 'no-store' }),
   );
 }
 
@@ -63,4 +60,18 @@ export async function passPoll(slug: string) {
 export async function getNextPollFor(slug: string) {
   return nextPollSchema.parse(await apiFetch<unknown>(path(slug) + '/next', { cache: 'no-store' }))
     .data;
+}
+
+// 판결 탭의 첫 사연. 마감 전 사연을 최신순으로 훑어 아직 판결하지 않은 것을 고른다.
+export async function getVotableSlug(skip: (slug: string) => boolean) {
+  const params = new URLSearchParams({ openOnly: 'true', size: '20' });
+  for (;;) {
+    const { data, meta } = pollListSchema.parse(
+      await apiFetch<unknown>('/polls?' + params, { cache: 'no-store' }),
+    );
+    const found = data.find((poll) => poll.viewerState === 'VOTABLE' && !skip(poll.slug));
+    if (found) return found.slug;
+    if (!meta.nextCursor || meta.nextCursor === params.get('cursor')) return null;
+    params.set('cursor', meta.nextCursor);
+  }
 }

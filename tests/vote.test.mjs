@@ -8,13 +8,15 @@ import {
 import {
   deadlineLabel,
   fromVoteResult,
+  isOtherReason,
   timeAgo,
   toVoteRequest,
 } from '../src/components/poll/court/model.ts';
+import { voteErrorText } from '../src/components/poll/court/vote-error.ts';
 
 const now = Date.parse('2026-12-17T09:00:00Z');
 
-// 2026-12-17 Notion 「판결결과 조회」 응답 예시를 JSON으로 고친 것(예시 본문에 쉼표·주석 오류가 있음).
+// BE의 VoteResultResponse와 같은 형태다.
 const scaleResult = {
   poll: {
     slug: 'k3JfQ9xYp2LmVb7TnA4sWe',
@@ -49,7 +51,7 @@ const scaleResult = {
   otherOpinionCount: 10,
   otherOpinions: [
     {
-      publicId: 103,
+      publicId: 'Op5TnW8cLd2KxYb7MpHjAe',
       side: 'NEUTRAL',
       nickname: '꼼꼼한 수달',
       body: '각자 맡은 부분은 끝까지 책임지는 게 맞아요.',
@@ -71,9 +73,9 @@ const binaryResult = {
   aiResult: null,
 };
 
-test('명세 예시의 정도형·양자택일 결과를 읽고 의견 ID는 문자열로 맞춘다', () => {
+test('정도형·양자택일 결과를 읽는다', () => {
   const scale = voteResultSchema.parse({ data: scaleResult }).data;
-  assert.equal(scale.otherOpinions[0].publicId, '103');
+  assert.equal(scale.otherOpinions[0].publicId, 'Op5TnW8cLd2KxYb7MpHjAe');
   assert.equal(scale.humanResult.distribution.length, 11);
   const binary = voteResultSchema.parse({ data: binaryResult }).data;
   assert.equal(binary.humanResult.distribution, undefined);
@@ -103,14 +105,37 @@ test('투표 요청은 side와 score 중 하나만, 이유 ID는 겹치지 않�
   );
 });
 
-test('기타 의견 목록은 명세의 두 필드 이름을 모두 읽는다', () => {
-  const item = { ...scaleResult.otherOpinions[0], publicId: 'op1' };
-  const meta = { nextCursor: null };
-  for (const key of ['otherOpinions', 'items']) {
-    const parsed = otherOpinionsSchema.parse({ data: { totalCount: 1, [key]: [item] }, meta });
-    assert.equal(parsed.items[0].publicId, 'op1');
-    assert.equal(parsed.nextCursor, null);
-  }
+test('기타 의견 목록은 전체 개수와 다음 커서를 읽는다', () => {
+  const data = { totalCount: 21, otherOpinions: scaleResult.otherOpinions };
+  const parsed = otherOpinionsSchema.parse({ data, meta: { nextCursor: 'op20' } });
+  assert.equal(parsed.totalCount, 21);
+  assert.equal(parsed.items[0].nickname, '꼼꼼한 수달');
+  assert.equal(parsed.nextCursor, 'op20');
+  // 목록이 빠진 응답을 빈 목록으로 보여 주지 않는다.
+  const broken = { data: { totalCount: 21 }, meta: { nextCursor: null } };
+  assert.equal(otherOpinionsSchema.safeParse(broken).success, false);
+});
+
+test('서버가 붙인 기타 선택지만 알아보고 결과에서는 「기타」로 줄인다', () => {
+  assert.equal(isOtherReason('기타: 자유로운 의견'), true);
+  assert.equal(isOtherReason('기타 치는 게 취미예요'), false);
+  const other = { publicId: 'o1', body: '기타: 자유로운 의견' };
+  const data = voteResultSchema.parse({
+    data: {
+      ...scaleResult,
+      myVote: { side: 'A', selectedReasons: [other] },
+      reasonResults: [{ ...other, side: 'COMMON', selectedCount: 1, percentage: 100 }],
+    },
+  }).data;
+  const view = fromVoteResult(data, now);
+  assert.deepEqual(view.mine.reasons, ['기타']);
+  assert.equal(view.reasons[0].body, '기타');
+});
+
+test('쿠키가 막혔거나 서버가 잠시 멈추면 무엇을 할지 알려 준다', () => {
+  assert.match(voteErrorText('VOTE_VOTER_KEY_REQUIRED'), /쿠키/);
+  assert.match(voteErrorText('VOTE_SUBMISSION_UNAVAILABLE'), /잠시 후/);
+  assert.match(voteErrorText(undefined), /연결이 끊겼어요/);
 });
 
 test('남은 시간 칩은 분·시간·D-day로 줄이고 6시간 미만은 임박이다', () => {

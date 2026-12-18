@@ -25,6 +25,11 @@ export async function editPoll(slug: string, body: EditPollRequest) {
   ).data;
 }
 
+// 이미 지운 사연이어도 204다.
+export async function deletePoll(slug: string) {
+  await apiFetch<void>(path(slug), { method: 'DELETE' });
+}
+
 export async function retryAiVerdict(slug: string) {
   return aiVerdictRetrySchema.parse(
     await apiFetch<unknown>(path(slug) + '/ai-verdict/retries', { method: 'POST' }),

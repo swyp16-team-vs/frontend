@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { mockGuest } from '../session';
+import { OTHER_REASON } from './poll';
 
 const member = {
   nickname: '공정한 햄스터',
@@ -60,7 +61,7 @@ const DURATION_HOURS: Record<string, number> = {
 const withOther = (reasons: Story['reasonOptions'], judgeType: unknown) =>
   (judgeType === 'SCALE' ? ['COMMON'] : ['A', 'B']).flatMap((side) => [
     ...reasons.filter((r) => r.side === side),
-    { side, body: '기타', edited: false },
+    { side, body: OTHER_REASON, edited: false },
   ]);
 function storyOf(poll: Mine): Story {
   const saved = stories.get(poll.slug);
@@ -108,8 +109,9 @@ function myResult(poll: Mine) {
   const a = Number(result.aCount);
   const b = Number(result.bCount);
   const tie = Number(total) - a - b;
-  const head = Math.round((a * 10) / Math.max(1, a + b));
   const scale = poll.judgeType === 'SCALE';
+  // 아래 분포(2·5·7점)의 평균이다. 양자택일은 득표 비율이다.
+  const head = Math.round((scale ? b * 2 + tie * 5 + a * 7 : a * 10) / Math.max(1, Number(total)));
   return {
     poll: {
       slug: poll.slug,
@@ -257,6 +259,14 @@ export const memberHandlers = [
     if (reasonOptions) story.reasonOptions = withOther(reasonOptions, poll.judgeType);
     if (contentChanged) story.aiReadyAt = Date.now() + 6_000;
     return HttpResponse.json({ data: { ...myDetail(poll), privacyWarning: false } });
+  }),
+  // 내 사연 삭제
+  http.delete('/api/v1/polls/:slug', ({ params, request }) => {
+    const poll = mine(params.slug);
+    if (!poll) return;
+    if (signedOut(request)) return unauthorized();
+    polls.splice(polls.indexOf(poll), 1);
+    return new HttpResponse(null, { status: 204 });
   }),
   http.post('/api/v1/polls/:slug/ai-verdict/retries', ({ params, request }) => {
     const poll = mine(params.slug);

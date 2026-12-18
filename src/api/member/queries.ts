@@ -9,7 +9,7 @@ import {
   WITHDRAWN_STORAGE_KEY,
 } from './api';
 import { getMyPolls, getMyRecord, type MyPollStatus } from './polls';
-import { editPoll, getMyPoll, issueShareToken, retryAiVerdict } from '../poll/manage';
+import { deletePoll, editPoll, getMyPoll, issueShareToken, retryAiVerdict } from '../poll/manage';
 import type { EditPollRequest } from '../poll/edit';
 import type { MyPollDetail } from '../poll/schema';
 import { getVoteResult } from '../vote/api';
@@ -108,6 +108,18 @@ export function useRefreshMyPoll(slug: string) {
 
 export function useEditPoll(slug: string) {
   return useMutation({ mutationFn: (body: EditPollRequest) => editPoll(slug, body) });
+}
+
+// 시트를 닫은 뒤에도 목록을 새로 읽도록 여기서 무효화한다.
+export function useDeletePoll(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => deletePoll(slug),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.viewer(slug) });
+    },
+  });
 }
 
 // 접수되면 현황을 PENDING으로 바꿔 useMyPoll과 useMyPollResult가 다시 확인하게 한다.
