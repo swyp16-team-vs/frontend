@@ -1,0 +1,67 @@
+'use client';
+
+import { useCallback, useSyncExternalStore } from 'react';
+
+// 이 기기에만 남기는 표시(처음 한 번 보는 안내, 신고해서 가린 사연). 서버 기록이 아니다.
+// 저장소가 막혀 있으면 이 화면을 떠날 때까지만 기억한다.
+const HINT = 'court:hint-seen';
+const REPORTED = 'poll:reported';
+
+const memory = new Map<string, string>();
+const listeners = new Set<() => void>();
+
+function read(key: string) {
+  try {
+    return localStorage.getItem(key) ?? memory.get(key) ?? null;
+  } catch {
+    return memory.get(key) ?? null;
+  }
+}
+function write(key: string, value: string) {
+  memory.set(key, value);
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+  listeners.forEach((notify) => notify());
+}
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  window.addEventListener('storage', notify);
+  return () => {
+    listeners.delete(notify);
+    window.removeEventListener('storage', notify);
+  };
+}
+
+// 서버에서는 본 것으로 두어, 이미 본 사람에게 안내가 깜빡이지 않게 한다.
+export function useCourtHint() {
+  const seen = useSyncExternalStore(
+    subscribe,
+    () => read(HINT) !== null,
+    () => true,
+  );
+  const dismiss = useCallback(() => {
+    if (read(HINT) === null) write(HINT, '1');
+  }, []);
+  return [!seen, dismiss] as const;
+}
+
+function reported(): string[] {
+  try {
+    const list: unknown = JSON.parse(read(REPORTED) ?? '[]');
+    return Array.isArray(list) ? list.filter((slug) => typeof slug === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+export const isReported = (slug: string) => reported().includes(slug);
+export function hideReported(slug: string) {
+  if (!isReported(slug)) write(REPORTED, JSON.stringify([...reported(), slug]));
+}
+export function useReported(slug: string) {
+  return useSyncExternalStore(
+    subscribe,
+    () => isReported(slug),
+    () => false,
+  );
+}

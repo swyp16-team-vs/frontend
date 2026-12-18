@@ -423,16 +423,64 @@ function PopularReasons({ story, t }: { story: CourtStory; t: Tally }) {
   );
 }
 
+export function OpinionList({
+  items,
+  onReport,
+}: {
+  items: Opinion[];
+  onReport?: (item: Opinion) => void;
+}) {
+  return (
+    <ul>
+      {items.map((item, i) => (
+        <li
+          key={item.id ?? i}
+          className={cn(
+            'relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1',
+            onReport && 'pr-9',
+            i ? 'border-line border-t py-3' : 'pt-1 pb-3',
+          )}
+        >
+          <span
+            className={cn(
+              'bg-fill-soft text-chip-strong row-span-2 mt-px inline-flex h-4.25 items-center self-start rounded-full px-2',
+              item.side ? axisText[item.side] : 'text-text-3',
+            )}
+          >
+            {item.side ?? '5:5'}
+            <span className="sr-only">{item.side ? '편' : ' 판결'}</span>
+          </span>
+          <span className="text-caption-bold text-text-3">{item.name}</span>
+          <p className="text-body-sm text-ink col-start-2 break-keep">{item.body}</p>
+          <span className="text-caption-sm text-text-4 col-start-2">{item.time}</span>
+          {onReport && (
+            <button
+              type="button"
+              className="text-text-3 absolute top-[calc(var(--spacing)*-1.5)] right-0 grid size-(--size-hit) place-items-center rounded-full"
+              aria-label={'의견 더 보기: 신고, ' + item.name}
+              onClick={() => onReport(item)}
+            >
+              <Mask src={asset('icon-more')} className="size-4.5" />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Opinions({
   items,
   count,
   hidden,
   onReport,
+  onShowAll,
 }: {
   items: Opinion[];
   count: number;
   hidden: boolean;
   onReport?: (item: Opinion) => void;
+  onShowAll?: () => void;
 }) {
   return (
     <section className="flex flex-col gap-2.5">
@@ -449,41 +497,18 @@ function Opinions({
       ) : !items.length ? (
         <p className="text-body-xs text-text-3">아직 기타 의견이 없어요.</p>
       ) : (
-        <ul>
-          {items.map((item, i) => (
-            <li
-              key={item.id ?? i}
-              className={cn(
-                'relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1',
-                onReport && 'pr-9',
-                i ? 'border-line border-t py-3' : 'pt-1 pb-3',
-              )}
+        <>
+          <OpinionList items={items} onReport={onReport} />
+          {onShowAll && count > items.length && (
+            <button
+              type="button"
+              className="text-label-sm text-text-2 min-h-(--size-hit) self-center px-3 underline underline-offset-4"
+              onClick={onShowAll}
             >
-              <span
-                className={cn(
-                  'bg-fill-soft text-chip-strong row-span-2 mt-px inline-flex h-4.25 items-center self-start rounded-full px-2',
-                  item.side ? axisText[item.side] : 'text-text-3',
-                )}
-              >
-                {item.side ?? '5:5'}
-                <span className="sr-only">{item.side ? '편' : ' 판결'}</span>
-              </span>
-              <span className="text-caption-bold text-text-3">{item.name}</span>
-              <p className="text-body-sm text-ink col-start-2 break-keep">{item.body}</p>
-              <span className="text-caption-sm text-text-4 col-start-2">{item.time}</span>
-              {onReport && (
-                <button
-                  type="button"
-                  className="text-text-3 absolute top-[calc(var(--spacing)*-1.5)] right-0 grid size-(--size-hit) place-items-center rounded-full"
-                  aria-label={'의견 더 보기: 신고, ' + item.name}
-                  onClick={() => onReport(item)}
-                >
-                  <Mask src={asset('icon-more')} className="size-4.5" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+              기타 의견 {count.toLocaleString('ko-KR')}개 모두 보기
+            </button>
+          )}
+        </>
       )}
     </section>
   );
@@ -661,6 +686,8 @@ export function ResultSheet({
   returnFocusRef,
   onClose,
   onNext,
+  nextLabel = '다음 사연 판결하기',
+  onShowOpinions,
   onReportStory,
   onReportOpinion,
 }: {
@@ -677,6 +704,9 @@ export function ResultSheet({
   returnFocusRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
   onNext?: () => void;
+  nextLabel?: string;
+  // 결과에 담긴 최신 3개보다 의견이 많을 때 전체 목록을 연다.
+  onShowOpinions?: () => void;
   // 신고를 연결하지 않은 화면에서는 신고 버튼을 숨긴다.
   onReportStory?: () => void;
   onReportOpinion?: (item: Opinion) => void;
@@ -778,6 +808,7 @@ export function ResultSheet({
                     count={t.opinionCount}
                     hidden={opinionHidden}
                     onReport={onReportOpinion}
+                    onShowAll={onShowOpinions}
                   />
                 </>
               )}
@@ -805,7 +836,7 @@ export function ResultSheet({
               author.footer
             ) : (
               <Button className="w-full" onClick={onNext}>
-                다음 사연 판결하기
+                {nextLabel}
               </Button>
             )}
           </div>

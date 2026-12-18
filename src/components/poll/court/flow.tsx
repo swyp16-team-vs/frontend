@@ -2,7 +2,7 @@
 
 // 판결 카드 → 이유 확인창 → 결과 시트. 체험판(journey/jury)과 실제 사연(poll-jury)이 함께 쓴다.
 // 저장·집계·신고는 감싸는 쪽이 맡고, 여기서는 고르는 동작과 화면 상태만 다룬다.
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -18,6 +18,7 @@ import {
   SwipeCard,
   VerdictCard,
 } from './court';
+import { useCourtHint } from '../device-store';
 import type { CourtResult, CourtStory, Opinion } from './model';
 import { ResultSheet } from './result';
 
@@ -36,22 +37,69 @@ export type Submission = {
 
 export type ShareHandle = { label: string; start: () => void; ui?: ReactNode };
 
+// 전문 읽기 기준(F-18): 본문을 끝까지 내리고, 연 지 3초가 지나야 한다.
+const READ_MS = 3000;
+
+function FullStory({ story, onRead }: { story: CourtStory; onRead: () => void }) {
+  const end = useRef<HTMLDivElement>(null);
+  const notify = useRef(onRead);
+  useEffect(() => {
+    notify.current = onRead;
+  });
+  useEffect(() => {
+    const el = end.current;
+    if (!el) return;
+    let reached = false;
+    let waited = false;
+    const check = () => {
+      if (reached && waited) notify.current();
+    };
+    const timer = setTimeout(() => {
+      waited = true;
+      check();
+    }, READ_MS);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      reached = true;
+      check();
+    });
+    observer.observe(el);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
+  return (
+    <div className="journey-stack">
+      <p>
+        A {story.A} vs B {story.B}
+      </p>
+      {story.body && <p className="poll-browse-body">{story.body}</p>}
+      <div ref={end} aria-hidden="true" className="h-px" />
+    </div>
+  );
+}
+
 export function JuryFlow({
   story,
   jurors,
   result,
   locked,
   initialScore,
+  landing = false,
+  nextLabel,
   share,
   notice,
   menuExtra,
   suspended = false,
   opinionHidden,
   status,
+  overlay,
   footer,
   onSubmit,
   onPass,
   onNext,
+  onShowOpinions,
   onReportStory,
   onReportOpinion,
   onCancel,
@@ -63,6 +111,9 @@ export function JuryFlow({
   // 판결할 수 없는 사람(작성자·마감)에게 보여 줄 안내. 카드가 잠긴다.
   locked?: string;
   initialScore?: number | null;
+  // 공유 링크로 온 마감 사연처럼 결과를 받는 대로 결과 시트를 연다.
+  landing?: boolean;
+  nextLabel?: string;
   share?: ShareHandle;
   notice?: ReactNode;
   menuExtra?: ReactNode;
@@ -70,11 +121,15 @@ export function JuryFlow({
   suspended?: boolean;
   opinionHidden?: boolean;
   status?: ReactNode;
+  // 토스트. 결과 시트가 열려 있으면 시트 안에 그린다.
+  overlay?: ReactNode;
   footer?: ReactNode;
   // 실패하면 보여 줄 문구를 돌려준다. 선택과 입력은 그대로 둔다.
   onSubmit: (submission: Submission) => Promise<string | null>;
-  onPass: () => void;
+  // false면 패스하지 못해 카드를 되돌린다.
+  onPass: () => void | Promise<boolean>;
   onNext: () => void;
+  onShowOpinions?: () => void;
   onReportStory?: () => void;
   onReportOpinion?: (item: Opinion) => void;
   onCancel?: () => void;
@@ -88,10 +143,14 @@ export function JuryFlow({
   const [indices, setIndices] = useState<number[]>([]);
   const [other, setOther] = useState(false);
   const [opinion, setOpinion] = useState('');
-  const [panel, setPanel] = useState<'menu' | 'confirm' | 'result' | null>(null);
+  const [panel, setPanel] = useState<'menu' | 'confirm' | 'result' | null>(
+    landing ? 'result' : null,
+  );
   const [retry, setRetry] = useState(false);
   const [error, setError] = useState('');
+  const [hint, dismissHint] = useCourtHint();
   const done = !!result || !!locked;
+  const resultOpen = !!result && panel === 'result' && !suspended;
   const side = score === null ? null : leaning(score);
   const common = scale ? story.reasons.COMMON : undefined;
   const choices = (common ?? (side ? story.reasons[side] : []))
@@ -99,11 +158,8 @@ export function JuryFlow({
     .filter(Boolean);
   const label = scale ? ratio(score ?? 5) : side ? side + '편' : '';
 
-  function openFull() {
-    fullRead.current = true;
-    setFull(true);
-  }
   function select(n: number, via: Method = 'button') {
+    dismissHint();
     method.current = via;
     if (!common && leaning(n) !== side) setIndices([]);
     setScore(n);
@@ -155,12 +211,13 @@ export function JuryFlow({
           describedBy="court-keys"
           onPick={ask}
           onPass={onPass}
-          onOpen={openFull}
+          onOpen={() => setFull(true)}
+          onTouch={dismissHint}
         >
           <VerdictCard
             story={story}
             count={jurors}
-            onReadAll={openFull}
+            onReadAll={() => setFull(true)}
             actions={<CardActions share={share} more={done ? undefined : () => setPanel('menu')} />}
           />
         </SwipeCard>
@@ -192,7 +249,7 @@ export function JuryFlow({
         </div>
       ) : (
         <>
-          <CourtHint binary={binary} />
+          {hint && <CourtHint binary={binary} />}
           <div className="grid gap-2">
             {binary ? (
               <ChoiceButtons story={story} onPick={(n) => ask(n, 'button')} />
@@ -208,14 +265,17 @@ export function JuryFlow({
         </>
       )}
       {share?.ui}
+      {!resultOpen && overlay}
       {footer}
       <BottomSheet open={full} title={story.title} onClose={() => setFull(false)}>
-        <div className="journey-stack">
-          <p>
-            A {story.A} vs B {story.B}
-          </p>
-          {story.body && <p className="poll-browse-body">{story.body}</p>}
-        </div>
+        {full && (
+          <FullStory
+            story={story}
+            onRead={() => {
+              fullRead.current = true;
+            }}
+          />
+        )}
       </BottomSheet>
       <BottomSheet
         open={panel === 'menu' && !suspended}
@@ -228,7 +288,7 @@ export function JuryFlow({
             variant="secondary"
             onClick={() => {
               setPanel(null);
-              onPass();
+              void onPass();
             }}
           >
             패스하고 다음 사연
@@ -275,6 +335,7 @@ export function JuryFlow({
               <textarea
                 className="resize-none!"
                 rows={3}
+                maxLength={1000}
                 placeholder="직접 적어 주세요 (10자 이상)"
                 value={opinion}
                 onChange={(e) => {
@@ -294,7 +355,10 @@ export function JuryFlow({
       </ConfirmDialog>
       {result && (
         <ResultSheet
-          open={panel === 'result' && !suspended}
+          open={resultOpen}
+          overlay={overlay}
+          nextLabel={nextLabel}
+          onShowOpinions={onShowOpinions}
           story={story}
           result={result}
           opinionHidden={opinionHidden}
