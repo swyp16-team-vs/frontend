@@ -2,6 +2,7 @@ import { apiFetch } from '../fetch';
 import {
   ChangeProfileImageRequestSchema,
   ChangeProfileImageResponseSchema,
+  ConfirmNicknameResponseSchema,
   MemberProfileSchema,
   NicknameCandidateSchema,
 } from './schema';
@@ -26,11 +27,13 @@ export async function getNicknameCandidates(): Promise<NicknameCandidate> {
 export async function confirmNickname(
   body: ConfirmNicknameRequest,
 ): Promise<ConfirmNicknameResponse> {
-  return apiFetch<ConfirmNicknameResponse>('/members/me/nickname', {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  return ConfirmNicknameResponseSchema.parse(
+    await apiFetch<unknown>('/members/me/nickname', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
 }
 
 export async function changeProfileImage(image: number) {

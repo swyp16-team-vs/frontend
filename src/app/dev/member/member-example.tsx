@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import {
   useMe,
-  useNicknameCandidates,
+  useDrawNickname,
   useConfirmNickname,
   useMyRecord,
   useWithdrawMember,
@@ -179,17 +179,17 @@ function ProfileCard() {
 // ── 닉네임 변경 ────────────────────────────────────────────────
 function NicknameSection() {
   const { data: profile } = useMe();
-  const candidates = useNicknameCandidates();
+  const candidates = useDrawNickname();
   const confirm = useConfirmNickname();
   const [saved, setSaved] = useState<string | null>(null);
 
   const currentNickname = profile?.data.nickname ?? '—';
   const candidate = candidates.data?.data;
-  const isLoading = candidates.isFetching || confirm.isPending;
+  const isLoading = candidates.isPending || confirm.isPending;
 
   function handleDraw() {
     setSaved(null);
-    candidates.refetch();
+    candidates.mutate();
   }
 
   function handleSave() {
@@ -210,7 +210,7 @@ function NicknameSection() {
       </p>
 
       <div style={c.candidateBox} aria-live="polite">
-        {candidates.isFetching
+        {candidates.isPending
           ? '뽑는 중…'
           : candidate
             ? candidate.nickname

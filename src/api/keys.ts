@@ -9,7 +9,6 @@ export const queryKeys = {
     viewer: (slug: string) => ['me', 'viewer', slug] as const,
     next: (slug: string) => ['me', 'next', slug] as const,
     profile: () => ['me', 'profile'] as const,
-    nicknameCandidate: () => ['me', 'nicknameCandidate'] as const,
     polls: (params?: unknown) => ['me', 'polls', params] as const,
     poll: (slug: string) => ['me', 'poll', slug] as const,
     result: (slug: string) => ['me', 'result', slug] as const,

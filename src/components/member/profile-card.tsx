@@ -2,9 +2,9 @@
 
 import { useRef, useState } from 'react';
 import type { MemberProfile } from '@/api/member/types';
-import { CharacterPicker } from './character-picker';
 import { Crown } from './crown';
 import { ProfileTile } from './profile-avatar';
+import { ProfileEditor } from './profile-editor';
 import { LEVELS, levelProgress, toImageId } from './profile-constants';
 import './profile-card.css';
 
@@ -30,7 +30,7 @@ export function ProfileCard({ profile }: { profile: MemberProfile['data'] }) {
             <button
               type="button"
               ref={editButton}
-              aria-label="캐릭터 바꾸기"
+              aria-label="닉네임·캐릭터 바꾸기"
               aria-haspopup="dialog"
               onClick={() => setEditing(true)}
             >
@@ -90,9 +90,8 @@ export function ProfileCard({ profile }: { profile: MemberProfile['data'] }) {
         })}
       </ol>
       {editing && (
-        <CharacterPicker
-          current={image}
-          level={level}
+        <ProfileEditor
+          profile={profile}
           returnFocusRef={editButton}
           onClose={() => setEditing(false)}
         />
