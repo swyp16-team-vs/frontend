@@ -9,6 +9,10 @@ import {
   WITHDRAWN_STORAGE_KEY,
 } from './api';
 import { getMyPolls, getMyRecord, type MyPollStatus } from './polls';
+import { editPoll, getMyPoll, issueShareToken, retryAiVerdict } from '../poll/manage';
+import type { EditPollRequest } from '../poll/edit';
+import type { MyPollDetail } from '../poll/schema';
+import { getVoteResult } from '../vote/api';
 import { queryKeys } from '../keys';
 import type { ConfirmNicknameRequest, MemberProfile, WithdrawRequest } from './types';
 
@@ -64,6 +68,75 @@ export function useMyPolls(status: MyPollStatus) {
     initialPageParam: 0,
     getNextPageParam: ({ meta }) => (meta.hasNext ? meta.page + 1 : undefined),
   });
+}
+
+const AI_POLL_MS = 5_000;
+
+// 내 사연 시트. 열 때마다 새로 읽고, AI 판결을 만드는 동안에만 다시 확인한다.
+export function useMyPoll(slug: string) {
+  return useQuery({
+    queryKey: queryKeys.me.poll(slug),
+    queryFn: () => getMyPoll(slug),
+    staleTime: 0,
+    refetchInterval: ({ state }) =>
+      state.data?.aiVerdictStatus === 'PENDING' ? AI_POLL_MS : false,
+  });
+}
+
+export function useMyPollResult(slug: string, waitForAi: boolean) {
+  return useQuery({
+    queryKey: queryKeys.me.result(slug),
+    queryFn: () => getVoteResult(slug),
+    staleTime: 0,
+    refetchInterval: ({ state }) =>
+      waitForAi && state.data && !state.data.aiResult ? AI_POLL_MS : false,
+  });
+}
+
+export function useRefreshMyPoll(slug: string) {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all(
+      [
+        queryKeys.me.poll(slug),
+        queryKeys.me.result(slug),
+        queryKeys.me.viewer(slug),
+        queryKeys.me.allPolls(),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
+}
+
+export function useEditPoll(slug: string) {
+  return useMutation({ mutationFn: (body: EditPollRequest) => editPoll(slug, body) });
+}
+
+// 접수되면 현황을 PENDING으로 바꿔 useMyPoll과 useMyPollResult가 다시 확인하게 한다.
+export function useRetryAiVerdict(slug: string) {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.me.poll(slug);
+  return useMutation({
+    mutationFn: () => retryAiVerdict(slug),
+    onSuccess: async ({ aiVerdictStatus, remainingRetries }) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<MyPollDetail>(
+        queryKey,
+        (current) =>
+          current && { ...current, aiVerdictStatus, aiVerdictRetriesRemaining: remainingRetries },
+      );
+    },
+  });
+}
+
+// 토큰은 공유자와 사연마다 하나라 한 번 받으면 다시 쓴다.
+export function useShareToken(slug: string) {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.fetchQuery({
+      queryKey: queryKeys.shareToken(slug),
+      queryFn: () => issueShareToken(slug),
+      staleTime: Infinity,
+      retry: false,
+    });
 }
 
 export function useWithdrawMember() {
