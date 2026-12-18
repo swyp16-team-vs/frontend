@@ -5,12 +5,18 @@ import { useRouter } from 'next/navigation';
 import { useSignup } from '@/api/auth/queries';
 import { AGREEMENT_VERSIONS } from '@/api/auth/api';
 import type { AgreementType } from '@/api/auth/types';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useToast } from '@/components/ui/toast';
+import './signup-form.css';
 
-const ITEMS: { type: AgreementType; label: string }[] = [
+// HTML 시안 「가입 동의」. 약관 전문이 아직 없어 「보기」는 준비 중이라고 알린다.
+const ITEMS: { type: AgreementType; label: string; terms?: string }[] = [
   { type: 'MINIMUM_AGE', label: '(필수) 만 14세 이상입니다' },
-  { type: 'TERMS', label: '(필수) 이용약관에 동의합니다' },
-  { type: 'PRIVACY', label: '(필수) 개인정보 수집·이용에 동의합니다' },
+  { type: 'TERMS', label: '(필수) 이용약관에 동의합니다', terms: '이용약관' },
+  { type: 'PRIVACY', label: '(필수) 개인정보 수집·이용에 동의합니다', terms: '개인정보 처리방침' },
 ];
+
+const SESSION_EXPIRED = '세션이 만료됐어요. 다시 로그인해 주세요.';
 
 export function SignupForm() {
   const router = useRouter();
@@ -18,6 +24,8 @@ export function SignupForm() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const { mutate, isPending } = useSignup();
 
+  const [showToast, toast] = useToast();
+  const expired = errorMsg === SESSION_EXPIRED;
   const all = checked.size === ITEMS.length;
 
   function toggleAll() {
@@ -50,7 +58,7 @@ export function SignupForm() {
         onError(err) {
           const e = err as { code?: string };
           if (e.code === 'AUTH_SIGNUP_SESSION_INVALID') {
-            setErrorMsg('세션이 만료됐어요. 다시 로그인해 주세요.');
+            setErrorMsg(SESSION_EXPIRED);
           } else if (e.code === 'AUTH_AGREEMENT_VERSION_MISMATCH') {
             setChecked(new Set());
             setErrorMsg('약관이 업데이트됐어요. 다시 확인해 주세요.');
@@ -63,107 +71,48 @@ export function SignupForm() {
   }
 
   return (
-    <div style={s.backdrop}>
-      <div style={s.modal}>
-        <p style={s.title}>몇대몇을 시작하기 전에{'\n'}확인해 주세요</p>
-
-        <div style={s.list}>
-          <label style={s.row}>
-            <input type="checkbox" checked={all} onChange={toggleAll} />
-            <span style={{ fontWeight: 600 }}>전체 동의</span>
-          </label>
-          <hr style={{ margin: '8px 0', border: 'none', borderTop: '1px solid #e5e5e5' }} />
-          {ITEMS.map(({ type, label }) => (
-            <label key={type} style={s.row}>
+    <ConfirmDialog
+      open
+      eyebrow="가입 동의"
+      title={'몇대몇을 시작하기 전에\n확인해 주세요'}
+      confirmLabel={expired ? '다시 로그인' : '동의하고 시작하기'}
+      confirmDisabled={!expired && !all}
+      loading={isPending}
+      onClose={(reason) => {
+        // 바깥을 잘못 눌러 가입을 벗어나지 않게 한다.
+        if (reason !== 'backdrop' && !isPending) history.back();
+      }}
+      onConfirm={() => (expired ? router.push('/login') : handleSubmit())}
+    >
+      <div className="signup-consent" role="group" aria-label="가입 동의">
+        <label className="signup-consent-all">
+          <input type="checkbox" checked={all} onChange={toggleAll} />
+          전체 동의
+        </label>
+        {ITEMS.map(({ type, label, terms }) => (
+          <div key={type}>
+            <label>
               <input type="checkbox" checked={checked.has(type)} onChange={() => toggle(type)} />
-              <span>{label}</span>
+              {label}
             </label>
-          ))}
-        </div>
-
-        {errorMsg && <p style={s.error}>{errorMsg}</p>}
-
-        {errorMsg === '세션이 만료됐어요. 다시 로그인해 주세요.' ? (
-          <button style={s.primaryBtn} onClick={() => router.push('/login')}>
-            다시 로그인
-          </button>
-        ) : (
-          <div style={s.buttons}>
-            <button style={s.cancelBtn} onClick={() => history.back()}>
-              취소
-            </button>
-            <button
-              style={{ ...s.primaryBtn, opacity: all && !isPending ? 1 : 0.4 }}
-              disabled={!all || isPending}
-              onClick={handleSubmit}
-            >
-              동의하고 시작하기
-            </button>
+            {terms && (
+              <button
+                type="button"
+                aria-label={terms + ' 보기'}
+                onClick={() => showToast(terms + ' 전문은 준비 중이에요')}
+              >
+                보기
+              </button>
+            )}
           </div>
-        )}
+        ))}
       </div>
-    </div>
+      {errorMsg && (
+        <p className="signup-consent-error" role="alert">
+          {errorMsg}
+        </p>
+      )}
+      {toast}
+    </ConfirmDialog>
   );
 }
-
-const s = {
-  backdrop: {
-    position: 'fixed' as const,
-    inset: 0,
-    background: 'rgba(0,0,0,0.5)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 50,
-    padding: '24px',
-  },
-  modal: {
-    width: '100%',
-    maxWidth: '360px',
-    background: '#fff',
-    borderRadius: '16px',
-    padding: '28px 24px',
-    display: 'flex',
-    flexDirection: 'column' as const,
-    gap: '16px',
-  },
-  title: {
-    fontSize: '1.0625rem',
-    fontWeight: 700,
-    whiteSpace: 'pre-line' as const,
-    margin: 0,
-    textAlign: 'center' as const,
-  },
-  list: { display: 'flex', flexDirection: 'column' as const, gap: '10px' },
-  row: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    fontSize: '0.875rem',
-    cursor: 'pointer',
-  },
-  error: { fontSize: '0.8125rem', color: '#ef4444', margin: 0, textAlign: 'center' as const },
-  buttons: { display: 'flex', gap: '8px' },
-  cancelBtn: {
-    flex: 1,
-    padding: '14px',
-    background: '#f5f5f5',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '0.9375rem',
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-  primaryBtn: {
-    flex: 2,
-    padding: '14px',
-    background: '#111',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '0.9375rem',
-    fontWeight: 600,
-    cursor: 'pointer',
-    width: '100%',
-  },
-} as const;
