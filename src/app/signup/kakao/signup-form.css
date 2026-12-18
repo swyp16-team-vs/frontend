@@ -1,0 +1,55 @@
+.ui-overlay-confirm:has(.signup-consent) .ui-overlay-confirm-title {
+  white-space: pre-line;
+  /* 화면을 열 때 읽히도록 초점만 주는 제목이라 테두리는 숨긴다. */
+  outline: none;
+}
+.signup-consent {
+  display: grid;
+  margin-block-start: var(--space-4);
+}
+.signup-consent > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.signup-consent label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-hit);
+  color: var(--color-text-1);
+  font: var(--type-label-semi);
+  letter-spacing: var(--type-label-semi-ls);
+  cursor: pointer;
+}
+.signup-consent .signup-consent-all {
+  margin-block-end: var(--space-1);
+  border-block-end: var(--border-default);
+  font: var(--type-label-strong);
+  letter-spacing: var(--type-label-strong-ls);
+}
+.signup-consent input {
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  accent-color: var(--color-ink);
+}
+.signup-consent button {
+  flex: none;
+  min-inline-size: var(--size-hit);
+  min-block-size: var(--size-hit);
+  color: var(--color-text-3);
+  font: var(--type-caption-regular);
+  letter-spacing: var(--type-caption-regular-ls);
+  text-align: end;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.signup-consent-error {
+  margin-block-start: var(--space-3);
+  color: var(--color-status-danger);
+  font: var(--type-label-sm-semi);
+  letter-spacing: var(--type-label-sm-semi-ls);
+  text-align: center;
+}
