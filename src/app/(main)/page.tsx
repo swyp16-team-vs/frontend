@@ -3,6 +3,7 @@ import { journeyEnabled } from '@/components/poll/journey/enabled';
 import { categorySchema } from '@/api/poll/schema';
 import { LoginModal } from '@/components/auth/loginModal';
 import { WelcomeModal } from '@/components/auth/welcomeModal';
+import { WithdrawnDialog } from '@/components/member/withdrawn-dialog';
 import { PollFeed } from '@/components/poll/feed';
 import { Suspense } from 'react';
 
@@ -34,6 +35,7 @@ async function FeedContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'
     <>
       {typeof loginError === 'string' && <LoginModal error={loginError || null} />}
       <WelcomeModal />
+      <WithdrawnDialog />
       <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
         <PollFeed category={filter.data} cursor={typeof cursor === 'string' ? cursor : undefined} />
       </Suspense>

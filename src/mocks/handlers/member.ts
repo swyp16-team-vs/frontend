@@ -98,7 +98,12 @@ export const memberHandlers = [
   }),
 
   // 회원 탈퇴
-  http.delete('/api/v1/members/me', () => {
+  http.delete('/api/v1/members/me', async ({ request }) => {
+    if (signedOut(request)) return unauthorized();
+    const { confirmation } = (await request.json()) as { confirmation?: string };
+    if (confirmation !== '탈퇴')
+      return HttpResponse.json({ code: 'MEMBER_WITHDRAWAL_CONFIRMATION_INVALID' }, { status: 400 });
+    localStorage.setItem('msw:guest', '1');
     return new HttpResponse(null, { status: 204 });
   }),
 ];

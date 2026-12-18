@@ -46,7 +46,7 @@
 | 내 사연 목록       | `GET /api/v1/members/me/polls`               | 로그인 | 완료     | 완료      |
 | 닉네임 후보 발급   | `GET /api/v1/members/me/nickname-candidates` | 로그인 | 완료     | 완료      |
 | 닉네임 확정        | `PATCH /api/v1/members/me/nickname`          | 로그인 | 완료     | 완료      |
-| 회원 탈퇴          | `DELETE /api/v1/members/me`                  | 로그인 | 진행 중  | 시작 전   |
+| 회원 탈퇴          | `DELETE /api/v1/members/me`                  | 로그인 | 완료     | 완료      |
 
 BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 환경 검증은 남아 있다.
 
@@ -55,6 +55,8 @@ BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 �
 - 이미지 변경 요청만 `{ "img_profile": 3 }`이고 응답은 `data.imgProfile`이다.
 - 닉네임은 직접 입력하지 않는다. 「다시 뽑기」로 후보를 받고, 저장할 때 그 `nickname` 문자열을 확정 요청에 보낸다. 후보는 예약되지 않으므로 다른 회원이 먼저 쓰면 409(`MEMBER_NICKNAME_ALREADY_IN_USE`)이고, 다시 뽑게 안내한다.
 - Notion 「닉네임 확정」 초안의 `nicknameId`, 유효기간, 404·410 오류는 BE main·dev에 없다. 구현된 BE를 따랐다.
+- 탈퇴는 `{ "confirmation": "탈퇴" }`를 보낸다. 204는 완료, 202는 접수 후 서버 재시도이고 둘 다 본문이 없다. 화면은 둘 다 세션을 비우고 피드에서 완료를 알린다. 503과 401은 완료로 표시하지 않는다.
+- 카카오 연결 해제 웹훅(`POST /api/v1/auth/kakao/unlink-webhook`)은 카카오가 BE로 직접 보내므로 FE에서 부르지 않는다. 카카오 쪽에서 연결을 끊은 회원은 다음 요청에서 401을 받아 비로그인 화면으로 바뀐다.
 - 내 사연 목록의 `meta.openCount`·`closedCount`는 `status`와 관계없이 전체 기준이다.
 - 로그인 `returnTo` 허용 목록에 `/me`가 없다. BE가 추가하기 전까지 `/me`의 로그인 버튼은 `returnTo`를 보내지 않는다.
 - 비로그인 목 화면은 브라우저 콘솔에서 `localStorage.setItem('msw:guest', '1')`로 본다.
