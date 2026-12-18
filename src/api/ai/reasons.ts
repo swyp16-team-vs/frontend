@@ -17,6 +17,7 @@ export const requestSchema = z.object({
   body: text(0, 3000),
   scope: z.literal('ALL'),
 });
+export type ReasonOption = { side: 'A' | 'B' | 'COMMON'; body: string };
 export function reasonRequest(story: Draft) {
   return requestSchema.safeParse({
     title: story.title,
@@ -47,4 +48,26 @@ export function readSuggestions(value: unknown, mode: Draft['mode']) {
     throw new Error('Unexpected reason groups');
   const reasons: Draft['reasons'] = mode === 'SCALE' ? { A: [], B: [], COMMON: common } : { A, B };
   return { reasons, remainingToday };
+}
+
+// 이유 하나만 다시 만든다. 남겨 둘 이유를 함께 보내면 서버가 겹치지 않는 문구를 준다.
+export function reasonItemRequest(
+  request: ReasonRequest,
+  side: ReasonOption['side'],
+  existingReasonOptions: ReasonOption[],
+) {
+  return { ...request, scope: 'ITEM' as const, side, existingReasonOptions };
+}
+export type ReasonItemRequest = ReturnType<typeof reasonItemRequest>;
+const itemSchema = z.object({
+  data: z.object({
+    reasonOptions: z
+      .array(z.object({ side: z.enum(['A', 'B', 'COMMON']), body: text(1, 100) }))
+      .length(1),
+  }),
+});
+export function readSuggestion(value: unknown, side: ReasonOption['side']) {
+  const [reason] = itemSchema.parse(value).data.reasonOptions;
+  if (reason.side !== side) throw new Error('Unexpected reason side');
+  return reason.body;
 }
