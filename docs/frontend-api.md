@@ -53,7 +53,9 @@ BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 �
 - 인증: `apiFetch`가 첫 요청 전에 `POST /auth/refresh`를 부르고, 응답의 access token을 메모리에만 두어 Bearer로 보낸다. 401이면 한 번 갱신해 다시 보낸다. refresh 쿠키의 Path가 `/api/v1/auth`라 Next 서버에서는 로그인 여부를 알 수 없다. 개인화 조회는 클라이언트에서 한다.
 - `imgProfile`(1~9)과 `level`(1~7)은 `src/components/member/profile-constants.ts`에서 캐릭터와 왕관으로 바꾼다. 왕관은 서버의 `level`을 그대로 따르고 포인트로 추정하지 않는다.
 - 이미지 변경 요청만 `{ "img_profile": 3 }`이고 응답은 `data.imgProfile`이다.
-- 닉네임 후보에는 ID가 없다. 받은 `nickname` 문자열을 그대로 확정 요청에 보낸다.
+- 닉네임은 직접 입력하지 않는다. 「다시 뽑기」로 후보를 받고, 저장할 때 그 `nickname` 문자열을 확정 요청에 보낸다. 후보는 예약되지 않으므로 다른 회원이 먼저 쓰면 409(`MEMBER_NICKNAME_ALREADY_IN_USE`)이고, 다시 뽑게 안내한다.
+- Notion 「닉네임 확정」 초안의 `nicknameId`, 유효기간, 404·410 오류는 BE main·dev에 없다. 구현된 BE를 따랐다.
+- 캐릭터·왕관·비로그인 안내·프로필 바꾸기는 `/dev/profile`에서 확인한다. 운영에서는 404다.
 - 내 사연 목록의 `meta.openCount`·`closedCount`는 `status`와 관계없이 전체 기준이다.
 - 로그인 `returnTo` 허용 목록에 `/me`가 없다. BE가 추가하기 전까지 `/me`의 로그인 버튼은 `returnTo`를 보내지 않는다.
 - 비로그인 목 화면은 브라우저 콘솔에서 `localStorage.setItem('msw:guest', '1')`로 본다.
