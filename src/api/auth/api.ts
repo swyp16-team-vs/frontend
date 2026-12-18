@@ -2,11 +2,12 @@ import { apiFetch } from '../fetch';
 import type { KakaoSignupRequest, KakaoSignupResponse } from './types';
 
 // ── 약관 버전 ──────────────────────────────────────────────────
+// 백엔드 AUTH_*_VERSION 환경변수와 정확히 같아야 한다. 다르면 409 AUTH_AGREEMENT_VERSION_MISMATCH
 // TODO: 백엔드에서 약관 버전을 내려주는 엔드포인트 확인 필요
 export const AGREEMENT_VERSIONS = {
-  MINIMUM_AGE: '2026-11-30',
-  TERMS: '2026-11-30',
-  PRIVACY: '2026-11-30',
+  MINIMUM_AGE: '1',
+  TERMS: '1',
+  PRIVACY: '1',
 } as const;
 
 // 가입 완료 후 도착 페이지에서 환영 안내에 사용
