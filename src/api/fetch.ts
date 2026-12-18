@@ -1,4 +1,4 @@
-import { ApiError } from './error';
+import { ApiError, type ApiFieldError } from './error';
 import { createSession } from './session';
 
 const session = createSession({
@@ -6,8 +6,15 @@ const session = createSession({
   lock: async (run) =>
     navigator.locks ? await navigator.locks.request('auth:refresh', run) : await run(),
   fail: ({ status, body }) => {
-    const { code, detail } = (body ?? {}) as { code?: string; detail?: string };
-    return new ApiError(status, code ?? 'UNKNOWN', detail);
+    const { code, detail, errors } = (body ?? {}) as {
+      code?: string;
+      detail?: string;
+      errors?: unknown;
+    };
+    const fields = (Array.isArray(errors) ? errors : []).filter(
+      (item): item is ApiFieldError => typeof item?.field === 'string',
+    );
+    return new ApiError(status, code ?? 'UNKNOWN', detail, fields);
   },
 });
 
