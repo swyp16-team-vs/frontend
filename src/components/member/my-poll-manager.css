@@ -1,0 +1,72 @@
+.manage-edit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--size-hit);
+  color: var(--color-text-3);
+  font: var(--type-label-sm-semi);
+  letter-spacing: var(--type-label-sm-semi-ls);
+}
+.manage-edit button {
+  flex: none;
+  min-block-size: var(--size-hit);
+  padding-inline: var(--space-2);
+  color: var(--color-ink);
+  font: var(--type-label-sm-strong);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.manage-gone {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  text-align: center;
+  word-break: keep-all;
+}
+.manage-gone-art {
+  inline-size: calc(var(--space-4) * 6);
+  filter: grayscale(1);
+}
+.manage-gone h3 {
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-ls);
+}
+.manage-gone p {
+  color: var(--color-text-3);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-ls);
+}
+.manage-tip {
+  position: relative;
+  inline-size: fit-content;
+  margin: 0 auto var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-fill-soft);
+  color: var(--color-text-2);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-ls);
+  text-align: center;
+}
+.manage-tip::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: calc(50% - var(--space-1));
+  border: var(--space-1) solid transparent;
+  border-block-start-color: var(--color-fill-soft);
+}
+.manage-share {
+  flex: none;
+  inline-size: var(--size-icon-md);
+  block-size: var(--size-icon-md);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--size-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
