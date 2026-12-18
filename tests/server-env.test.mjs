@@ -10,10 +10,17 @@ test('서버 모듈을 먼저 읽을 수 있고 실제 요청 시 누락된 주�
   assert.throws(() => getServerEnv(), /BACKEND_INTERNAL_URL/);
 });
 
-test('공유 dev만 같은 도메인의 공개 API를 사용한다', () => {
+test('배포된 서버는 같은 도메인의 공개 API를 사용한다', () => {
   process.env.BACKEND_INTERNAL_URL = 'http://localhost:8080';
-  process.env.NEXT_PUBLIC_SITE_URL = 'https://dev.judgevs.com';
-  assert.equal(getServerEnv().BACKEND_INTERNAL_URL, 'https://dev.judgevs.com');
-  process.env.NEXT_PUBLIC_SITE_URL = 'https://judgevs.com';
-  assert.equal(getServerEnv().BACKEND_INTERNAL_URL, 'http://localhost:8080');
+  for (const site of ['https://dev.judgevs.com', 'https://judgevs.com']) {
+    process.env.NEXT_PUBLIC_SITE_URL = site;
+    assert.equal(getServerEnv().BACKEND_INTERNAL_URL, site);
+  }
+});
+
+test('그 밖의 주소는 BACKEND_INTERNAL_URL을 그대로 쓴다', () => {
+  for (const site of ['http://localhost:3000', 'https://judgevs.com.example', '']) {
+    process.env.NEXT_PUBLIC_SITE_URL = site;
+    assert.equal(getServerEnv().BACKEND_INTERNAL_URL, 'http://localhost:8080');
+  }
 });
