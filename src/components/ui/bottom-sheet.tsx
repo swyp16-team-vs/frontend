@@ -9,7 +9,8 @@ export type BottomSheetProps = {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
-  closePlacement?: 'header' | 'footer';
+  // none은 footer에 닫는 버튼을 직접 넣을 때 쓴다.
+  closePlacement?: 'header' | 'footer' | 'none';
   closeLabel?: string;
   returnFocusRef?: RefObject<HTMLElement | null>;
   onClose: (reason: OverlayDismissReason | 'close') => void;

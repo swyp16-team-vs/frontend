@@ -1,0 +1,106 @@
+.profile-card.my-section {
+  padding: var(--space-4);
+}
+.profile-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.profile-info {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.profile-level {
+  color: var(--color-text-3);
+  font: var(--type-caption-bold);
+  letter-spacing: var(--type-caption-bold-ls);
+}
+.profile-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+.profile-name h2 {
+  min-inline-size: 0;
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-ls);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 보이는 크기는 32px, 누르는 영역은 44px이다. */
+.profile-name button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-hit);
+  block-size: var(--size-hit);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0;
+  cursor: pointer;
+}
+.profile-name button span {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-btn-sm);
+  block-size: var(--size-btn-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-fill-soft);
+}
+.profile-name svg {
+  inline-size: var(--size-icon-sm);
+}
+.profile-bar {
+  block-size: calc(var(--space-3) / 2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-fill-soft);
+}
+.profile-bar i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-status-gold);
+}
+.profile-next {
+  color: var(--color-text-3);
+  font: var(--type-caption-bold);
+  letter-spacing: var(--type-caption-bold-ls);
+  word-break: keep-all;
+}
+.profile-next b {
+  color: var(--color-ink);
+  font-weight: 800;
+}
+.profile-levels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+}
+.profile-levels li {
+  display: grid;
+  justify-items: center;
+  gap: var(--border-width-strong);
+  padding-block: var(--space-1);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-3);
+  font: var(--type-caption-sm-semi);
+  letter-spacing: var(--type-caption-sm-semi-ls);
+  white-space: nowrap;
+}
+.profile-levels li[aria-current] {
+  padding-block-end: var(--space-2);
+  background: var(--color-fill-soft);
+  color: var(--color-ink);
+  font-weight: 800;
+}
+.profile-levels svg {
+  inline-size: min(100%, var(--size-btn-sm));
+}
+.profile-levels li[data-locked='true'] svg {
+  opacity: 0.35;
+  filter: grayscale(1);
+}

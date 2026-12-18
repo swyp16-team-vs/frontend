@@ -1,0 +1,51 @@
+.picker-preview {
+  display: grid;
+  justify-items: center;
+  padding-block: var(--space-1) var(--space-4);
+}
+.picker-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.picker-options legend {
+  margin-block-end: var(--space-2);
+  font: var(--type-label-sm-strong);
+  letter-spacing: var(--type-label-sm-strong-ls);
+}
+.picker-options label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--avatar-bg);
+  /* 타일 바탕은 테마와 무관하게 밝아서 글자와 테두리도 고정색을 쓴다. */
+  color: var(--color-ink-brand-from);
+  font: var(--type-caption-bold);
+  letter-spacing: var(--type-caption-bold-ls);
+  cursor: pointer;
+}
+.picker-options input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.picker-options label:has(:checked) {
+  outline: var(--border-width-heavy) solid var(--color-ink);
+  outline-offset: calc(-1 * var(--border-width-hairline));
+}
+.picker-options label:has(:focus-visible) {
+  outline: var(--border-width-heavy) solid var(--color-focus);
+  outline-offset: var(--border-width-strong);
+}
+.picker-options .character {
+  inline-size: var(--size-btn-md);
+}
+.picker-actions {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: var(--space-2);
+}

@@ -22,7 +22,7 @@ export default function Home({
       <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
         <FeedContent searchParams={searchParams} />
       </Suspense>
-      {journeyEnabled && <Navigation active="피드" />}
+      <Navigation active="피드" />
     </main>
   );
 }

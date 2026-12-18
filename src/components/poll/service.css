@@ -171,6 +171,7 @@ body:has(.service-journey) {
   }
 }
 
+.poll-browse-shell:has(> .service-nav),
 .poll-browse-shell.service-journey {
   padding-bottom: calc(var(--size-nav) + var(--space-12) + env(safe-area-inset-bottom));
 }
