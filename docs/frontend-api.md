@@ -39,16 +39,24 @@
 
 ### 회원 (`member`)
 
-| 기능                     | 메서드·경로                                  | 인증   | API 확정 | 개발 여부 |
-| ------------------------ | -------------------------------------------- | ------ | -------- | --------- |
-| 내 정보 조회             | `GET /api/v1/members/me`                     | 로그인 | 진행 중  | 시작 전   |
-| 닉네임 후보 발급         | `GET /api/v1/members/me/nickname-candidates` | 로그인 | 완료     | 완료      |
-| 닉네임 확정              | `PATCH /api/v1/members/me/nickname`          | 로그인 | 완료     | 완료      |
-| 내가 올린 사연 개수 조회 | `GET /api/v1/members/me/mypolls`             | 로그인 | 진행 중  | 시작 전   |
-| 회원 탈퇴                | `DELETE /api/v1/members/me`                  | 로그인 | 진행 중  | 시작 전   |
+| 기능               | 메서드·경로                                  | 인증   | API 확정 | 개발 여부 |
+| ------------------ | -------------------------------------------- | ------ | -------- | --------- |
+| 내 정보 조회       | `GET /api/v1/members/me`                     | 로그인 | 완료     | 완료      |
+| 프로필 이미지 변경 | `PATCH /api/v1/members/me`                   | 로그인 | 완료     | 완료      |
+| 내 사연 목록       | `GET /api/v1/members/me/polls`               | 로그인 | 완료     | 완료      |
+| 닉네임 후보 발급   | `GET /api/v1/members/me/nickname-candidates` | 로그인 | 완료     | 완료      |
+| 닉네임 확정        | `PATCH /api/v1/members/me/nickname`          | 로그인 | 완료     | 완료      |
+| 회원 탈퇴          | `DELETE /api/v1/members/me`                  | 로그인 | 진행 중  | 시작 전   |
 
-[BE #56](https://github.com/swyp16-team-vs/backend/pull/56)의 컨트롤러 테스트를 기준으로 회원 조회 두 경로를 연결했다. 표의 개발 여부는 초기 명세 기준이며 로그인한 dev 검증은 남아 있다.
-상단 프로필은 `imgProfile`(1~9)을 URL로 쓰지 않고 이미지 매핑 전까지 닉네임 첫 글자를 표시한다. 최고 등급은 다음 등급 정보가 생략되거나 null이다. 이전 응답의 `profileImage` 문자열도 허용한다. 시트를 열거나 재시도할 때 프로필과 `mypolls` 공개 사연 수를 함께 다시 읽고 이전 조회 결과를 표시하지 않는다. 집계 오류를 0건으로 대체하지 않는다. 프로필 변경 요청은 아직 전송하지 않는다.
+BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 환경 검증은 남아 있다.
+
+- 인증: `apiFetch`가 첫 요청 전에 `POST /auth/refresh`를 부르고, 응답의 access token을 메모리에만 두어 Bearer로 보낸다. 401이면 한 번 갱신해 다시 보낸다. refresh 쿠키의 Path가 `/api/v1/auth`라 Next 서버에서는 로그인 여부를 알 수 없다. 개인화 조회는 클라이언트에서 한다.
+- `imgProfile`(1~9)과 `level`(1~7)은 `src/components/member/profile-constants.ts`에서 캐릭터와 왕관으로 바꾼다. 왕관은 서버의 `level`을 그대로 따르고 포인트로 추정하지 않는다.
+- 이미지 변경 요청만 `{ "img_profile": 3 }`이고 응답은 `data.imgProfile`이다.
+- 닉네임 후보에는 ID가 없다. 받은 `nickname` 문자열을 그대로 확정 요청에 보낸다.
+- 내 사연 목록의 `meta.openCount`·`closedCount`는 `status`와 관계없이 전체 기준이다.
+- 로그인 `returnTo` 허용 목록에 `/me`가 없다. BE가 추가하기 전까지 `/me`의 로그인 버튼은 `returnTo`를 보내지 않는다.
+- 비로그인 목 화면은 브라우저 콘솔에서 `localStorage.setItem('msw:guest', '1')`로 본다.
 
 ### 사연 (`poll`)
 
