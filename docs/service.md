@@ -25,6 +25,7 @@
 ## 개발용 피드·작성·공유·판결 (F-02·03·06·07·16)
 
 - 로컬 `pnpm dev` 또는 개발 사이트 주소로 빌드한 환경에서 [사연 작성](http://localhost:3000/polls/new)과 [판결 연습](http://localhost:3000/polls/new?practice=1)을 연다. 운영 빌드에는 연습 진입을 노출하지 않는다.
+- 하단 「판결」 탭은 개발·운영 모두 `/polls`다. 아직 판결하지 않은 실제 사연으로 이동하고, 없으면 「판결할 사연을 모두 봤어요」를 보인다. 로컬에서는 목의 `msw-binary`·`msw-scale`이 나온다. 마감·삭제·숨김 안내는 `/polls/msw-closed?ref=x`, `/polls/msw-deleted`, `/polls/msw-hidden`에서 본다. 연습 판결은 예시 피드의 카드와 위 주소로만 들어간다.
 - 피드는 공개 API 응답을 우선한다. 개발 환경의 첫 페이지가 비어 있으면 여섯 주제의 예시 24개 중 해당 주제를 보여 준다. API 실패 시에는 오류와 재시도를 유지한다. 예시 카드는 고정 ID로 열고 실제 사연은 기존 상세 화면으로 이동한다.
 - 작성 중 같은 탭에 초안 한 건을 보관한다. 다시 열거나 로그인 취소로 돌아오면 복원된다. 새로 쓰기 또는 로그아웃으로 지운다. 저장소를 쓸 수 없으면 이동 전에 경고하고 카카오 이동을 숨긴다.
 - 카카오 로그인은 공유 dev 빌드에서만 작성 화면에 표시한다. [BE 로그인 복귀 계약](https://github.com/swyp16-team-vs/backend/blob/dev/src/main/java/com/swyp/vs/auth/service/KakaoAuthService.java)에 맞춰 `returnTo=/polls/new`를 사용한다. 취소 시 `?error=AUTH_KAKAO_CANCELLED`가 붙는다. 초안 복원이 로그인 성공을 의미하지 않는다.
