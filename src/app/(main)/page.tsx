@@ -1,5 +1,4 @@
 import { Navigation } from '@/components/poll/navigation';
-import { journeyEnabled } from '@/components/poll/journey/enabled';
 import { categorySchema } from '@/api/poll/schema';
 import { LoginModal } from '@/components/auth/loginModal';
 import { WelcomeModal } from '@/components/auth/welcomeModal';
@@ -16,10 +15,11 @@ export default function Home({
     loginError?: string | string[];
     category?: string | string[];
     cursor?: string | string[];
+    open?: string | string[];
   }>;
 }) {
   return (
-    <main className={journeyEnabled ? 'service-home' : 'poll-browse-shell'}>
+    <main className="service-home">
       <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
         <FeedContent searchParams={searchParams} />
       </Suspense>
@@ -29,7 +29,7 @@ export default function Home({
 }
 
 async function FeedContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
-  const { loginError, category, cursor } = await searchParams;
+  const { loginError, category, cursor, open } = await searchParams;
   const filter = categorySchema.safeParse(category);
   return (
     <>
@@ -37,7 +37,13 @@ async function FeedContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'
       <WelcomeModal />
       <WithdrawnDialog />
       <Suspense fallback={<p role="status">사연을 불러오는 중이에요.</p>}>
-        <PollFeed category={filter.data} cursor={typeof cursor === 'string' ? cursor : undefined} />
+        <PollFeed
+          filter={{
+            category: filter.data,
+            open: open === '1',
+            cursor: typeof cursor === 'string' ? cursor : undefined,
+          }}
+        />
       </Suspense>
     </>
   );

@@ -1,4 +1,4 @@
-import type { Draft } from '@/api/poll/draft';
+// 판결 화면의 판정 규칙. Node 테스트가 바로 읽도록 import를 두지 않는다.
 export function leaning(score: number) {
   return score === 5 ? null : score > 5 ? 'A' : 'B';
 }
@@ -9,15 +9,6 @@ export function ratio(score: number) {
 
 export function opinionValid(value: string) {
   return Array.from(value.trim()).length >= 10;
-}
-
-// 배심원 예시 20명과 이번 선택을 합친 분포. 인덱스는 A에 준 점수다.
-export function practiceResult(scale: boolean, score: number) {
-  const counts = scale ? [1, 1, 1, 2, 1, 2, 3, 4, 2, 2, 1] : [8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12];
-  counts[score]++;
-  const total = counts.reduce((sum, n) => sum + n, 0);
-  const mean = counts.reduce((sum, n, i) => sum + n * i, 0) / total;
-  return { counts, total, mean, percent: Math.round(mean * 10) };
 }
 
 // Figma 「판결탭」 오버레이 규칙. 시계 방향으로 비율이 바뀐다.
@@ -82,22 +73,4 @@ export function verdictLabel(score: number, binary: boolean) {
   if (binary) return leaning(score) + '편 선택';
   if (score === 5) return '5:5 팽팽하게 판결';
   return ratio(score) + ' ' + leaning(score) + '편으로 판결';
-}
-
-// 작성자 화면과 배심원 결과가 같은 예시를 보여 주도록 한다.
-export function sampleDecision(story: Draft) {
-  const side: 'A' | 'B' = story.title.length % 2 === 0 ? 'A' : 'B';
-  const score = story.mode === 'SCALE' ? (side === 'A' ? 7 : 3) : side === 'A' ? 10 : 0;
-  return {
-    side,
-    label: story.mode === 'SCALE' ? ratio(score) : side + '편',
-    reason: (story.reasons.COMMON ?? story.reasons[side]).find((r) => r.trim()) ?? story[side],
-  };
-}
-
-export function durationLabel(duration: Draft['duration']) {
-  if (duration === '24시간') return 'D-1';
-  if (duration === '3일') return 'D-3';
-  if (duration === '일주일') return 'D-7';
-  return duration;
 }

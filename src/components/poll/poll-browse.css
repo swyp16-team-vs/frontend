@@ -12,25 +12,6 @@
   gap: var(--space-3);
 }
 
-.poll-browse-header,
-.poll-browse-card-foot,
-.poll-browse-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.poll-browse-header,
-.poll-browse-card-foot {
-  justify-content: space-between;
-}
-
-.poll-browse-header {
-  margin-block-end: var(--space-4);
-}
-
-.poll-browse-brand,
 .poll-browse-title {
   font: var(--type-title-lg);
 }
@@ -69,48 +50,7 @@
   background: var(--color-surface);
 }
 
-.poll-browse-card h2 {
-  font: var(--type-card-title);
-}
-
-.poll-browse-card:hover {
-  border-color: var(--color-focus);
-}
-
-.poll-browse-muted,
-.poll-browse-meta,
-.poll-browse-card-foot {
-  color: var(--color-text-2);
-  font: var(--type-body-sm);
-}
-
-.poll-browse-card-foot strong {
-  color: var(--color-text-1);
-}
-
 .poll-browse-body {
   white-space: pre-wrap;
   font: var(--type-body-reading);
-}
-
-.poll-browse-positions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.poll-browse-positions > div {
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  word-break: keep-all;
-}
-
-.poll-browse-positions > div:first-child {
-  background: var(--color-a-tint);
-  color: var(--color-a-text);
-}
-
-.poll-browse-positions > div:last-child {
-  background: var(--color-b-tint);
-  color: var(--color-b-text);
 }

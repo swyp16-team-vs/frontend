@@ -1,7 +1,7 @@
 'use client';
 
-// Figma 「판결탭」(142:23068)과 HTML 시안 판결 탭. 판정 규칙은 journey/verdict.ts에 있다.
-// 기존 journey.css의 `.journey h2`·`.journey input`은 레이어 밖 규칙이라 겹치는 속성만 `!`로 덮는다.
+// Figma 「판결탭」(142:23068)과 HTML 시안 판결 탭. 판정 규칙은 verdict.ts에 있다.
+// court.css의 `.court h2`·`.court input`은 레이어 밖 규칙이라 겹치는 속성만 `!`로 덮는다.
 import Image from 'next/image';
 import {
   LazyMotion,
@@ -34,7 +34,7 @@ import {
   verdictLabel,
   type DragRead,
   type Mood,
-} from '../journey/verdict';
+} from './verdict';
 
 const asset = (name: string) => '/court/' + encodeURIComponent(name) + '.svg';
 const cn = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');

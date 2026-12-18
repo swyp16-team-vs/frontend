@@ -1,5 +1,5 @@
 body:has(.service-home),
-body:has(.service-journey) {
+body:has(.court) {
   background: var(--color-bg-arena);
   color: var(--color-text-1);
 }
@@ -72,9 +72,7 @@ body:has(.service-journey) {
 }
 .service-heading,
 .service-meta,
-.service-foot,
-.service-match,
-.service-match span {
+.service-foot {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -104,30 +102,6 @@ body:has(.service-journey) {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
 }
-.service-match {
-  margin-top: auto;
-}
-.service-match span {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-3) var(--space-2);
-  background: var(--color-a-tint);
-  color: var(--color-a-text);
-  font: var(--type-button);
-  border-radius: var(--radius-lg);
-  min-height: var(--size-btn-lg);
-  align-self: stretch;
-  justify-content: center;
-  word-break: keep-all;
-  text-align: center;
-}
-.service-match span + span {
-  background: var(--color-b-tint);
-  color: var(--color-b-text);
-}
-.service-match b {
-  font: var(--type-num-base);
-}
 .service-nav {
   position: fixed;
   z-index: 4;
@@ -154,10 +128,6 @@ body:has(.service-journey) {
   color: var(--color-text-1);
   font-weight: 800;
 }
-.service-journey {
-  background: var(--color-surface);
-  min-height: 100dvh;
-}
 @media (hover: hover) {
   .service-card:hover {
     transform: translateY(calc(-1 * var(--space-1)));
@@ -171,91 +141,19 @@ body:has(.service-journey) {
   }
 }
 
-.poll-browse-shell:has(> .service-nav),
-.poll-browse-shell.service-journey {
+.poll-browse-shell:has(> .service-nav) {
   padding-bottom: calc(var(--size-nav) + var(--space-12) + env(safe-area-inset-bottom));
-}
-.journey-swipe {
-  touch-action: pan-y pinch-zoom;
-  cursor: grab;
-  user-select: none;
-}
-.swipe-hint {
-  font: var(--type-caption);
-  color: var(--color-text-2);
-  text-align: center;
-}
-.share-story {
-  display: grid;
-  gap: var(--space-2);
-}
-.journey-bar div,
-.journey-chart i {
-  animation: grow-result var(--duration-base) ease-out;
-  transform-origin: left bottom;
-}
-@keyframes grow-result {
-  from {
-    transform: scale(0.1);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .service-card,
-  .service-topics,
-  .journey-swipe {
+  .service-topics {
     transition: none;
     transform: none !important;
-  }
-  .journey-bar div,
-  .journey-chart i {
-    animation: none;
   }
 }
 
 html:has(.service-nav) {
   scroll-padding-block: calc(var(--size-nav) * 2);
-}
-
-.journey-swipe .poll-browse-body {
-  user-select: text;
-}
-.mine-summary {
-  padding: var(--space-5);
-  background: var(--color-selected-bg);
-  color: var(--color-selected-text);
-  border-radius: var(--radius-xl);
-  display: grid;
-  gap: var(--space-2);
-  font: var(--type-body-sm);
-}
-.mine-summary h2 {
-  font: var(--type-num-md);
-}
-.journey .mine-card h3 {
-  font: var(--type-title-sm);
-}
-.mine-card strong {
-  text-align: right;
-  font: var(--type-title-xs);
-}
-.journey-stack .service-match {
-  margin-top: 0;
-}
-.report-reasons {
-  display: grid;
-  gap: var(--space-2);
-}
-.report-reasons button {
-  border-radius: var(--radius-full);
-  background: var(--color-fill-soft);
-  min-height: var(--size-hit);
-  padding: var(--space-2) var(--space-4);
-  text-align: left;
-  font: var(--type-title-xs);
-}
-.report-reasons button[aria-pressed='true'] {
-  color: var(--color-text-1);
-  font-weight: 800;
 }
 
 .service-home .poll-browse-flow {
@@ -282,6 +180,10 @@ html:has(.service-nav) {
   background: var(--color-selected-bg);
   color: var(--color-selected-text);
   font-weight: 700;
+}
+.service-topics .poll-browse-filters > :focus-visible {
+  /* 가로로 넘기는 줄이라 바깥 테두리는 잘린다. */
+  outline-offset: calc(-1 * var(--space-1));
 }
 .filter-actions {
   display: grid;
@@ -395,10 +297,10 @@ html:has(.service-nav) {
   border-radius: var(--radius-full);
   position: relative;
 }
-.service-card[data-voted='false'] .matchup-track[data-scale='false'] {
+.service-card[data-result='false'] .matchup-track[data-scale='false'] {
   visibility: hidden;
 }
-.service-card[data-voted='false'] .matchup-track[data-scale='true']::after {
+.service-card[data-result='false'] .matchup-track[data-scale='true']::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -421,15 +323,15 @@ html:has(.service-nav) {
   color: var(--color-text-1);
   font: var(--type-meta-strong);
 }
-.service-card[data-voted='true'] .service-foot strong {
+.service-card[data-state='VOTED'] .service-foot strong {
   color: var(--color-success);
 }
-.service-card[data-voted='true'] .matchup-faces {
+.service-card[data-result='true'] .matchup-faces {
   width: 100%;
   justify-content: space-between;
   color: var(--color-text-2);
 }
-.service-card[data-voted='true'] .matchup-track {
+.service-card[data-result='true'] .matchup-track {
   background: var(--color-brand-b);
 }
 .matchup-track i {
@@ -490,4 +392,18 @@ html:has(.service-nav) {
   min-height: var(--size-btn-md);
   justify-content: center;
   width: 100%;
+}
+.feed-empty {
+  padding: var(--space-8) var(--space-4);
+  color: var(--color-text-2);
+  font: var(--type-body-sm);
+  text-align: center;
+  word-break: keep-all;
+}
+.feed-pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }

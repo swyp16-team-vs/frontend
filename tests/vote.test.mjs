@@ -152,7 +152,6 @@ test('남은 시간 칩은 분·시간·D-day로 줄이고 6시간 미만은 임
 test('결과 응답을 결과 시트 형태로 바꾸고 5:5 의견은 편 없이 둔다', () => {
   const data = voteResultSchema.parse({ data: scaleResult }).data;
   const view = fromVoteResult(data, now, { score: 8, opinion: '직접 쓴 의견이에요.' });
-  assert.equal(view.sample, false);
   assert.equal(view.head, 7);
   assert.deepEqual([view.a, view.b, view.tie], [81, 10, 9]);
   assert.equal(view.aPct, 89);

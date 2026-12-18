@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 // 이 기기에만 남기는 표시(처음 한 번 보는 안내, 신고해서 가린 사연). 서버 기록이 아니다.
 // 저장소가 막혀 있으면 이 화면을 떠날 때까지만 기억한다.
@@ -46,9 +46,9 @@ export function useCourtHint() {
   return [!seen, dismiss] as const;
 }
 
-function reported(): string[] {
+function reported(raw = read(REPORTED)): string[] {
   try {
-    const list: unknown = JSON.parse(read(REPORTED) ?? '[]');
+    const list: unknown = JSON.parse(raw ?? '[]');
     return Array.isArray(list) ? list.filter((slug) => typeof slug === 'string') : [];
   } catch {
     return [];
@@ -64,4 +64,12 @@ export function useReported(slug: string) {
     () => isReported(slug),
     () => false,
   );
+}
+export function useReportedList() {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => read(REPORTED),
+    () => null,
+  );
+  return useMemo(() => reported(raw), [raw]);
 }

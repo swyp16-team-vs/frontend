@@ -1,6 +1,6 @@
 'use client';
 
-// 실제 사연 판결. 체험판과 같은 판결 카드·확인창·결과 시트(JuryFlow)를 쓰고 데이터만 API에서 읽는다.
+// 실제 사연 판결. 판결 카드·확인창·결과 시트는 JuryFlow가 그리고, 여기서 API를 읽고 쓴다.
 // 개발 환경에서는 msw-로 시작하는 사연에만 목이 응답한다.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';

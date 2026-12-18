@@ -1,28 +1,16 @@
 'use client';
 import Link from 'next/link';
-import { useState, useRef, useEffect, startTransition } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { feedHref } from '@/api/poll/feed';
 import { categories, type PollCategory } from '@/api/poll/schema';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { SelectionChip } from '@/components/ui/selection-chip';
-import { examples } from './journey/examples';
-import { durationLabel } from './journey/verdict';
-import { MyFeedPoll } from '../member/my-feed-poll';
-import { FeedCard } from './feed-card';
 import { TopicIcon } from './topic-icon';
 import { Button } from '../ui/button';
-import { isHidden, readBallot } from './journey/local';
 import './service.css';
 
-export function Topics({
-  category,
-  available,
-  onAvailable,
-}: {
-  category?: PollCategory;
-  available?: boolean;
-  onAvailable?: () => void;
-}) {
+export function Topics({ category, open: openOnly }: { category?: PollCategory; open: boolean }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(category ?? '');
   const [hide, setHide] = useState(false);
@@ -52,16 +40,20 @@ export function Topics({
   }, []);
   const topics = ['', ...Object.keys(categories)] as const;
   const name = (id: string) => categories[id as PollCategory] ?? '전체';
-  const href = (id: string) => (id ? '/?category=' + id : '/');
+  const href = (id: string) =>
+    feedHref({ category: (id || undefined) as PollCategory | undefined, open: openOnly });
   return (
     <>
       <div className={['service-topics', hide && 'topics-hide'].filter(Boolean).join(' ')}>
         <nav ref={strip} className="poll-browse-filters" aria-label="사연 카테고리">
-          {onAvailable && (
-            <button className="available-filter" aria-pressed={available} onClick={onAvailable}>
-              판결 가능한 사연만
-            </button>
-          )}
+          <button
+            type="button"
+            className="available-filter"
+            aria-pressed={openOnly}
+            onClick={() => router.push(feedHref({ category, open: !openOnly }))}
+          >
+            판결 가능한 사연만
+          </button>
           {topics.map((id) => (
             <Link
               href={href(id)}
@@ -139,69 +131,6 @@ export function Topics({
           ))}
         </div>
       </BottomSheet>
-    </>
-  );
-}
-
-export function SampleFeed({ category }: { category?: PollCategory }) {
-  const [available, setAvailable] = useState(false);
-  const [votes, setVotes] = useState<Record<string, number>>({});
-  const [hidden, setHidden] = useState<string[]>([]);
-  useEffect(() => {
-    function refresh() {
-      const omitted = examples.filter((s) => isHidden(s.id)).map((s) => s.id);
-      const scores: Record<string, number> = {};
-      for (const story of examples) {
-        const vote = readBallot(story.id);
-        if (vote) scores[story.id] = vote.score;
-      }
-      startTransition(() => {
-        setHidden(omitted);
-        setVotes(scores);
-      });
-    }
-    refresh();
-    window.addEventListener('pageshow', refresh);
-    return () => window.removeEventListener('pageshow', refresh);
-  }, [category]);
-  const stories = examples.filter(
-    (s) =>
-      !hidden.includes(s.id) &&
-      (!available || votes[s.id] == null) &&
-      (!category || s.category === categories[category]),
-  );
-  return (
-    <>
-      <Topics
-        category={category}
-        available={available}
-        onAvailable={() => setAvailable(!available)}
-      />
-      <MyFeedPoll />
-      <section className="service-samples" aria-label="예시 사연">
-        {!stories.length && (
-          <p className="journey-note">이 주제에 표시할 사연이 없어요. 다른 주제를 골라 주세요.</p>
-        )}
-        <div className="service-heading">
-          <h2 className="sr-only">{category ? categories[category] + ' 사연' : '오늘의 사연'}</h2>
-          <span>예시 {stories.length}개 · 최신순</span>
-        </div>
-        <ul className="service-grid">
-          {stories.map((story) => (
-            <li key={story.id}>
-              <FeedCard
-                title={story.title}
-                category={story.category}
-                scale={story.mode === 'SCALE'}
-                time={durationLabel(story.duration)}
-                href={'/polls/new?practice=1&case=' + story.id}
-                practice
-                score={votes[story.id]}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

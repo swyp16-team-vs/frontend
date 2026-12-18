@@ -1,12 +1,11 @@
 'use client';
 
 // Figma 「결과 바텀시트 라이브러리」(138:24807)의 일반 결과 · 진행 중 · 판결함 조합.
-// 체험판 결과(sample)는 분포·이유 비율·의견이 예시 값이라 화면에도 예시라고 적는다.
 import Image from 'next/image';
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
-import { leaning, ratio, strength } from '../journey/verdict';
+import { leaning, ratio, strength } from './verdict';
 import type { CourtResult, CourtStory, Opinion, Side } from './model';
 
 const cn = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
@@ -31,7 +30,6 @@ const axisText = { A: 'text-a-axis', B: 'text-b-axis' } as const;
 const pinBg = { A: 'bg-brand-a-sel', B: 'bg-brand-b-sel', none: 'bg-text-3' } as const;
 
 type Tally = CourtResult;
-const sampleMark = (t: Tally) => (t.sample ? ' · 예시' : '');
 
 // 이긴 쪽 62, 진 쪽은 6:4면 54, 7:3 이상이면 47이고 흐리다(그림에 들어 있음).
 function SummaryFace({ side, head }: { side: Side; head: number }) {
@@ -145,7 +143,7 @@ function ScaleSpread({
   const top = Math.max(...bins.map((b) => b.pct));
   return (
     <div className="flex flex-col gap-1.5 px-4 pb-4">
-      <p className="text-caption-bold text-text-3 text-center">전체 판결 분포{sampleMark(t)}</p>
+      <p className="text-caption-bold text-text-3 text-center">전체 판결 분포</p>
       <ol className="grid h-29 grid-cols-11 items-end gap-0.75" aria-label="비율별 판결 비율">
         {bins.map(({ score, pct }) => {
           const tone = leaning(score) ?? 'none';
@@ -235,7 +233,7 @@ function BinarySpread({ story, t, mine }: { story: CourtStory; t: Tally; mine: S
   return (
     <div className="flex flex-col gap-1.5 px-4 pb-4">
       <p className="text-caption-bold text-text-3 text-center">
-        전체 판결 분포 · {t.a}표 대 {t.b}표{sampleMark(t)}
+        전체 판결 분포 · {t.a}표 대 {t.b}표
       </p>
       <div className="flex h-16 gap-0.75 pt-8.5 pb-2">
         {cell('A', t.aPct)}
@@ -416,8 +414,7 @@ function PopularReasons({ story, t }: { story: CourtStory; t: Tally }) {
           ),
       )}
       <p className="text-caption-regular text-text-3 pt-1.5 text-center text-balance">
-        {t.sample && '예시 비율이에요. '}이유는 선택이라 고른 사람만 세고, 고른 이유 수를 기준으로
-        계산해요
+        이유는 선택이라 고른 사람만 세고, 고른 이유 수를 기준으로 계산해요
       </p>
     </section>
   );
@@ -612,7 +609,7 @@ function AiJudge({ story, t, author }: { story: CourtStory; t: Tally; author?: A
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-card-title text-ink">AI 판사는 어떻게 봤을까?</b>
           <span className="text-caption-regular text-text-3">
-            {author ? '글쓴이에게는 등록 직후부터 보여요' : '참고용 의견이에요' + sampleMark(t)}
+            {author ? '글쓴이에게는 등록 직후부터 보여요' : '참고용 의견이에요'}
           </span>
         </span>
         {ai ? (
@@ -816,7 +813,6 @@ export function ResultSheet({
               {author?.note}
               <p className="text-caption-regular text-text-3">
                 판결 결과는 재미·참고용이며 법적 효력이 없어요.
-                {t.sample && ' (체험판: 분포·이유 비율·의견은 예시예요)'}
               </p>
             </>
           )}

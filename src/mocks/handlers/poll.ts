@@ -21,6 +21,8 @@ type Seed = {
   // 정도형은 0~10점별, 양자택일은 [B, A] 표 수.
   base: number[];
   ai: { score?: number; side?: 'A' | 'B'; body: string } | null;
+  // 내 사연으로 보이는 예시.
+  author?: true;
 };
 
 const seeds: Record<string, Seed> = {
@@ -91,6 +93,23 @@ const seeds: Record<string, Seed> = {
       body: '1차에 함께했고 사정을 말했다면 먼저 일어나도 괜찮아요. 처음이라면 다음 날 짧게 인사를 건네면 좋아요.',
     },
   },
+  'msw-mine': {
+    title: '주말 늦잠, 깨우지 않는 게 배려일까?',
+    category: 'DAILY',
+    categoryLabel: '일상',
+    judgeType: 'BINARY',
+    optionA: '깨우지 않는다',
+    optionB: '약속한 시간엔 깨운다',
+    body: '주말 아침에 같이 장을 보기로 했는데 동생이 자고 있어서 깨우지 않았어요.',
+    expiresIn: 20 * hour,
+    reasons: [
+      { side: 'A', body: OTHER_REASON },
+      { side: 'B', body: OTHER_REASON },
+    ],
+    base: [3, 7],
+    ai: null,
+    author: true,
+  },
 };
 
 const order = Object.keys(seeds);
@@ -108,6 +127,7 @@ const closed = (seed: Seed) => seed.expiresIn < 0;
 const expires = (seed: Seed) => new Date(created + hour + seed.expiresIn).toISOString();
 
 function viewerState(slug: string, seed: Seed) {
+  if (seed.author) return 'AUTHOR';
   if (closed(seed)) return 'CLOSED';
   return ballots.has(slug) ? 'VOTED' : 'VOTABLE';
 }
@@ -136,6 +156,32 @@ function detail(slug: string, seed: Seed) {
     voteCount: c.reduce((s, n) => s + n, 0),
     viewerState: viewerState(slug, seed),
     reasonOptions: seed.reasons.map((r, i) => ({ publicId: id(slug, i), ...r })),
+  };
+}
+
+// 목록의 카드. 판결하기 전에는 결과를 주지 않는다.
+function card(slug: string) {
+  const seed = seeds[slug];
+  const c = counts(slug, seed);
+  const scale = seed.judgeType === 'SCALE';
+  const sum = (list: number[]) => list.reduce((s, n) => s + n, 0);
+  const state = viewerState(slug, seed);
+  return {
+    slug,
+    title: seed.title,
+    category: seed.category,
+    judgeType: seed.judgeType,
+    expiresAt: expires(seed),
+    closed: closed(seed),
+    voteCount: sum(c),
+    viewerState: state,
+    result:
+      state === 'VOTABLE'
+        ? null
+        : {
+            aCount: scale ? sum(c.slice(6)) : c[1],
+            bCount: scale ? sum(c.slice(0, 5)) : c[0],
+          },
   };
 }
 
@@ -271,22 +317,33 @@ const find = (slug: string | readonly string[]) =>
 const notFound = () => problem(404, 'POLL_NOT_FOUND', '사연을 찾을 수 없어요.');
 
 export const pollHandlers = [
-  // 판결 탭이 첫 사연을 고르는 요청. 피드 목록은 실제 서버로 보낸다.
+  // 피드와 판결 탭의 목록. 다음 목록을 볼 수 있게 한 쪽에 두 개씩 준다.
+  // 연애·가족은 빈 주제이고, `?cursor=msw-fail`은 서버 오류를 낸다.
   http.get('*/api/v1/polls', ({ request }) => {
-    if (new URL(request.url).searchParams.get('openOnly') !== 'true') return passthrough();
-    const data = order
-      .filter((slug) => !closed(seeds[slug]))
-      .map((slug) => {
-        const { body, optionA, optionB, reasonOptions, createdAt, ...card } = detail(
-          slug,
-          seeds[slug],
-        );
-        void [body, optionA, optionB, reasonOptions, createdAt];
-        return { ...card, result: null };
-      });
+    const query = new URL(request.url).searchParams;
+    const cursor = query.get('cursor');
+    if (cursor === 'msw-fail') return problem(500, 'INTERNAL_ERROR', '서버 오류예요.');
+    if (cursor && !seeds[cursor])
+      return problem(400, 'POLL_INVALID_CURSOR', '목록을 처음부터 다시 불러와 주세요.');
+    const category = query.get('category');
+    const matched = order.filter(
+      (slug) =>
+        (!category || seeds[slug].category === category) &&
+        (query.get('openOnly') !== 'true' || !closed(seeds[slug])),
+    );
+    const rest = cursor
+      ? matched.filter((slug) => order.indexOf(slug) > order.indexOf(cursor))
+      : matched;
+    const page = rest.slice(0, 2);
+    const hasNext = rest.length > page.length;
     return HttpResponse.json({
-      data,
-      meta: { nextCursor: null, hasNext: false, totalCount: data.length, categoryCounts: {} },
+      data: page.map(card),
+      meta: {
+        nextCursor: hasNext ? page.at(-1) : null,
+        hasNext,
+        totalCount: matched.length,
+        categoryCounts: cursor ? null : {},
+      },
     });
   }),
   http.post('*/api/v1/reports', async ({ request }) => {

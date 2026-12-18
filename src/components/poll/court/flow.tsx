@@ -1,12 +1,12 @@
 'use client';
 
-// 판결 카드 → 이유 확인창 → 결과 시트. 체험판(journey/jury)과 실제 사연(poll-jury)이 함께 쓴다.
+// 판결 카드 → 이유 확인창 → 결과 시트. 사연 하나를 읽는 poll-jury가 쓴다.
 // 저장·집계·신고는 감싸는 쪽이 맡고, 여기서는 고르는 동작과 화면 상태만 다룬다.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { leaning, opinionValid, ratio } from '../journey/verdict';
+import { leaning, opinionValid, ratio } from './verdict';
 import {
   CardActions,
   CardDeck,
@@ -35,7 +35,7 @@ export type Submission = {
   fullRead: boolean;
 };
 
-export type ShareHandle = { label: string; start: () => void; ui?: ReactNode };
+export type ShareHandle = { label: string; start: () => void };
 
 // 전문 읽기 기준(F-18): 본문을 끝까지 내리고, 연 지 3초가 지나야 한다.
 const READ_MS = 3000;
@@ -70,7 +70,7 @@ function FullStory({ story, onRead }: { story: CourtStory; onRead: () => void })
     };
   }, []);
   return (
-    <div className="journey-stack">
+    <div className="court-stack">
       <p>
         A {story.A} vs B {story.B}
       </p>
@@ -85,24 +85,20 @@ export function JuryFlow({
   jurors,
   result,
   locked,
-  initialScore,
   landing = false,
   nextLabel,
   share,
   notice,
-  menuExtra,
   suspended = false,
   opinionHidden,
   status,
   overlay,
-  footer,
   onSubmit,
   onPass,
   onNext,
   onShowOpinions,
   onReportStory,
   onReportOpinion,
-  onCancel,
 }: {
   story: CourtStory;
   jurors: number;
@@ -110,20 +106,17 @@ export function JuryFlow({
   result: CourtResult | null;
   // 판결할 수 없는 사람(작성자·마감)에게 보여 줄 안내. 카드가 잠긴다.
   locked?: string;
-  initialScore?: number | null;
   // 공유 링크로 온 마감 사연처럼 결과를 받는 대로 결과 시트를 연다.
   landing?: boolean;
   nextLabel?: string;
   share?: ShareHandle;
   notice?: ReactNode;
-  menuExtra?: ReactNode;
   // 신고 시트처럼 위에 다른 화면이 열려 있으면 결과 시트를 잠시 닫는다.
   suspended?: boolean;
   opinionHidden?: boolean;
   status?: ReactNode;
   // 토스트. 결과 시트가 열려 있으면 시트 안에 그린다.
   overlay?: ReactNode;
-  footer?: ReactNode;
   // 실패하면 보여 줄 문구를 돌려준다. 선택과 입력은 그대로 둔다.
   onSubmit: (submission: Submission) => Promise<string | null>;
   // false면 패스하지 못해 카드를 되돌린다.
@@ -132,14 +125,13 @@ export function JuryFlow({
   onShowOpinions?: () => void;
   onReportStory?: () => void;
   onReportOpinion?: (item: Opinion) => void;
-  onCancel?: () => void;
 }) {
   const scale = story.mode === 'SCALE';
   const binary = !scale;
   const method = useRef<Method>('neutral');
   const fullRead = useRef(false);
   const [full, setFull] = useState(false);
-  const [score, setScore] = useState<number | null>(initialScore ?? (scale ? 5 : null));
+  const [score, setScore] = useState<number | null>(scale ? 5 : null);
   const [indices, setIndices] = useState<number[]>([]);
   const [other, setOther] = useState(false);
   const [opinion, setOpinion] = useState('');
@@ -171,7 +163,6 @@ export function JuryFlow({
     setPanel('confirm');
   }
   function cancel() {
-    onCancel?.();
     setPanel(null);
     setError('');
     setRetry(false);
@@ -264,9 +255,7 @@ export function JuryFlow({
           </div>
         </>
       )}
-      {share?.ui}
       {!resultOpen && overlay}
-      {footer}
       <BottomSheet open={full} title={story.title} onClose={() => setFull(false)}>
         {full && (
           <FullStory
@@ -283,7 +272,7 @@ export function JuryFlow({
         closePlacement="footer"
         onClose={() => setPanel(null)}
       >
-        <div className="journey-stack">
+        <div className="court-stack">
           <Button
             variant="secondary"
             onClick={() => {
@@ -298,7 +287,6 @@ export function JuryFlow({
               사연 신고
             </Button>
           )}
-          {menuExtra}
         </div>
       </BottomSheet>
       <ConfirmDialog
@@ -330,7 +318,7 @@ export function JuryFlow({
           }}
         >
           {other && (
-            <label className="journey mt-3 grid">
+            <label className="court mt-3 grid">
               <span className="sr-only">기타 의견</span>
               <textarea
                 className="resize-none!"

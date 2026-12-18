@@ -2,23 +2,20 @@ import 'server-only';
 import { cacheLife } from 'next/cache';
 import { ApiError } from '@/api/error';
 import { serverFetch } from '@/api/server-fetch';
+import { feedParams, type FeedFilter } from './feed';
 import {
   nextPollSchema,
   pollDetailSchema,
   pollListSchema,
   pollPreviewSchema,
   todayVoteCountSchema,
-  type PollCategory,
 } from './schema';
 
-export async function getPolls(category?: PollCategory, cursor?: string) {
+export async function getPolls(filter: FeedFilter) {
   'use cache';
   cacheLife('feed');
-  const params = new URLSearchParams({ size: '10' });
-  if (category) params.set('category', category);
-  if (cursor) params.set('cursor', cursor);
   try {
-    return pollListSchema.parse(await serverFetch<unknown>(`/polls?${params}`));
+    return pollListSchema.parse(await serverFetch<unknown>(`/polls?${feedParams(filter)}`));
   } catch (error) {
     if (error instanceof ApiError && error.code === 'POLL_INVALID_CURSOR') return null;
     throw error;

@@ -46,6 +46,8 @@ export const pollListSchema = z.object({
   }),
 });
 
+export type PollPage = z.infer<typeof pollListSchema>;
+
 export const pollPreviewSchema = z.object({
   data: commonPollSchema.extend({
     optionA: z.string(),
