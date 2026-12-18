@@ -14,7 +14,15 @@ const reasons = {
 };
 export const aiHandlers = [
   http.post('/api/v1/ai/reason-suggestions', async ({ request }) => {
-    const parsed = requestSchema.safeParse(await request.json());
+    const body = (await request.json()) as Record<string, unknown>;
+    if (body.scope === 'ITEM')
+      return HttpResponse.json({
+        data: {
+          reasonOptions: [{ side: body.side, body: '새로 만든 이유예요' }],
+          remainingToday: 13,
+        },
+      });
+    const parsed = requestSchema.safeParse(body);
     if (!parsed.success) return HttpResponse.json({ code: 'INVALID_REQUEST' }, { status: 400 });
     const groups =
       parsed.data.judgeType === 'SCALE' ? (['COMMON'] as const) : (['A', 'B'] as const);
