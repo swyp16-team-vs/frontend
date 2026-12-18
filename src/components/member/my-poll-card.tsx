@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { categories, type MyPoll } from '@/api/poll/schema';
 import { Pal } from '../poll/arena';
 import { deadlineLabel } from '../poll/court/model';
 import { TopicIcon } from '../poll/topic-icon';
 import { Chevron } from './chevron';
+import { MyPollManager } from './my-poll-manager';
 import './my-poll-card.css';
 
 const UNAVAILABLE = { PENDING: '검토 중이에요', HIDDEN: '지금은 볼 수 없어요' } as const;
@@ -49,9 +49,11 @@ export function MyPollCard({ poll }: { poll: MyPoll }) {
   const [now] = useState(() => Date.now());
   const category = categories[poll.category];
   const left = deadlineLabel(poll.expiresAt, now, poll.closed);
+  const [open, setOpen] = useState(false);
+  const manageRef = useRef<HTMLButtonElement>(null);
   const votes = poll.voteCount.toLocaleString('ko-KR');
-  const content: ReactNode = (
-    <>
+  return (
+    <article className="my-poll-card" data-closed={poll.closed}>
       <div className="my-poll-meta">
         <span
           className="my-poll-topic"
@@ -105,30 +107,23 @@ export function MyPollCard({ poll }: { poll: MyPoll }) {
           <span className="sr-only">명 판결</span>
         </span>
         {poll.visibility === 'PUBLIC' ? (
-          <strong>
-            사연 보기
+          <button
+            ref={manageRef}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`관리하기, ${poll.title}`}
+            onClick={() => setOpen(true)}
+          >
+            관리하기
             <Chevron />
-          </strong>
+          </button>
         ) : (
           <strong>{UNAVAILABLE[poll.visibility]}</strong>
         )}
       </div>
-    </>
-  );
-
-  const className = 'my-poll-card';
-  return poll.visibility === 'PUBLIC' ? (
-    <Link
-      className={className}
-      data-closed={poll.closed}
-      href={'/polls/' + encodeURIComponent(poll.slug)}
-      prefetch={false}
-    >
-      {content}
-    </Link>
-  ) : (
-    <article className={className} data-closed={poll.closed}>
-      {content}
+      {open && (
+        <MyPollManager card={poll} returnFocusRef={manageRef} onClose={() => setOpen(false)} />
+      )}
     </article>
   );
 }
