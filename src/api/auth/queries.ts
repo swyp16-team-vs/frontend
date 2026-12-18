@@ -23,6 +23,7 @@ export function useLogout() {
     onSuccess: () => {
       try {
         clearPollSession(sessionStorage);
+        clearPollSession(localStorage);
       } catch {
         window.alert('로그아웃했지만 이 탭에 작성한 내용이 남아 있을 수 있어요. 탭을 닫아 주세요.');
       }

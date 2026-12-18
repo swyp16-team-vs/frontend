@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLogout } from '@/api/auth/queries';
 import { useMyRecord } from '@/api/member/queries';
-import { journeyEnabled } from '../poll/journey/enabled';
 import { AccountGate, LoadError } from './account-gate';
 import { Chevron } from './chevron';
 import { MyPollCard } from './my-poll-card';
@@ -49,13 +48,10 @@ function Record() {
       ) : (
         <p className="my-note">아직 올린 사연이 없어요</p>
       )}
-      {/* 사연 올리기는 아직 체험판이라 운영에는 열려 있지 않다. */}
-      {journeyEnabled && (
-        <Link className="ui-button ui-button-primary" href="/polls/new">
-          <span aria-hidden="true">＋</span>
-          {data.poll ? '새 사연 올리기' : '사연 올리기'}
-        </Link>
-      )}
+      <Link className="ui-button ui-button-primary" href="/polls/new">
+        <span aria-hidden="true">＋</span>
+        {data.poll ? '새 사연 올리기' : '사연 올리기'}
+      </Link>
     </>
   );
 }

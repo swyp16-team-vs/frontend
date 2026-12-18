@@ -171,7 +171,67 @@ const unauthorized = () =>
 // BE처럼 Bearer가 없으면 비회원이다.
 const signedOut = (request: Request) => mockGuest() || !request.headers.has('Authorization');
 
+// 텍스트 검사 차단을 재현한다. 「차단」이 든 칸을 거절한다.
+function moderate(content: Record<string, string>, reasons: Story['reasonOptions'] = []) {
+  const blocked = [
+    ...Object.entries(content),
+    ...reasons.map((r, i) => [`reasonOptions[${i}].body`, r.body] as const),
+  ].filter(([, value]) => value?.includes('차단'));
+  if (!blocked.length) return null;
+  return HttpResponse.json(
+    {
+      code: 'MODERATION_PROFANITY_DETECTED',
+      errors: blocked.map(([field]) => ({ field, message: '욕설이나 혐오 표현이 들어 있어요' })),
+    },
+    { status: 400 },
+  );
+}
+// 같은 키는 먼저 등록한 사연을 돌려준다.
+const created = new Map<string, { slug: string; body: string }>();
+
 export const memberHandlers = [
+  // 사연 등록. 하루 5건까지 받는다.
+  http.post('/api/v1/polls', async ({ request }) => {
+    if (signedOut(request)) return unauthorized();
+    const key = request.headers.get('Idempotency-Key') ?? '';
+    const raw = await request.text();
+    const { title, category, judgeType, duration, reasonOptions, ...text } = JSON.parse(raw);
+    const reply = (slug: string) =>
+      HttpResponse.json(
+        { data: { slug, privacyWarning: /01\d-?\d{4}-?\d{4}/.test(raw), reward: null } },
+        { status: 201 },
+      );
+    const sent = created.get(key);
+    if (sent)
+      return sent.body === raw ? reply(sent.slug) : fail(422, 'COMMON_IDEMPOTENCY_KEY_REUSED');
+    if (created.size >= 5) return fail(429, 'POLL_DAILY_LIMIT_EXCEEDED');
+    const blocked = moderate({ title, ...text }, reasonOptions);
+    if (blocked) return blocked;
+    if (title.includes('무의미')) return fail(400, 'MODERATION_MEANINGLESS_CONTENT');
+
+    const slug = 'new-' + (created.size + 1);
+    created.set(key, { slug, body: raw });
+    polls.unshift({
+      slug,
+      title,
+      category,
+      judgeType,
+      voteCount: 0,
+      result: { aCount: 0, bCount: 0 },
+      expiresAt: hours(DURATION_HOURS[duration]),
+      closed: false,
+      visibility: 'PUBLIC',
+    });
+    stories.set(slug, {
+      ...text,
+      createdAt: new Date().toISOString(),
+      aiReadyAt: Date.now() + 6_000,
+      aiRetries: 3,
+      reasonOptions: withOther(reasonOptions, judgeType),
+    });
+    return reply(slug);
+  }),
+
   // 내 정보 조회
   http.get('/api/v1/members/me', ({ request }) =>
     signedOut(request) ? unauthorized() : HttpResponse.json({ data: member }),
@@ -230,22 +290,8 @@ export const memberHandlers = [
     const content = { title, judgeType, ...text };
     const contentChanged = Object.values(content).some((value) => value !== undefined);
     if (contentChanged && !reasonOptions) return fail(400, 'COMMON_VALIDATION_FAILED');
-    // 텍스트 검사 차단을 재현한다.
-    const blocked = [
-      ...Object.entries(content),
-      ...(reasonOptions ?? []).map((r, i) => [`reasonOptions[${i}].body`, r.body] as const),
-    ].filter(([, value]) => value?.includes('차단'));
-    if (blocked.length)
-      return HttpResponse.json(
-        {
-          code: 'MODERATION_PROFANITY_DETECTED',
-          errors: blocked.map(([field]) => ({
-            field,
-            message: '욕설이나 혐오 표현이 들어 있어요',
-          })),
-        },
-        { status: 400 },
-      );
+    const blocked = moderate(content, reasonOptions);
+    if (blocked) return blocked;
     const story = storyOf(poll);
     if (duration) {
       const expiresAt = Date.parse(story.createdAt) + DURATION_HOURS[duration] * 3_600_000;

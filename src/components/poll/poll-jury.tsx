@@ -27,7 +27,6 @@ import { OpinionsSheet } from './court/opinions-sheet';
 import { voteErrorText } from './court/vote-error';
 import { hideReported, isReported, useReported } from './device-store';
 import { Gone, goneFromCode, type GoneReason } from './gone';
-import { journeyEnabled } from './journey/enabled';
 import { ReportSheet } from './report-sheet';
 import { useShareLink } from './share-link';
 
@@ -48,8 +47,7 @@ function Leave({ onNext }: { onNext?: () => void }) {
       {onNext ? (
         <Button onClick={onNext}>다른 사연 판결하기</Button>
       ) : (
-        // 사연 올리기는 아직 운영에 열리지 않았다.
-        journeyEnabled && <Button onClick={() => router.push('/polls/new')}>사연 올리기</Button>
+        <Button onClick={() => router.push('/polls/new')}>사연 올리기</Button>
       )}
       <Button variant="secondary" onClick={() => router.push('/')}>
         목록

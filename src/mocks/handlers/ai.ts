@@ -24,6 +24,11 @@ export const aiHandlers = [
       });
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) return HttpResponse.json({ code: 'INVALID_REQUEST' }, { status: 400 });
+    // 제목에 「AI한도」·「AI실패」를 넣어 직접 적는 화면을 재현한다.
+    if (parsed.data.title.includes('AI한도'))
+      return HttpResponse.json({ code: 'AI_DAILY_LIMIT_EXCEEDED' }, { status: 429 });
+    if (parsed.data.title.includes('AI실패'))
+      return HttpResponse.json({ code: 'AI_GENERATION_FAILED' }, { status: 502 });
     const groups =
       parsed.data.judgeType === 'SCALE' ? (['COMMON'] as const) : (['A', 'B'] as const);
     return HttpResponse.json({

@@ -1,3 +1,6 @@
+.poll-composer {
+  background: var(--color-surface);
+}
 .poll-editor {
   display: flex;
   flex-direction: column;
@@ -34,7 +37,7 @@
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border-block-end: var(--border-default);
 }
-.poll-editor > header h2 {
+.poll-editor > header :is(h1, h2) {
   font: var(--type-title-sm);
   letter-spacing: var(--type-title-sm-ls);
 }
@@ -115,6 +118,17 @@
 .edit-label {
   font: var(--type-label-strong);
   letter-spacing: var(--type-label-strong-ls);
+}
+.edit-restored {
+  display: flex;
+  margin-block: calc(var(--space-3) * -1);
+  align-items: center;
+  gap: var(--space-2);
+}
+.edit-restored button {
+  min-block-size: var(--size-hit);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
 }
 .edit-optional {
   padding-inline: var(--space-2);
@@ -326,6 +340,11 @@ textarea.edit-input {
   padding: var(--space-3);
   border-radius: var(--radius-lg);
 }
+.edit-reasons .edit-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 .edit-reasons[data-side='A'] {
   background: color-mix(in srgb, var(--color-brand-a) 14%, var(--color-surface));
 }
@@ -437,6 +456,13 @@ textarea.edit-input {
   display: grid;
   justify-items: center;
   gap: var(--space-1);
+}
+.edit-versus[data-mode='BINARY'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
 }
 .edit-versus span {
   max-inline-size: 100%;

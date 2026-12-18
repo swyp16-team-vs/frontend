@@ -9,7 +9,14 @@ import {
   WITHDRAWN_STORAGE_KEY,
 } from './api';
 import { getMyPolls, getMyRecord, type MyPollStatus } from './polls';
-import { deletePoll, editPoll, getMyPoll, issueShareToken, retryAiVerdict } from '../poll/manage';
+import {
+  createPoll,
+  deletePoll,
+  editPoll,
+  getMyPoll,
+  issueShareToken,
+  retryAiVerdict,
+} from '../poll/manage';
 import type { EditPollRequest } from '../poll/edit';
 import type { MyPollDetail } from '../poll/schema';
 import { getVoteResult } from '../vote/api';
@@ -106,6 +113,14 @@ export function useRefreshMyPoll(slug: string) {
     );
 }
 
+export function useCreatePoll() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createPoll,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() }),
+  });
+}
+
 export function useEditPoll(slug: string) {
   return useMutation({ mutationFn: (body: EditPollRequest) => editPoll(slug, body) });
 }
@@ -157,6 +172,7 @@ export function useWithdrawMember() {
     onSuccess: () => {
       try {
         clearPollSession(sessionStorage);
+        clearPollSession(localStorage);
         sessionStorage.setItem(WITHDRAWN_STORAGE_KEY, '1');
       } catch {
         window.alert('탈퇴했지만 이 탭에 작성한 내용이 남아 있을 수 있어요. 탭을 닫아 주세요.');

@@ -4,6 +4,8 @@ export const legacyPublishedKey = 'poll:published:v1';
 export const publishedKey = 'poll:published:v2';
 export const ballotPrefix = 'poll:vote:';
 export const draftKey = 'poll:draft:v1';
+// 실제로 등록할 사연의 초안. 로그인하고 돌아와도 남도록 localStorage에 둔다.
+export const composerKey = 'poll:draft:v2';
 export const durations = ['3시간', '6시간', '12시간', '24시간', '3일', '일주일'] as const;
 export const sides = ['A', 'B'] as const;
 
@@ -128,6 +130,7 @@ export function clearPollSession(storage: Storage) {
   for (const key of Object.keys(storage)) {
     if (
       key === draftKey ||
+      key === composerKey ||
       key === legacyPublishedKey ||
       key === publishedKey ||
       key.startsWith(ballotPrefix) ||

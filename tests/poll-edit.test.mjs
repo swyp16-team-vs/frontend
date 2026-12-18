@@ -10,7 +10,16 @@ import {
   rejectedFields,
   stillRejected,
   toEditForm,
+  withObject,
 } from '../src/api/poll/edit.ts';
+import {
+  blankForm,
+  createRequest,
+  draftText,
+  isBlank,
+  requestFor,
+  restoreComposer,
+} from '../src/api/poll/create.ts';
 import { readSuggestion, reasonItemRequest } from '../src/api/ai/reasons.ts';
 
 const poll = {
@@ -105,4 +114,55 @@ test('서버가 알려 준 칸을 화면의 칸으로 바꾸고, 고치면 오�
   assert.deepEqual(stillRejected(rejected, { ...form, title: '새 제목' }, slots), [2]);
   slots[2] = { ...slots[2], body: '고친 이유' };
   assert.deepEqual(stillRejected(rejected, form, slots), ['title']);
+});
+
+test('새 사연은 고르지 않은 칸을 시안 문구로 알려 준다', () => {
+  assert.equal(blankForm().duration, 'HOURS_24');
+  assert.deepEqual(editErrors(blankForm()), {
+    title: '제목을 적어 주세요',
+    category: '카테고리를 골라 주세요',
+    judgeType: '판결 방식을 골라 주세요',
+    options: 'A·B를 모두 적어 주세요',
+  });
+});
+
+test('등록 요청은 앞뒤 공백을 빼고 모든 칸을 보낸다', () => {
+  const reasons = [{ side: 'COMMON', body: '이유', edited: false }];
+  assert.deepEqual(createRequest({ ...form, title: ' 제목 ', body: ' ' }, reasons), {
+    title: '제목',
+    category: 'WORK',
+    judgeType: 'SCALE',
+    duration: 'HOURS_24',
+    optionA: '바로 나간 사람',
+    optionB: '남은 팀원',
+    body: '',
+    reasonOptions: reasons,
+  });
+  assert.throws(() => createRequest(blankForm(), []));
+});
+
+test('같은 내용은 같은 키로, 바뀐 내용은 새 키로 등록한다', () => {
+  let n = 0;
+  const uuid = () => 'key-' + ++n;
+  const first = requestFor(null, { title: '가나' }, uuid);
+  assert.equal(requestFor(first, { title: '가나' }, uuid), first);
+  assert.equal(requestFor(first, { title: '다라' }, uuid).key, 'key-2');
+});
+
+test('초안은 이유와 등록 키까지 되살리고, 비었거나 깨진 값은 버린다', () => {
+  const draft = {
+    form: { ...blankForm(), title: '쓰던 제목' },
+    slots: [{ side: 'A', body: '고친 이유', ai: '원문' }],
+    generatedFor: 'x',
+    request: { key: 'k', body: '{}' },
+  };
+  assert.deepEqual(restoreComposer(draftText(draft)), draft);
+  assert.equal(isBlank(blankForm()), true);
+  assert.equal(isBlank(draft.form), false);
+  for (const raw of [null, '{', '{}', draftText({ ...draft, form: blankForm() })])
+    assert.equal(restoreComposer(raw), null);
+});
+
+test('선택지 끝 글자에 맞는 조사를 붙인다', () => {
+  assert.deepEqual(['바다', '산', 'MT'].map(withObject), ['바다를', '산을', 'MT을(를)']);
 });

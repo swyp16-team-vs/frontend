@@ -1,7 +1,9 @@
 import { apiFetch } from '../fetch';
+import type { SentRequest } from './create';
 import type { EditPollRequest } from './edit';
 import {
   aiVerdictRetrySchema,
+  createPollResponseSchema,
   editPollResponseSchema,
   myPollDetailSchema,
   shareTokenSchema,
@@ -12,6 +14,17 @@ const path = (slug: string) => '/polls/' + encodeURIComponent(slug);
 export async function getMyPoll(slug: string) {
   return myPollDetailSchema.parse(
     await apiFetch<unknown>('/members/me' + path(slug), { cache: 'no-store' }),
+  ).data;
+}
+
+// 같은 키로 다시 보내면 서버가 먼저 등록한 사연을 돌려준다.
+export async function createPoll({ key, body }: SentRequest) {
+  return createPollResponseSchema.parse(
+    await apiFetch<unknown>('/polls', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+      body,
+    }),
   ).data;
 }
 
