@@ -59,6 +59,7 @@ BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 �
 - 카카오 연결 해제 웹훅(`POST /api/v1/auth/kakao/unlink-webhook`)은 카카오가 BE로 직접 보내므로 FE에서 부르지 않는다. 카카오 쪽에서 연결을 끊은 회원은 다음 요청에서 401을 받아 비로그인 화면으로 바뀐다.
 - 내 사연 목록의 `meta.openCount`·`closedCount`는 `status`와 관계없이 전체 기준이다.
 - 로그인 `returnTo` 허용 목록에 `/me`가 없다. BE가 추가하기 전까지 `/me`의 로그인 버튼은 `returnTo`를 보내지 않는다.
+- 첫 판결 뒤 로그인은 `returnTo=/polls/{slug}/result`와 `fromFirstVote=true`를 보낸다. BE가 `/polls/{slug}`를 허용하지 않아, 돌아온 주소를 `next.config.ts`에서 `/polls/{slug}?view=result`로 넘겨 결과를 연다.
 - 비로그인 목 화면은 브라우저 콘솔에서 `localStorage.setItem('msw:guest', '1')`로 본다.
 
 ### 사연 (`poll`)

@@ -49,6 +49,15 @@
 - 판결 메뉴와 결과에서 사연을 신고한다. 접수되면 이 기기의 상세·판결 탭·피드에서 가린다. 누적 숨김은 서버가 한다. 기타 의견 신고는 BE가 열리면 붙인다.
 - 화면 이벤트(GA)는 아직 보내지 않는다. 측정 ID, 수집 동의, 이벤트 이름을 정한 뒤 붙인다.
 
+## 공통 화면
+
+- 시트·대화상자를 연 채 뒤로 가면 맨 위 창만 닫힌다. [ModalOverlay](../src/components/ui/modal-overlay.tsx)를 쓰면 따로 할 일이 없고, Esc와 같은 규칙(`onDismiss('escape')`)을 따른다. 방문 기록은 [overlay-history](../src/components/ui/overlay-history.ts)가 맡는다. Next 라우터보다 먼저 등록돼야 해서 `instrumentation-client.ts`에서 부른다. 공유 링크의 결과처럼 사용자가 열지 않은 창은 기록을 쌓지 않는다.
+- 불러오는 동안에는 [Skeleton](../src/components/ui/skeleton.tsx)으로 내용의 자리를 보여 준다. 문구는 화면 낭독기에만 읽힌다.
+- 판결할 사연을 받지 못한 채 연결이 끊기면 「연결이 끊겼어요」를 보이고, 다시 연결되면 이어서 불러온다. 이미 받은 카드는 그대로 두고 토스트로 알린다.
+- 없는 주소는 404다. 없는 사연(`/polls/{slug}`)은 화면이 먼저 전송돼 상태 코드가 200이고, 안내와 `noindex`만 들어간다.
+- 비회원이 첫 판결을 마치고 결과를 떠날 때 로그인을 한 번 안내한다(`localStorage`의 `login:first-vote`). 「포인트를 받아요」는 시안 문구다. **BE의 포인트 소급(`FirstVoteCredit`)이 아직 구현되지 않아 실제로는 들어오지 않는다.**
+- 약관·개인정보 처리방침 화면과 푸터는 최종본이 나온 뒤 만든다.
+
 ## 디자인과 공통 코드
 
 - [디자인 시스템](../DESIGN_SYSTEM.md), [토큰](../tokens/tokens.css), [공통 UI](../src/components/ui), 같은 도메인의 컴포넌트 순으로 찾는다. 필터는 SelectionChip, 실행은 Button, 확인은 ConfirmDialog, 선택·결과는 BottomSheet를 먼저 검토한다. 링크 이동은 링크 의미를 유지한다.
@@ -58,4 +67,4 @@
 
 ### 화면 검증 자료
 
-[13-77 판결·결과](qa/13-77) · [13-78 사연 올리기](qa/13-78) · [13-79 피드](qa/13-79). [피드 시안 01](https://www.figma.com/design/7TmzP3trZSz3aUaSpZUELa/?node-id=165-9924)을 참고했다. 현재 피드 화면은 주제를 하나만 고른다. 지운 체험판의 화면 기록은 [poll-journey](qa/poll-journey)에 있다.
+[13-77 판결·결과](qa/13-77) · [13-78 사연 올리기](qa/13-78) · [13-79 피드](qa/13-79) · [13-80 공통 화면](qa/13-80). [피드 시안 01](https://www.figma.com/design/7TmzP3trZSz3aUaSpZUELa/?node-id=165-9924)을 참고했다. 현재 피드 화면은 주제를 하나만 고른다. 지운 체험판의 화면 기록은 [poll-journey](qa/poll-journey)에 있다.
