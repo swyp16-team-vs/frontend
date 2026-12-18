@@ -65,7 +65,7 @@ BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 �
 
 | 기능           | 메서드·경로                              | 인증   | API 확정 | 개발 여부                    |
 | -------------- | ---------------------------------------- | ------ | -------- | ---------------------------- |
-| 사연 등록      | `POST /api/v1/polls`                     | 로그인 | 진행 중  | 시작 전                      |
+| 사연 등록      | `POST /api/v1/polls`                     | 로그인 | 완료     | 화면·목 완료, 실서버 확인 전 |
 | 사연 목록      | `GET /api/v1/polls`                      | 공개   | 완료     | 완료                         |
 | 사연 상세      | `GET /api/v1/polls/{slug}`               | 공개   | 완료     | 완료                         |
 | 다음 사연      | `GET /api/v1/polls/{slug}/next`          | 공개   | 완료     | 완료                         |
@@ -107,6 +107,13 @@ BE #72·#79의 `vote` 도메인 구현에 맞췄다.
 - 기기를 구별하는 쿠키가 없으면 투표는 400 `VOTE_VOTER_KEY_REQUIRED`다.
 - `fullRead`는 「사연 전체 보기」에서 끝까지 내리고 3초가 지났을 때만 `true`다.
 - 판결 탭(`/polls`)은 `GET /polls?openOnly=true`에서 `VOTABLE`인 첫 사연으로 이동한다.
+
+사연 등록 `POST /polls`는 회원만 쓴다.
+
+- `Idempotency-Key`(UUID)가 필수다. 응답을 못 받고 다시 보낼 때 내용이 같으면 같은 키를 써서 두 번 등록되지 않게 한다. 같은 키로 다른 내용을 보내면 422 `COMMON_IDEMPOTENCY_KEY_REUSED`다.
+- 하루 5건을 넘으면 429 `POLL_DAILY_LIMIT_EXCEEDED`, 욕설은 400 `MODERATION_PROFANITY_DETECTED`와 해당 칸(`errors[].field`), 의미 없는 내용은 칸 없이 400 `MODERATION_MEANINGLESS_CONTENT`다.
+- `reward`는 아직 항상 `null`이라 포인트 안내를 띄우지 않는다.
+- AI 이유의 하루 한도는 `AI_DAILY_LIMIT_EXCEEDED`일 때만이다. 다른 429는 잠시 뒤 다시 시도할 수 있다.
 
 ### 사전 검사 (`moderation`)
 
