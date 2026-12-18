@@ -1,0 +1,31 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import './toast.css';
+
+const SHOW_MS = 2600;
+
+// 모달이 열려 있으면 바깥은 inert라 읽히지 않는다. node는 열린 모달 안에 그린다.
+export function useToast() {
+  const [toast, setToast] = useState<{ text: string; id: number } | null>(null);
+  const show = useCallback(
+    (text: string) => setToast((current) => ({ text, id: (current?.id ?? 0) + 1 })),
+    [],
+  );
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const node = (
+    <div className="ui-toast-region" role="status">
+      {toast && (
+        <span key={toast.id} className="ui-toast">
+          {toast.text}
+        </span>
+      )}
+    </div>
+  );
+  return [show, node] as const;
+}
