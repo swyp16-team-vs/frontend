@@ -4,9 +4,11 @@ import {
   type ComponentPropsWithoutRef,
   type KeyboardEvent,
   type RefObject,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
 } from 'react';
+import { overlayHistory } from './overlay-history';
 import './overlay.css';
 
 export type OverlayDismissReason = 'backdrop' | 'escape';
@@ -62,6 +64,12 @@ export function ModalOverlay({
 }: ModalOverlayProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const backdropPress = useRef(false);
+  // 뒤로 가기는 Esc와 같은 규칙으로 닫는다.
+  const goBack = useEffectEvent(() => onDismiss('escape'));
+
+  useLayoutEffect(() => {
+    if (open) return overlayHistory?.open(() => goBack());
+  }, [open]);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -92,6 +100,13 @@ export function ModalOverlay({
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
+        onDismiss('escape');
+      }}
+      onClose={(event) => {
+        // 안드로이드의 뒤로 가기처럼 cancel로 막을 수 없이 닫힌 경우. 닫아도 되는지는 여는 쪽이 정한다.
+        const dialog = event.currentTarget;
+        if (event.target !== dialog || !open || dialog.open) return;
+        dialog.showModal();
         onDismiss('escape');
       }}
       onPointerDown={(event) => {
