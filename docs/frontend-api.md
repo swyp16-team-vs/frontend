@@ -106,6 +106,7 @@ BE #72·#79의 `vote` 도메인 구현에 맞췄다.
 - 정도형 `humanResult.result.A`는 평균 점수를, 양자택일은 득표 비율을 반올림한 값이다.
 - 기기를 구별하는 쿠키가 없으면 투표는 400 `VOTE_VOTER_KEY_REQUIRED`다.
 - `fullRead`는 「사연 전체 보기」에서 끝까지 내리고 3초가 지났을 때만 `true`다.
+- 피드의 `openOnly=true`는 마감만 빼고, 판결한 사연은 `viewerState`로 화면에서 뺀다. 카드의 `result`는 판결하기 전이면 null이다. 정도형 평균 점수는 목록에 없다.
 - 판결 탭(`/polls`)은 `GET /polls?openOnly=true`에서 `VOTABLE`인 첫 사연으로 이동한다.
 
 사연 등록 `POST /polls`는 회원만 쓴다.
