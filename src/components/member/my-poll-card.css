@@ -1,0 +1,178 @@
+.my-poll-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: calc(var(--space-10) * 4);
+  padding: var(--space-4);
+  border: var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--fx-shadow-lift);
+  color: var(--color-text-1);
+}
+.my-poll-card svg {
+  flex: none;
+}
+.my-poll-meta,
+.my-poll-topic,
+.my-poll-left,
+.my-poll-foot,
+.my-poll-foot > * {
+  display: flex;
+  align-items: center;
+}
+.my-poll-meta {
+  gap: var(--space-2);
+}
+.my-poll-topic,
+.my-poll-left {
+  gap: var(--space-1);
+  font: var(--type-chip);
+  letter-spacing: var(--type-chip-ls);
+}
+.my-poll-topic {
+  padding-inline: var(--space-chip-x);
+  border-radius: var(--radius-full);
+}
+.my-poll-topic svg,
+.my-poll-left svg {
+  inline-size: var(--space-3);
+}
+.my-poll-left {
+  color: var(--color-text-3);
+}
+.my-poll-left[data-soon='true'] {
+  color: var(--color-soon-text);
+}
+.my-poll-stamp {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-chip);
+  block-size: var(--size-chip);
+  border: var(--border-width-medium) solid currentColor;
+  border-radius: var(--radius-full);
+  color: var(--color-a-text);
+  font: var(--type-badge);
+  opacity: 0.7;
+  transform: rotate(-14deg);
+}
+.my-poll-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.my-poll-body h4 {
+  display: -webkit-box;
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--type-card-title);
+  letter-spacing: var(--type-card-title-ls);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.my-poll-card[data-closed='true'] h4 {
+  color: var(--color-text-3);
+}
+.my-poll-result {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: var(--space-1);
+  inline-size: calc(var(--space-4) * 7);
+}
+.my-poll-bubble {
+  position: relative;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-selected-bg);
+  color: var(--color-selected-text);
+  font: var(--type-chip-strong);
+  letter-spacing: var(--type-chip-strong-ls);
+}
+.my-poll-bubble::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: calc(50% - var(--space-1));
+  border: var(--space-1) solid transparent;
+  border-block-start-color: var(--color-selected-bg);
+}
+.my-poll-result[data-voted='true'] .my-poll-bubble {
+  background: var(--color-fill-soft);
+  color: var(--color-text-3);
+}
+.my-poll-result[data-voted='true'] .my-poll-bubble::after {
+  border-block-start-color: var(--color-fill-soft);
+}
+.my-poll-faces {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-4);
+  font: var(--type-num-body);
+  letter-spacing: var(--type-num-body-ls);
+}
+.my-poll-faces .poll-pal {
+  inline-size: var(--size-chip);
+  block-size: var(--size-chip);
+}
+.my-poll-card[data-closed='true'] [data-voted='true'] .my-poll-faces {
+  color: var(--color-ink);
+}
+.my-poll-result[data-lead='a'] .poll-pal:last-child,
+.my-poll-result[data-lead='b'] .poll-pal:first-child {
+  opacity: 0.45;
+}
+.my-poll-track {
+  position: relative;
+  inline-size: 100%;
+  block-size: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-fill-soft-2);
+}
+.my-poll-track i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-tie);
+}
+[data-lead='a'] .my-poll-track i {
+  background: var(--color-brand-a);
+}
+[data-lead='b'] .my-poll-track i {
+  margin-inline-start: auto;
+  background: var(--color-brand-b);
+}
+.my-poll-track span {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: var(--size-icon-sm);
+  block-size: var(--size-icon-sm);
+  border: var(--border-width-medium) solid var(--color-text-4);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  transform: translate(-50%, -50%);
+}
+.my-poll-foot {
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.my-poll-foot > span {
+  gap: var(--space-1);
+  color: var(--color-text-3);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-ls);
+}
+.my-poll-foot > span svg {
+  inline-size: var(--size-icon-sm);
+}
+.my-poll-foot strong {
+  font: var(--type-meta-strong);
+  letter-spacing: var(--type-meta-strong-ls);
+}
