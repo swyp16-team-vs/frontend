@@ -145,17 +145,19 @@ export function ProfileExample() {
 
       <section>
         <h2>헤더 크기</h2>
-        <div className="example-row">
-          {LEVELS.map(({ name, points }, i) => {
-            const { percent } = levelProgress({ level: i + 1, totalPoints: points + 80 });
-            return (
-              <span key={name} className="example-ring">
-                <ProfileRing image={IMAGE_IDS[i]} level={i + 1} percent={percent} />
-                Lv.{i + 1}
-              </span>
-            );
-          })}
-        </div>
+        {IMAGE_IDS.map((id) => (
+          <div key={id} className="example-row" role="group" aria-label={CHARACTERS[id].name}>
+            {LEVELS.map(({ name, points }, i) => {
+              const { percent } = levelProgress({ level: i + 1, totalPoints: points + 80 });
+              return (
+                <span key={name} className="example-ring">
+                  <ProfileRing image={id} level={i + 1} percent={percent} />
+                  Lv.{i + 1}
+                </span>
+              );
+            })}
+          </div>
+        ))}
       </section>
 
       <MotionSection />
