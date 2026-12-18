@@ -1,31 +1,10 @@
-import { MemberSummary } from '../member/member-summary';
 import Link from 'next/link';
-import { cookies } from 'next/headers';
-import { buildKakaoStartUrl } from '@/api/auth/api';
 import { getTodayVoteCount } from '@/api/poll/server';
-import { MemberProfileSchema } from '@/api/member/schema';
-import { serverFetchWithCookies } from '@/api/server-fetch';
+import { HeaderAccount } from '../member/header-account';
 import { HelpButton } from './how-to-use-overlay';
 
-async function getMeForHeader() {
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore
-    .getAll()
-    .map((c) => `${c.name}=${c.value}`)
-    .join('; ');
-  if (!cookieHeader) return null;
-  try {
-    const res = await serverFetchWithCookies<unknown>('/members/me', cookieHeader, {
-      cache: 'no-store',
-    });
-    return MemberProfileSchema.parse(res).data;
-  } catch {
-    return null;
-  }
-}
-
 export async function GnbHeader() {
-  const [me, todayCount] = await Promise.all([getMeForHeader(), getTodayVoteCount()]);
+  const todayCount = await getTodayVoteCount();
 
   return (
     <>
@@ -215,32 +194,13 @@ export async function GnbHeader() {
               </span>
             </Link>
 
-            {me ? (
-              /* 로그인 상태: 로고 | spacer | [판결수 + 프로필 + ?] */
-              <>
-                <div className="flex-1" />
-                <div className="flex shrink-0 items-center gap-2">
-                  <VoteCount count={todayCount} />
-                  <MemberSummary profile={me} />
-                  <HelpButton />
-                </div>
-              </>
-            ) : (
-              /* 비로그인 상태: 로고 | [판결수 가운데] | [?] */
-              <>
-                <div className="flex-1" />
-                <div className="flex shrink-0 items-center gap-2">
-                  <VoteCount count={todayCount} />
-                  <a
-                    href={buildKakaoStartUrl()}
-                    className="flex h-[34px] shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-selected-bg)] px-3 text-[13px] leading-none font-extrabold tracking-[-0.325px] text-[var(--color-selected-text)]"
-                  >
-                    로그인
-                  </a>
-                  <HelpButton />
-                </div>
-              </>
-            )}
+            {/* 로고 | spacer | [판결수 + 프로필 또는 로그인 + ?] */}
+            <div className="flex-1" />
+            <div className="flex shrink-0 items-center gap-2">
+              <VoteCount count={todayCount} />
+              <HeaderAccount />
+              <HelpButton />
+            </div>
           </div>
         </div>
       </header>
