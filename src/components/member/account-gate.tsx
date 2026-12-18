@@ -1,10 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { buildKakaoStartUrl } from '@/api/auth/api';
 import type { MemberProfile } from '@/api/member/types';
 import { Button } from '../ui/button';
-import { ProfileTile } from './profile-avatar';
+import { GuestPrompt } from './guest-prompt';
 import { useAccount } from './use-account';
 import './my-page.css';
 
@@ -42,17 +41,7 @@ export function AccountGate({
     );
   return (
     <section className="my-guest">
-      <ProfileTile image={9} />
-      <h2>로그인하면 내 기록을 볼 수 있어요</h2>
-      <p>
-        레벨, 포인트와 내가 올린 사연이 여기에 모여요.
-        <br />
-        판결과 둘러보기는 로그인 없이 계속할 수 있어요.
-      </p>
-      {/* BE 복귀 허용 목록에 /me가 없어 returnTo를 보내면 로그인이 거절된다. */}
-      <a className="ui-button ui-button-primary" href={buildKakaoStartUrl()}>
-        로그인하기
-      </a>
+      <GuestPrompt />
     </section>
   );
 }

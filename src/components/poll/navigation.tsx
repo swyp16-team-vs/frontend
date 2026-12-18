@@ -1,4 +1,9 @@
+'use client';
+
 import Link from 'next/link';
+import { useState } from 'react';
+import { GuestDialog } from '../member/guest-prompt';
+import { useAccount } from '../member/use-account';
 import { journeyEnabled } from './journey/enabled';
 import './service.css';
 
@@ -16,26 +21,43 @@ const destinations = [
 const visible = destinations.filter(([label]) => journeyEnabled || label !== '판결');
 
 export function Navigation({ active }: { active: (typeof destinations)[number][0] }) {
+  const account = useAccount();
+  const [guideOpen, setGuideOpen] = useState(false);
+
   return (
-    <nav className="service-nav" aria-label="주요 메뉴">
-      {visible.map(([label, href, d]) => (
-        <Link key={href} href={href} aria-current={active === label ? 'page' : undefined}>
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+    <>
+      <nav className="service-nav" aria-label="주요 메뉴">
+        {visible.map(([label, href, d]) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active === label ? 'page' : undefined}
+            onClick={(event) => {
+              // 비회원은 보던 화면 위에서 로그인 안내를 본다. 새 탭으로 열기는 그대로 둔다.
+              const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
+              if (label !== '마이' || account.status !== 'guest' || newTab) return;
+              event.preventDefault();
+              setGuideOpen(true);
+            }}
           >
-            <path d={d} />
-          </svg>
-          {label}
-        </Link>
-      ))}
-    </nav>
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d={d} />
+            </svg>
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <GuestDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
+    </>
   );
 }
