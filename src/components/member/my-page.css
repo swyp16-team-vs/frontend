@@ -92,16 +92,23 @@ body:has(.my-page) {
   gap: var(--space-2);
   font: var(--type-body-sm);
 }
+.my-settings {
+  display: grid;
+  border-block-start: var(--border-default);
+}
 .my-setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   min-block-size: var(--size-btn-lg);
-  border-block: var(--border-default);
+  border-block-end: var(--border-default);
   font: var(--type-label);
   letter-spacing: var(--type-label-ls);
   cursor: pointer;
+}
+.my-setting-danger {
+  color: var(--color-status-danger);
 }
 .my-setting span {
   color: var(--color-text-3);

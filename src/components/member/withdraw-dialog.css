@@ -1,0 +1,46 @@
+/* 시안의 모달 최대 폭 380px */
+.ui-overlay-confirm:has(.withdraw-list) {
+  max-inline-size: calc(var(--space-10) * 9 + var(--space-5));
+}
+.withdraw-list {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width-strong) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-ls);
+}
+.withdraw-list li {
+  display: flex;
+  gap: var(--space-1);
+}
+.withdraw-list li::before {
+  content: '·';
+}
+.withdraw-label {
+  display: block;
+  margin-block: var(--space-3) var(--space-2);
+  color: var(--color-text-3);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-ls);
+  text-align: center;
+}
+.withdraw-input {
+  inline-size: 100%;
+  block-size: var(--size-btn-lg);
+  padding-inline: var(--space-3);
+  border: var(--border-width-hairline) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font: var(--type-body);
+  letter-spacing: var(--type-body-ls);
+}
+.withdraw-input::placeholder {
+  color: var(--color-text-4);
+}
+.withdraw-alert {
+  margin-block-start: var(--space-2);
+  text-align: center;
+}

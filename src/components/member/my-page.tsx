@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLogout } from '@/api/auth/queries';
 import { useMyRecord } from '@/api/member/queries';
@@ -8,6 +9,7 @@ import { AccountGate, LoadError } from './account-gate';
 import { Chevron } from './chevron';
 import { MyPollCard } from './my-poll-card';
 import { ProfileCard } from './profile-card';
+import { WithdrawDialog } from './withdraw-dialog';
 
 function Record() {
   const { data, isError, isFetching, refetch } = useMyRecord();
@@ -66,22 +68,38 @@ function Record() {
 
 function Settings() {
   const logout = useLogout();
+  const [withdrawing, setWithdrawing] = useState(false);
+  const withdrawRef = useRef<HTMLButtonElement>(null);
   return (
     <section className="my-section" aria-labelledby="my-settings">
       <h2 id="my-settings">설정</h2>
-      <button
-        type="button"
-        className="my-setting"
-        disabled={logout.isPending}
-        onClick={() => logout.mutate()}
-      >
-        로그아웃
-        <span>{logout.isPending ? '로그아웃하는 중' : '카카오로 로그인 중'}</span>
-      </button>
+      <div className="my-settings">
+        <button
+          type="button"
+          className="my-setting"
+          disabled={logout.isPending}
+          onClick={() => logout.mutate()}
+        >
+          로그아웃
+          <span>{logout.isPending ? '로그아웃하는 중' : '카카오로 로그인 중'}</span>
+        </button>
+        <button
+          ref={withdrawRef}
+          type="button"
+          className="my-setting my-setting-danger"
+          disabled={logout.isPending}
+          onClick={() => setWithdrawing(true)}
+        >
+          계정 탈퇴
+        </button>
+      </div>
       {logout.isError && (
         <p className="my-alert" role="alert">
           로그아웃하지 못했어요. 다시 시도해 주세요.
         </p>
+      )}
+      {withdrawing && (
+        <WithdrawDialog returnFocusRef={withdrawRef} onClose={() => setWithdrawing(false)} />
       )}
     </section>
   );

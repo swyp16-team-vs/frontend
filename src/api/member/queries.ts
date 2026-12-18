@@ -1,3 +1,4 @@
+import { clearPollSession } from '../poll/draft';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getMe,
@@ -5,6 +6,7 @@ import {
   confirmNickname,
   changeProfileImage,
   withdrawMember,
+  WITHDRAWN_STORAGE_KEY,
 } from './api';
 import { getMyPolls, getMyRecord, type MyPollStatus } from './polls';
 import { queryKeys } from '../keys';
@@ -68,6 +70,12 @@ export function useWithdrawMember() {
   return useMutation({
     mutationFn: (data: WithdrawRequest) => withdrawMember(data),
     onSuccess: () => {
+      try {
+        clearPollSession(sessionStorage);
+        sessionStorage.setItem(WITHDRAWN_STORAGE_KEY, '1');
+      } catch {
+        window.alert('탈퇴했지만 이 탭에 작성한 내용이 남아 있을 수 있어요. 탭을 닫아 주세요.');
+      }
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       location.href = '/'; // 탈퇴 후 전체 새로고침으로 세션·캐시 초기화
     },
