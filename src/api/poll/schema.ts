@@ -81,3 +81,63 @@ export const nextPollSchema = z.object({ data: z.object({ slug: z.string().min(1
 export const todayVoteCountSchema = z.object({
   data: z.object({ voteCount: z.number().int().min(0) }),
 });
+
+// 내 사연 목록 GET /members/me/polls. 글쓴이에게는 숨김·검토 중 사연과 진행 중 결과도 준다.
+export const myPollSchema = commonPollSchema.extend({
+  judgeType: judgeTypeSchema,
+  voteCount: z.number().int().nonnegative(),
+  // 정도형에서 5점을 준 표는 두 값 모두에서 빠진다.
+  result: z.object({
+    aCount: z.number().int().nonnegative(),
+    bCount: z.number().int().nonnegative(),
+  }),
+  visibility: z.enum(['PUBLIC', 'PENDING', 'HIDDEN']),
+});
+export type MyPoll = z.infer<typeof myPollSchema>;
+
+export const myPollListSchema = z.object({
+  data: z.array(myPollSchema),
+  meta: z.object({
+    page: z.number().int().nonnegative(),
+    openCount: z.number().int().nonnegative(),
+    closedCount: z.number().int().nonnegative(),
+    hasNext: z.boolean(),
+  }),
+});
+
+// 내 사연 현황 GET /members/me/polls/{slug}. 이유에는 서버가 붙인 「기타」가 들어 있고 publicId는 없다.
+export const myPollDetailSchema = z.object({
+  data: commonPollSchema.extend({
+    judgeType: judgeTypeSchema,
+    optionA: z.string(),
+    optionB: z.string(),
+    body: z.string(),
+    createdAt: z.iso.datetime({ offset: true }),
+    visibility: z.enum(['PUBLIC', 'PENDING', 'HIDDEN']),
+    voteCount: z.number().int().nonnegative(),
+    aiVerdictStatus: z.enum(['PENDING', 'READY', 'FAILED']),
+    // 0이면 내용을 고쳐도 AI 판결을 다시 만들지 않는다.
+    aiVerdictRetriesRemaining: z.number().int(),
+    // 첫 판결 전이고 마감 전이며 공개 상태일 때만 true다.
+    canEdit: z.boolean(),
+  }),
+});
+export type MyPollDetail = z.infer<typeof myPollDetailSchema>['data'];
+
+// 내 사연 수정 PATCH /polls/{slug}. 화면은 현황을 다시 읽으므로 안내에 쓰는 값만 받는다.
+export const editPollResponseSchema = z.object({
+  data: z.object({
+    privacyWarning: z.boolean(),
+    aiVerdictStatus: z.enum(['PENDING', 'READY', 'FAILED']),
+  }),
+});
+
+// AI 판결 재시도 POST /polls/{slug}/ai-verdict/retries. 이미 만드는 중이면 횟수를 쓰지 않고 같은 응답을 준다.
+export const aiVerdictRetrySchema = z.object({
+  data: z.object({
+    aiVerdictStatus: z.enum(['PENDING', 'READY', 'FAILED']),
+    remainingRetries: z.number().int().nonnegative(),
+  }),
+});
+
+export const shareTokenSchema = z.object({ data: z.object({ token: z.string().min(1) }) });

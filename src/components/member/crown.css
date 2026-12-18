@@ -1,0 +1,13 @@
+.crown-sparkle {
+  animation: crown-twinkle 1.6s ease-in-out infinite;
+}
+@keyframes crown-twinkle {
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crown-sparkle {
+    animation: none;
+  }
+}

@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { SelectionChip } from '@/components/ui/selection-chip';
 import { examples } from './journey/examples';
 import { durationLabel } from './journey/verdict';
+import { MyFeedPoll } from '../member/my-feed-poll';
 import { FeedCard } from './feed-card';
 import { TopicIcon } from './topic-icon';
 import { Button } from '../ui/button';
@@ -176,6 +177,7 @@ export function SampleFeed({ category }: { category?: PollCategory }) {
         available={available}
         onAvailable={() => setAvailable(!available)}
       />
+      <MyFeedPoll />
       <section className="service-samples" aria-label="예시 사연">
         {!stories.length && (
           <p className="journey-note">이 주제에 표시할 사연이 없어요. 다른 주제를 골라 주세요.</p>

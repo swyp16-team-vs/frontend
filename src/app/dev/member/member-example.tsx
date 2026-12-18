@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import {
   useMe,
-  useNicknameCandidates,
+  useDrawNickname,
   useConfirmNickname,
-  usePollCounts,
+  useMyRecord,
   useWithdrawMember,
 } from '@/api/member/queries';
+import { levelProgress } from '@/components/member/profile-constants';
 import { Button } from '@/components/ui/button';
 
 const c = {
@@ -129,13 +130,7 @@ function ProfileCard() {
   const { nickname, imgProfile, level, levelName, totalPoints, nextLevelName, pointsToNextLevel } =
     data.data;
 
-  const LEVEL_THRESHOLDS = [0, 100, 300, 600, 1000, 1500, 2100, Infinity];
-  const levelStart = LEVEL_THRESHOLDS[level - 1] ?? 0;
-  const levelEnd = LEVEL_THRESHOLDS[level] ?? totalPoints;
-  const progress =
-    levelEnd === Infinity
-      ? 100
-      : Math.round(((totalPoints - levelStart) / (levelEnd - levelStart)) * 100);
+  const { percent: progress } = levelProgress(data.data);
 
   return (
     <section style={c.card} aria-labelledby="profile-heading">
@@ -184,23 +179,23 @@ function ProfileCard() {
 // ── 닉네임 변경 ────────────────────────────────────────────────
 function NicknameSection() {
   const { data: profile } = useMe();
-  const candidates = useNicknameCandidates();
+  const candidates = useDrawNickname();
   const confirm = useConfirmNickname();
   const [saved, setSaved] = useState<string | null>(null);
 
   const currentNickname = profile?.data.nickname ?? '—';
   const candidate = candidates.data?.data;
-  const isLoading = candidates.isFetching || confirm.isPending;
+  const isLoading = candidates.isPending || confirm.isPending;
 
   function handleDraw() {
     setSaved(null);
-    candidates.refetch();
+    candidates.mutate();
   }
 
   function handleSave() {
     if (!candidate) return;
     confirm.mutate(
-      { nicknameId: candidate.nicknameId },
+      { nickname: candidate.nickname },
       { onSuccess: ({ data }) => setSaved(data.nickname) },
     );
   }
@@ -215,7 +210,7 @@ function NicknameSection() {
       </p>
 
       <div style={c.candidateBox} aria-live="polite">
-        {candidates.isFetching
+        {candidates.isPending
           ? '뽑는 중…'
           : candidate
             ? candidate.nickname
@@ -243,11 +238,11 @@ function NicknameSection() {
 
 // ── 회원 탈퇴 ─────────────────────────────────────────────────
 function WithdrawSection() {
-  const { data: pollData, isPending } = usePollCounts();
+  const { data: pollData, isPending } = useMyRecord();
   const withdraw = useWithdrawMember();
   const [input, setInput] = useState('');
 
-  const pollCount = pollData?.data.pollCount ?? 0;
+  const pollCount = pollData ? pollData.openCount + pollData.closedCount : 0;
   const confirmed = input === '탈퇴';
 
   return (

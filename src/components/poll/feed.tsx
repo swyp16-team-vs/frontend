@@ -1,6 +1,7 @@
 import { FeedCard } from './feed-card';
 import { SampleFeed, Topics } from './sample-feed';
 import { journeyEnabled } from './journey/enabled';
+import { MyFeedPoll } from '../member/my-feed-poll';
 import Link from 'next/link';
 import { categories, type PollCategory } from '@/api/poll/schema';
 import { getPolls } from '@/api/poll/server';
@@ -47,14 +48,16 @@ async function PollFeedResults({ category, cursor }: { category?: PollCategory; 
   try {
     response = await getPolls(category, cursor);
   } catch {
+    // 예시 사연이 대신 나오는 개발 환경에서는 오류 안내를 띄우지 않는다.
+    if (journeyEnabled && !cursor) return <SampleFeed category={category} />;
     return (
       <>
-        {journeyEnabled && cursor && <Topics category={category} />}
+        {journeyEnabled && <Topics category={category} />}
+        {!cursor && <MyFeedPoll />}
         <div className="poll-browse-panel">
           <p role="status">사연을 불러오지 못했어요.</p>
           <PollRetry />
         </div>
-        {journeyEnabled && !cursor && <SampleFeed category={category} />}
       </>
     );
   }
@@ -75,6 +78,7 @@ async function PollFeedResults({ category, cursor }: { category?: PollCategory; 
   return (
     <>
       {journeyEnabled && <Topics category={category} />}
+      {!cursor && <MyFeedPoll />}
       <p className="poll-browse-muted">{meta.totalCount}개 · 최신순</p>
       {data.length === 0 ? (
         <p className="poll-browse-panel">이 카테고리에 사연이 없어요.</p>

@@ -1,0 +1,25 @@
+.guest-prompt {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  word-break: keep-all;
+}
+.guest-prompt h2 {
+  font: var(--type-title-md);
+  letter-spacing: var(--type-title-md-ls);
+  text-align: center;
+}
+.guest-prompt p {
+  font: var(--type-caption);
+  font-weight: 800;
+  letter-spacing: var(--type-caption-ls);
+}
+.guest-prompt .ui-button {
+  inline-size: 100%;
+}
+.guest-prompt .ui-button + .ui-button {
+  margin-block-start: calc(-1 * var(--space-1));
+}
+.guest-dialog .ui-overlay-scroll-body {
+  padding: var(--space-8) var(--space-5) var(--space-5);
+}

@@ -9,10 +9,9 @@ export const queryKeys = {
     viewer: (slug: string) => ['me', 'viewer', slug] as const,
     next: (slug: string) => ['me', 'next', slug] as const,
     profile: () => ['me', 'profile'] as const,
-    nicknameCandidate: () => ['me', 'nicknameCandidate'] as const,
-    summary: () => ['me', 'summary'] as const,
-    pollCounts: () => ['me', 'pollCounts'] as const,
     polls: (params?: unknown) => ['me', 'polls', params] as const,
+    // 개수·목록을 한꺼번에 무효화할 때 쓴다.
+    allPolls: () => ['me', 'polls'] as const,
     poll: (slug: string) => ['me', 'poll', slug] as const,
     result: (slug: string) => ['me', 'result', slug] as const,
     opinions: (slug: string) => ['me', 'result', slug, 'opinions'] as const,

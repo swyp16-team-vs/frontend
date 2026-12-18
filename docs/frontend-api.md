@@ -39,43 +39,54 @@
 
 ### 회원 (`member`)
 
-| 기능                     | 메서드·경로                                  | 인증   | API 확정 | 개발 여부 |
-| ------------------------ | -------------------------------------------- | ------ | -------- | --------- |
-| 내 정보 조회             | `GET /api/v1/members/me`                     | 로그인 | 진행 중  | 시작 전   |
-| 닉네임 후보 발급         | `GET /api/v1/members/me/nickname-candidates` | 로그인 | 완료     | 완료      |
-| 닉네임 확정              | `PATCH /api/v1/members/me/nickname`          | 로그인 | 완료     | 완료      |
-| 내가 올린 사연 개수 조회 | `GET /api/v1/members/me/mypolls`             | 로그인 | 진행 중  | 시작 전   |
-| 회원 탈퇴                | `DELETE /api/v1/members/me`                  | 로그인 | 진행 중  | 시작 전   |
+| 기능               | 메서드·경로                                  | 인증   | API 확정 | 개발 여부 |
+| ------------------ | -------------------------------------------- | ------ | -------- | --------- |
+| 내 정보 조회       | `GET /api/v1/members/me`                     | 로그인 | 완료     | 완료      |
+| 프로필 이미지 변경 | `PATCH /api/v1/members/me`                   | 로그인 | 완료     | 완료      |
+| 내 사연 목록       | `GET /api/v1/members/me/polls`               | 로그인 | 완료     | 완료      |
+| 닉네임 후보 발급   | `GET /api/v1/members/me/nickname-candidates` | 로그인 | 완료     | 완료      |
+| 닉네임 확정        | `PATCH /api/v1/members/me/nickname`          | 로그인 | 완료     | 완료      |
+| 회원 탈퇴          | `DELETE /api/v1/members/me`                  | 로그인 | 완료     | 완료      |
 
-[BE #56](https://github.com/swyp16-team-vs/backend/pull/56)의 컨트롤러 테스트를 기준으로 회원 조회 두 경로를 연결했다. 표의 개발 여부는 초기 명세 기준이며 로그인한 dev 검증은 남아 있다.
-상단 프로필은 `imgProfile`(1~9)을 URL로 쓰지 않고 이미지 매핑 전까지 닉네임 첫 글자를 표시한다. 최고 등급은 다음 등급 정보가 생략되거나 null이다. 이전 응답의 `profileImage` 문자열도 허용한다. 시트를 열거나 재시도할 때 프로필과 `mypolls` 공개 사연 수를 함께 다시 읽고 이전 조회 결과를 표시하지 않는다. 집계 오류를 0건으로 대체하지 않는다. 프로필 변경 요청은 아직 전송하지 않는다.
+BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 환경 검증은 남아 있다.
+
+- 인증: `apiFetch`가 첫 요청 전에 `POST /auth/refresh`를 부르고, 응답의 access token을 메모리에만 두어 Bearer로 보낸다. 401이면 한 번 갱신해 다시 보낸다. refresh 쿠키의 Path가 `/api/v1/auth`라 Next 서버에서는 로그인 여부를 알 수 없다. 개인화 조회는 클라이언트에서 한다.
+- `imgProfile`(1~9)과 `level`(1~7)은 `src/components/member/profile-constants.ts`에서 캐릭터와 왕관으로 바꾼다. 왕관은 서버의 `level`을 그대로 따르고 포인트로 추정하지 않는다.
+- 이미지 변경 요청만 `{ "img_profile": 3 }`이고 응답은 `data.imgProfile`이다.
+- 닉네임은 직접 입력하지 않는다. 「다시 뽑기」로 후보를 받고, 저장할 때 그 `nickname` 문자열을 확정 요청에 보낸다. 후보는 예약되지 않으므로 다른 회원이 먼저 쓰면 409(`MEMBER_NICKNAME_ALREADY_IN_USE`)이고, 다시 뽑게 안내한다.
+- Notion 「닉네임 확정」 초안의 `nicknameId`, 유효기간, 404·410 오류는 BE main·dev에 없다. 구현된 BE를 따랐다.
+- 탈퇴는 `{ "confirmation": "탈퇴" }`를 보낸다. 204는 완료, 202는 접수 후 서버 재시도이고 둘 다 본문이 없다. 화면은 둘 다 세션을 비우고 피드에서 완료를 알린다. 503과 401은 완료로 표시하지 않는다.
+- 카카오 연결 해제 웹훅(`POST /api/v1/auth/kakao/unlink-webhook`)은 카카오가 BE로 직접 보내므로 FE에서 부르지 않는다. 카카오 쪽에서 연결을 끊은 회원은 다음 요청에서 401을 받아 비로그인 화면으로 바뀐다.
+- 내 사연 목록의 `meta.openCount`·`closedCount`는 `status`와 관계없이 전체 기준이다.
+- 로그인 `returnTo` 허용 목록에 `/me`가 없다. BE가 추가하기 전까지 `/me`의 로그인 버튼은 `returnTo`를 보내지 않는다.
+- 비로그인 목 화면은 브라우저 콘솔에서 `localStorage.setItem('msw:guest', '1')`로 본다.
 
 ### 사연 (`poll`)
 
-| 기능           | 메서드·경로                              | 인증   | API 확정 | 개발 여부 |
-| -------------- | ---------------------------------------- | ------ | -------- | --------- |
-| 사연 등록      | `POST /api/v1/polls`                     | 로그인 | 진행 중  | 시작 전   |
-| 사연 목록      | `GET /api/v1/polls`                      | 공개   | 완료     | 완료      |
-| 사연 상세      | `GET /api/v1/polls/{slug}`               | 공개   | 완료     | 완료      |
-| 다음 사연      | `GET /api/v1/polls/{slug}/next`          | 공개   | 완료     | 완료      |
-| 내 사연 목록   | `GET /api/v1/members/me/polls`           | 로그인 | 진행 중  | 시작 전   |
-| 내 사연 현황   | `GET /api/v1/members/me/polls/{slug}`    | 로그인 | 진행 중  | 시작 전   |
-| 내 사연 수정   | `PATCH /api/v1/polls/{slug}`             | 로그인 | 진행 중  | 시작 전   |
-| 내 사연 삭제   | `DELETE /api/v1/polls/{slug}`            | 로그인 | 진행 중  | 시작 전   |
-| 공유 토큰 발급 | `POST /api/v1/polls/{slug}/share-tokens` | 공개   | 진행 중  | 시작 전   |
-| 공유 미리보기  | `GET /api/v1/polls/{slug}/preview`       | 공개   | 완료     | 완료      |
+| 기능           | 메서드·경로                              | 인증   | API 확정 | 개발 여부                    |
+| -------------- | ---------------------------------------- | ------ | -------- | ---------------------------- |
+| 사연 등록      | `POST /api/v1/polls`                     | 로그인 | 진행 중  | 시작 전                      |
+| 사연 목록      | `GET /api/v1/polls`                      | 공개   | 완료     | 완료                         |
+| 사연 상세      | `GET /api/v1/polls/{slug}`               | 공개   | 완료     | 완료                         |
+| 다음 사연      | `GET /api/v1/polls/{slug}/next`          | 공개   | 완료     | 완료                         |
+| 내 사연 목록   | `GET /api/v1/members/me/polls`           | 로그인 | 진행 중  | 시작 전                      |
+| 내 사연 현황   | `GET /api/v1/members/me/polls/{slug}`    | 로그인 | 진행 중  | 화면·목 완료, 실서버 확인 전 |
+| 내 사연 수정   | `PATCH /api/v1/polls/{slug}`             | 로그인 | 진행 중  | 화면·목 완료, 실서버 확인 전 |
+| 내 사연 삭제   | `DELETE /api/v1/polls/{slug}`            | 로그인 | 진행 중  | 시작 전                      |
+| 공유 토큰 발급 | `POST /api/v1/polls/{slug}/share-tokens` | 공개   | 진행 중  | 화면·목 완료, 실서버 확인 전 |
+| 공유 미리보기  | `GET /api/v1/polls/{slug}/preview`       | 공개   | 완료     | 완료                         |
 
 ### AI (`ai`)
 
 12월 16일 [BE #50](https://github.com/swyp16-team-vs/backend/pull/50)과 [dev 컨트롤러](https://github.com/swyp16-team-vs/backend/blob/3a81ba018fbf1a2bde2ac555e6db670d800784f1/src/main/java/com/swyp/vs/ai/controller/ReasonSuggestionController.java)를 대조했다. dev에서 비로그인 요청은 401 AUTH_REQUIRED였다. 아래 원본 표와 별도로 [전체 생성 계약](../src/api/ai/reasons.ts)을 적용했다.
 
 - `scope=ALL`로 제목, 판결 방식, 두 선택지, 설명을 보낸다. 응답의 `data.reasonOptions`는 양자택일 A/B 각 3개, 정도형 COMMON 6개다. `remainingToday`가 0이면 생성을 비활성화한다.
-- 401은 공통 갱신 경로를 거친다. 저장된 새 글의 초안에만 로그인 이동을 제공한다. 수정 화면은 미저장 변경이 있어 이동시키지 않는다. 429와 생성 오류, 잘못된 응답은 기존 이유를 유지한다. 개별 재생성 및 AI 판결 재시도는 연결 전이다.
+- 401은 공통 갱신 경로를 거친다. 저장된 새 글의 초안에만 로그인 이동을 제공한다. 수정 화면은 미저장 변경이 있어 이동시키지 않는다. 429와 생성 오류, 잘못된 응답은 기존 이유를 유지한다. 사연 수정 화면의 이유 하나 다시 생성과 내 사연 시트의 AI 판결 재시도는 화면과 목까지 연결했고 실서버 확인 전이다.
 
-| 기능                | 메서드·경로                                    | 인증   | API 확정 | 개발 여부 |
-| ------------------- | ---------------------------------------------- | ------ | -------- | --------- |
-| AI 이유 선택지 생성 | `POST /api/v1/ai/reason-suggestions`           | 로그인 | 진행 중  | 시작 전   |
-| AI 판결 재시도      | `POST /api/v1/polls/{slug}/ai-verdict/retries` | 로그인 | 진행 중  | 시작 전   |
+| 기능                | 메서드·경로                                    | 인증   | API 확정 | 개발 여부                    |
+| ------------------- | ---------------------------------------------- | ------ | -------- | ---------------------------- |
+| AI 이유 선택지 생성 | `POST /api/v1/ai/reason-suggestions`           | 로그인 | 진행 중  | 시작 전                      |
+| AI 판결 재시도      | `POST /api/v1/polls/{slug}/ai-verdict/retries` | 로그인 | 진행 중  | 화면·목 완료, 실서버 확인 전 |
 
 ### 판결 (`vote`)
 
