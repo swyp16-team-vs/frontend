@@ -105,6 +105,7 @@ function Composer({
   const cancelled = useSearchParams().get('error') === 'AUTH_KAKAO_CANCELLED';
   const account = useAccount();
   const create = useCreatePoll();
+  const receipt = useToast();
   const [request, setRequest] = useState(draft?.request ?? null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [done, setDone] = useState<{ slug: string; privacyWarning: boolean } | null>(null);
@@ -153,6 +154,9 @@ function Composer({
       const result = await create.mutateAsync(sending);
       store(null);
       setDone(result);
+      if (result.reward?.earnedPoints) {
+        receipt[0](`+${result.reward.earnedPoints} 포인트 (사연 등록)`);
+      }
       setDialog(null);
     } catch (error) {
       const code = error instanceof ApiError ? error.code : '';
@@ -264,7 +268,7 @@ function Composer({
         onClose={() => setDialog(null)}
         onConfirm={() => setDialog(null)}
       />
-      {done && <Done {...done} onClose={() => router.push('/me/polls')} />}
+      {done && <Done {...done} receipt={receipt} onClose={() => router.push('/me/polls')} />}
       <WelcomeModal />
     </main>
   );
@@ -273,13 +277,15 @@ function Composer({
 function Done({
   slug,
   privacyWarning,
+  receipt,
   onClose,
 }: {
   slug: string;
   privacyWarning: boolean;
+  receipt: ReturnType<typeof useToast>;
   onClose: () => void;
 }) {
-  const [showToast, toast] = useToast();
+  const [showToast, toast] = receipt;
   const [sharing, share] = useShareLink(slug, showToast);
   return (
     <ConfirmDialog

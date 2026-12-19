@@ -88,11 +88,8 @@ export const todayVoteCountSchema = z.object({
 export const myPollSchema = commonPollSchema.extend({
   judgeType: judgeTypeSchema,
   voteCount: z.number().int().nonnegative(),
-  // 정도형에서 5점을 준 표는 두 값 모두에서 빠진다.
-  result: z.object({
-    aCount: z.number().int().nonnegative(),
-    bCount: z.number().int().nonnegative(),
-  }),
+  // 내 사연도 첫 판결을 받기 전에는 결과가 없다.
+  result: browsePollSchema.shape.result,
   visibility: z.enum(['PUBLIC', 'PENDING', 'HIDDEN']),
 });
 export type MyPoll = z.infer<typeof myPollSchema>;
@@ -126,9 +123,15 @@ export const myPollDetailSchema = z.object({
 });
 export type MyPollDetail = z.infer<typeof myPollDetailSchema>['data'];
 
-// 사연 등록 POST /polls. 보상은 아직 항상 null이라 읽지 않는다.
+// 사연 등록 POST /polls. 멱등 재전송이면 보상이 없다.
 export const createPollResponseSchema = z.object({
-  data: z.object({ slug: z.string().min(1), privacyWarning: z.boolean() }),
+  data: z.object({
+    slug: z.string().min(1),
+    privacyWarning: z.boolean(),
+    reward: z
+      .object({ earnedPoints: z.number().int().nonnegative(), levelUp: z.boolean() })
+      .nullish(),
+  }),
 });
 
 // 내 사연 수정 PATCH /polls/{slug}. 화면은 현황을 다시 읽으므로 안내에 쓰는 값만 받는다.
