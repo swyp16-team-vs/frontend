@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useId } from 'react';
+import { useFirstGuide } from '../poll/device-store';
 import { Button } from './button';
 import { ModalOverlay } from './modal-overlay';
 
@@ -67,6 +68,7 @@ const GO = 340,
 
 export function HelpButton() {
   const [open, setOpen] = useState(false);
+  const [, markSeen] = useFirstGuide();
 
   return (
     <>
@@ -83,9 +85,36 @@ export function HelpButton() {
           ?
         </span>
       </button>
-      <HowToUseOverlay open={open} onClose={() => setOpen(false)} />
+      <HowToUseOverlay
+        open={open}
+        onClose={() => {
+          markSeen();
+          setOpen(false);
+        }}
+      />
     </>
   );
+}
+
+// 다른 창(공유 링크의 결과, 로그인 안내 등)이 열려 있으면 닫힐 때까지 기다린다.
+const GUIDE_WAIT_MS = 500;
+
+// 판결 화면에 처음 들어온 기기에 안내를 한 번 연다. 「?」로 이미 봤으면 열지 않는다.
+export function FirstGuide() {
+  const [first, markSeen] = useFirstGuide();
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!first) return;
+    const timer = setInterval(() => {
+      if (document.querySelector('dialog[open]')) return;
+      clearInterval(timer);
+      setReady(true);
+    }, GUIDE_WAIT_MS);
+    return () => clearInterval(timer);
+  }, [first]);
+
+  return <HowToUseOverlay open={first && ready} onClose={markSeen} />;
 }
 
 type CardState = { dx: number; dy: number; opacity: number; entering: boolean };
@@ -109,6 +138,8 @@ export function HowToUseOverlay({ open, onClose }: { open: boolean; onClose: () 
       stopAnim();
       return;
     }
+    // 동작 줄이기를 켠 기기에는 멈춘 그림과 설명만 보여 준다.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     let idx = 0;
     const easeOut = (u: number) => 1 - Math.pow(1 - u, 3);

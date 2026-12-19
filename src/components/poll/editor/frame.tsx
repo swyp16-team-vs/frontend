@@ -44,6 +44,7 @@ export function EditorFrame({
     stale,
     ai,
     busy,
+    checking,
     problem,
     scrollRef,
     headingRef,
@@ -144,9 +145,11 @@ export function EditorFrame({
               </Button>
             )}
             {step === 'form' ? (
-              <Button onClick={onNext}>다음: 이유 선택지 확인</Button>
+              <Button loading={checking} onClick={onNext}>
+                다음: 이유 선택지 확인
+              </Button>
             ) : (
-              <Button disabled={busy !== null} onClick={onConfirm}>
+              <Button disabled={busy !== null} loading={checking} onClick={onConfirm}>
                 {stale ? '바뀐 답으로 이유 만들기' : confirmLabel}
               </Button>
             )}

@@ -5,6 +5,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 // 이 기기에만 남기는 표시(처음 한 번 보는 안내, 신고해서 가린 사연). 서버 기록이 아니다.
 // 저장소가 막혀 있으면 이 화면을 떠날 때까지만 기억한다.
 const HINT = 'court:hint-seen';
+const GUIDE = 'guide:seen';
 const LOGIN_OFFER = 'login:first-vote';
 const REPORTED = 'poll:reported';
 
@@ -35,17 +36,20 @@ function subscribe(notify: () => void) {
 }
 
 // 서버에서는 본 것으로 두어, 이미 본 사람에게 안내가 깜빡이지 않게 한다.
-export function useCourtHint() {
+function useFirstTime(key: string) {
   const seen = useSyncExternalStore(
     subscribe,
-    () => read(HINT) !== null,
+    () => read(key) !== null,
     () => true,
   );
   const dismiss = useCallback(() => {
-    if (read(HINT) === null) write(HINT, '1');
-  }, []);
+    if (read(key) === null) write(key, '1');
+  }, [key]);
   return [!seen, dismiss] as const;
 }
+export const useCourtHint = () => useFirstTime(HINT);
+// 판결 화면에 처음 들어온 기기에 한 번 여는 조작 안내.
+export const useFirstGuide = () => useFirstTime(GUIDE);
 
 // 첫 판결 뒤 로그인 안내. 처음 부를 때만 true다.
 export function takeLoginOffer() {

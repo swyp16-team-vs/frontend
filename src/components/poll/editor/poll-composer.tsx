@@ -128,17 +128,17 @@ function Composer({
     store(isBlank(form) ? null : draftText({ form, slots, generatedFor, request }));
   }, [form, slots, generatedFor, request, done]);
 
-  function next() {
-    if (!valid()) return;
+  async function next() {
+    if (!valid() || !(await editor.passesTextCheck())) return;
     // AI 이유는 회원만 만들 수 있다. 확인 중이면 서버의 401로 판단한다.
     if (account.status === 'guest') setDialog('login');
     else editor.openReasons();
   }
 
-  function review() {
+  async function review() {
     if (!valid()) return;
-    if (stale) void editor.generate();
-    else setDialog('publish');
+    if (!stale) setDialog('publish');
+    else if (await editor.passesTextCheck()) void editor.generate();
   }
 
   async function publish() {

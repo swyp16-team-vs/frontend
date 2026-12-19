@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { suggestReason, suggestReasons } from '@/api/ai/api';
 import { reasonItemRequest, requestSchema } from '@/api/ai/reasons';
 import { ApiError } from '@/api/error';
+import { findProfanity } from '@/api/moderation/api';
+import { textCheckRequest } from '@/api/moderation/text-check';
 import {
   blankReasons,
   editErrors,
@@ -17,6 +19,7 @@ import { useToast } from '../../ui/toast';
 import type { FormErrors } from './fields';
 
 const AI_TIMEOUT_MS = 30_000;
+const CHECK_TIMEOUT_MS = 5_000;
 const DURATION_PASSED = '이미 지난 기한이에요. 더 긴 기한을 골라 주세요';
 
 // 서버가 문제 있는 칸을 알려 줬을 때 그 칸 아래에 보여 줄 문구.
@@ -60,6 +63,7 @@ export function useStoryEditor({
   const [generatedFor, setGeneratedFor] = useState(initial.generatedFor);
   const [ai, setAi] = useState<AiState>('ready');
   const [busy, setBusy] = useState<number | null>(null);
+  const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState('');
   const [rejected, setRejected] = useState<{ fields: Rejected[]; message: string }>({
     fields: [],
@@ -132,13 +136,13 @@ export function useStoryEditor({
     return () => clearTimeout(timer);
   }, [rejected]);
 
-  const signal = () => {
+  const signal = (timeout = AI_TIMEOUT_MS) => {
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
     return {
       own: controller.signal,
-      timed: AbortSignal.any([controller.signal, AbortSignal.timeout(AI_TIMEOUT_MS)]),
+      timed: AbortSignal.any([controller.signal, AbortSignal.timeout(timeout)]),
     };
   };
   const aiRequest = () =>
@@ -150,6 +154,31 @@ export function useStoryEditor({
       body: form.body,
       scope: 'ALL',
     });
+
+  // AI를 부르거나 로그인하러 가기 전에 욕설을 먼저 찾는다. 걸리면 그 칸에 표시하고 false다.
+  // 검사하지 못했으면 막지 않는다. 등록할 때 서버가 같은 검사를 다시 한다.
+  async function passesTextCheck() {
+    if (checking) return false;
+    const { own, timed } = signal(CHECK_TIMEOUT_MS);
+    setChecking(true);
+    try {
+      const fields = await findProfanity(textCheckRequest(form), timed);
+      if (own.aborted) return false;
+      if (!fields.length) return true;
+      return !reject(
+        new ApiError(
+          400,
+          'MODERATION_PROFANITY_DETECTED',
+          undefined,
+          fields.map((field) => ({ field })),
+        ),
+      );
+    } catch {
+      return !own.aborted;
+    } finally {
+      setChecking(false);
+    }
+  }
 
   async function generate() {
     const { own, timed } = signal();
@@ -246,6 +275,7 @@ export function useStoryEditor({
     generatedFor,
     ai,
     busy,
+    checking,
     stale,
     problem,
     setProblem,
@@ -253,6 +283,7 @@ export function useStoryEditor({
     reasonError: (index: number) => (denied.includes(index) ? rejected.message : undefined),
     valid,
     reject,
+    passesTextCheck,
     generate,
     openReasons,
     regenerate,
