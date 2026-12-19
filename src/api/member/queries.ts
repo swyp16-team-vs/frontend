@@ -117,7 +117,10 @@ export function useCreatePoll() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createPoll,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.profile() });
+      return queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() });
+    },
   });
 }
 
@@ -131,6 +134,7 @@ export function useDeletePoll(slug: string) {
   return useMutation({
     mutationFn: () => deletePoll(slug),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.profile() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.me.viewer(slug) });
     },
