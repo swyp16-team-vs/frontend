@@ -66,22 +66,9 @@ const GO = 340,
   IN = 260,
   PAUSE = 260;
 
-// 다른 창(공유 링크의 결과, 로그인 안내 등)이 열려 있으면 닫힐 때까지 기다린다.
-const GUIDE_WAIT_MS = 500;
-
 export function HelpButton() {
   const [open, setOpen] = useState(false);
-  const [first, markSeen] = useFirstGuide();
-
-  useEffect(() => {
-    if (!first) return;
-    const timer = setInterval(() => {
-      if (document.querySelector('dialog[open]')) return;
-      clearInterval(timer);
-      setOpen(true);
-    }, GUIDE_WAIT_MS);
-    return () => clearInterval(timer);
-  }, [first]);
+  const [, markSeen] = useFirstGuide();
 
   return (
     <>
@@ -107,6 +94,27 @@ export function HelpButton() {
       />
     </>
   );
+}
+
+// 다른 창(공유 링크의 결과, 로그인 안내 등)이 열려 있으면 닫힐 때까지 기다린다.
+const GUIDE_WAIT_MS = 500;
+
+// 판결 화면에 처음 들어온 기기에 안내를 한 번 연다. 「?」로 이미 봤으면 열지 않는다.
+export function FirstGuide() {
+  const [first, markSeen] = useFirstGuide();
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!first) return;
+    const timer = setInterval(() => {
+      if (document.querySelector('dialog[open]')) return;
+      clearInterval(timer);
+      setReady(true);
+    }, GUIDE_WAIT_MS);
+    return () => clearInterval(timer);
+  }, [first]);
+
+  return <HowToUseOverlay open={first && ready} onClose={markSeen} />;
 }
 
 type CardState = { dx: number; dy: number; opacity: number; entering: boolean };

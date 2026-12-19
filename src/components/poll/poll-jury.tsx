@@ -22,6 +22,7 @@ import {
   VoteSavedError,
 } from '@/api/vote/api';
 import type { VoteResult } from '@/api/vote/schema';
+import { FirstGuide } from '@/components/ui/how-to-use-overlay';
 import { useToast } from '@/components/ui/toast';
 import { JuryFlow } from './court/flow';
 import { fromPoll } from './court/from-api';
@@ -282,6 +283,8 @@ export function PollJury({ poll }: { poll: PollDetail }) {
           }}
         />
       )}
+      {/* 결과를 먼저 보여 줄 사연인지 확인한 뒤에 안내를 연다. */}
+      {!viewer.isPending && <FirstGuide />}
       {panel === 'opinions' && <OpinionsSheet slug={slug} onClose={() => setPanel(null)} />}
       {panel === 'report' && (
         <ReportSheet

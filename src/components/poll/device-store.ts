@@ -48,7 +48,7 @@ function useFirstTime(key: string) {
   return [!seen, dismiss] as const;
 }
 export const useCourtHint = () => useFirstTime(HINT);
-// 처음 들어온 기기에 한 번 여는 조작 안내.
+// 판결 화면에 처음 들어온 기기에 한 번 여는 조작 안내.
 export const useFirstGuide = () => useFirstTime(GUIDE);
 
 // 첫 판결 뒤 로그인 안내. 처음 부를 때만 true다.
