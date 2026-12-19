@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cardState, shareOfA } from '@/api/poll/feed';
 import { categories, type PollPage } from '@/api/poll/schema';
 import { Pal } from './arena';
-import { deadlineLabel, shares } from './court/model';
+import { deadlineLabel } from './court/model';
 import { ratio } from './court/verdict';
 import { TopicIcon } from './topic-icon';
 
@@ -18,11 +18,7 @@ export function FeedCard({ poll, now }: { poll: PollPage['data'][number]; now: n
   // 서버는 판결하기 전에는 결과를 주지 않는다(null).
   const share = shareOfA(poll);
   const scale = poll.judgeType === 'SCALE';
-  const { aCount = 0, bCount = 0 } = poll.result ?? {};
-  const percent = shares(aCount, bCount);
-  // 정도형의 결과 비율은 평균 점수인데 목록에는 편별 표 수만 온다.
-  // 결과 화면과 다른 숫자가 되지 않게, 그 화면에도 있는 편별 비율을 적는다.
-  const score = share === null ? null : scale ? `${percent}:${100 - percent}` : ratio(share);
+  const score = share === null ? null : ratio(share);
   const category = categories[poll.category];
   const bubble = share === null ? (scale ? '정도형' : '양자택일') : '지금까지';
   return (
@@ -66,7 +62,7 @@ export function FeedCard({ poll, now }: { poll: PollPage['data'][number]; now: n
           <Pal side="b" />
         </div>
         <div className="matchup-track" data-scale={scale}>
-          {share !== null && <i style={{ width: percent + '%' }} />}
+          {share !== null && <i style={{ width: share * 10 + '%' }} />}
         </div>
       </div>
       <div className="service-foot">

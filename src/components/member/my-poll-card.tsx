@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { shareOfA } from '@/api/poll/feed';
+import { ratio } from '@/components/poll/court/verdict';
 import { categories, type MyPoll } from '@/api/poll/schema';
 import { Pal } from '../poll/arena';
 import { deadlineLabel } from '../poll/court/model';
@@ -16,8 +17,8 @@ function Matchup({ poll }: { poll: MyPoll }) {
   const share = shareOfA(poll);
   const scale = poll.judgeType === 'SCALE';
   const lead = share === null || share === 5 ? undefined : share > 5 ? 'a' : 'b';
-  const score = share === null ? (scale ? '?:?' : 'VS') : share + ':' + (10 - share);
-  const bubble = share === null ? (scale ? '0~10' : '양자택일') : poll.closed ? null : '지금까지';
+  const score = share === null ? (scale ? '?:?' : 'VS') : ratio(share);
+  const bubble = share === null ? (scale ? '정도형' : '양자택일') : poll.closed ? null : '지금까지';
   return (
     <div className="my-poll-result" data-lead={lead} data-voted={share !== null}>
       {bubble && <span className="my-poll-bubble">{bubble}</span>}
