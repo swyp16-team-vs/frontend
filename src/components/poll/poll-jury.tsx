@@ -126,7 +126,16 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   });
   const story = fromPoll(current, now);
 
+  function refreshVoteActivity() {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.votesToday() });
+    if (account.status === 'member') {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.profile() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() });
+    }
+  }
+
   function settle(data: VoteResult) {
+    refreshVoteActivity();
     queryClient.setQueryData(queryKeys.me.result(slug), data);
     queryClient.setQueryData(queryKeys.me.viewer(slug), {
       ...current,
@@ -136,6 +145,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   }
   // 판결은 저장됐는데 결과를 아직 못 읽었다. 판결한 상태로 두고 결과는 다시 읽는다.
   function markVoted() {
+    refreshVoteActivity();
     queryClient.setQueryData(queryKeys.me.viewer(slug), { ...current, viewerState: 'VOTED' });
     queryClient.invalidateQueries({ queryKey: queryKeys.me.result(slug) });
   }
@@ -272,7 +282,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
       {offer && (
         <LoginPrompt
           eyebrow="첫 판결 완료"
-          note="30분 안에 로그인하면 방금 한 판결 포인트를 받아요."
+          note="로그인 후 참여한 판결부터 포인트가 쌓여요."
           href={buildKakaoStartUrl({
             returnTo: '/polls/' + encodeURIComponent(slug) + '/result',
             fromFirstVote: true,

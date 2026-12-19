@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { ratio } from '../src/components/poll/court/verdict.ts';
 import assert from 'node:assert/strict';
 import { cardState, feedHref, feedParams, shareOfA, visiblePolls } from '../src/api/poll/feed.ts';
 
@@ -65,4 +66,12 @@ test('결과가 공개되지 않았거나 표가 없으면 비율을 만들지 �
   assert.equal(share(3, { aCount: 0, bCount: 3 }), 0);
   // 정도형에서 모두 5점을 주면 편별 표가 없다.
   assert.equal(share(2, { aCount: 0, bCount: 0 }), 5);
+});
+
+test('판결 수와 무관하게 목록과 상세가 같은 10점 비율을 표시한다', () => {
+  for (const aCount of [0, 4, 5, 10]) {
+    const bCount = 10 - aCount;
+    const score = shareOfA({ voteCount: 4, result: { aCount, bCount } });
+    assert.equal(ratio(score), `${aCount}:${bCount}`);
+  }
 });

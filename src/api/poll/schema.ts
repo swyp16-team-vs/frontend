@@ -29,7 +29,7 @@ const browsePollSchema = commonPollSchema.extend({
   judgeType: judgeTypeSchema,
   voteCount: z.number().int().nonnegative(),
   viewerState: viewerStateSchema,
-  // 투표 전에는 결과를 공개하지 않아 null이다. 정도형 5점 표는 두 값 모두에서 빠진다.
+  // 투표 전에는 결과를 공개하지 않아 null이다. 공개된 두 값은 A:B의 10점 기준 비율이다.
   result: z
     .object({ aCount: z.number().int().nonnegative(), bCount: z.number().int().nonnegative() })
     .nullable(),
