@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
+import { openDialog } from './dialog-session';
 import { overlayHistory } from './overlay-history';
 import './overlay.css';
 
@@ -63,6 +64,7 @@ export function ModalOverlay({
   ...props
 }: ModalOverlayProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const session = useRef<ReturnType<typeof openDialog>>(null);
   const backdropPress = useRef(false);
   // 뒤로 가기는 Esc와 같은 규칙으로 닫는다.
   const goBack = useEffectEvent(() => onDismiss('escape'));
@@ -78,14 +80,15 @@ export function ModalOverlay({
     const active = dialog.ownerDocument.activeElement;
     const trigger = returnFocusRef?.current ?? (active instanceof HTMLElement ? active : null);
 
-    dialog.showModal();
+    const opened = openDialog(dialog);
+    session.current = opened;
     dialog
       .querySelector<HTMLElement>('[data-overlay-initial-focus]')
       ?.focus({ preventScroll: true });
 
     return () => {
       backdropPress.current = false;
-      dialog.close();
+      opened.release();
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [open, returnFocusRef]);
@@ -104,10 +107,8 @@ export function ModalOverlay({
       }}
       onClose={(event) => {
         // 안드로이드의 뒤로 가기처럼 cancel로 막을 수 없이 닫힌 경우. 닫아도 되는지는 여는 쪽이 정한다.
-        const dialog = event.currentTarget;
-        if (event.target !== dialog || !open || dialog.open) return;
-        dialog.showModal();
-        onDismiss('escape');
+        if (event.target !== event.currentTarget || !open) return;
+        if (session.current?.reopen()) onDismiss('escape');
       }}
       onPointerDown={(event) => {
         backdropPress.current = event.target === event.currentTarget;
