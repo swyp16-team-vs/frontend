@@ -13,6 +13,7 @@ import {
   nextPollSchema,
   todayVoteCountSchema,
   myPollListSchema,
+  createPollResponseSchema,
 } from '../src/api/poll/schema.ts';
 
 const meta = { totalCount: 0, nextCursor: null, hasNext: false };
@@ -181,6 +182,8 @@ test('내 사연 목록은 상태별 개수와 공개 상태를 읽는다', () =
     meta: { page: 0, size: 10, totalElements: 1, openCount: 1, closedCount: 0, hasNext: false },
   };
   assert.equal(myPollListSchema.parse(list).data[0].visibility, 'PENDING');
+  const empty = { ...list.data[0], voteCount: 0, result: null };
+  assert.equal(myPollListSchema.parse({ ...list, data: [empty] }).data[0].result, null);
   const negative = { ...list, meta: { ...list.meta, openCount: -1 } };
   assert.equal(myPollListSchema.safeParse(negative).success, false);
 });
@@ -203,4 +206,17 @@ test('하루 판결 건수는 명세의 data.voteCount를 읽고 음수·옛 필
   assert.equal(todayVoteCountSchema.parse({ data: { voteCount: 0 } }).data.voteCount, 0);
   assert.equal(todayVoteCountSchema.safeParse({ data: { voteCount: -1 } }).success, false);
   assert.equal(todayVoteCountSchema.safeParse({ data: { count: 785 } }).success, false);
+});
+
+test('등록 보상은 서버 값을 쓰고 재전송 때는 다시 지급된 것으로 읽지 않는다', () => {
+  const data = { slug: 'mine', privacyWarning: false };
+  const reward = { earnedPoints: 12, levelUp: false };
+  assert.deepEqual(
+    createPollResponseSchema.parse({ data: { ...data, reward } }).data.reward,
+    reward,
+  );
+  assert.equal(
+    createPollResponseSchema.parse({ data: { ...data, reward: null } }).data.reward,
+    null,
+  );
 });
