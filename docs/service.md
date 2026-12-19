@@ -52,6 +52,8 @@
 ## 공통 화면
 
 - 시트·대화상자를 연 채 뒤로 가면 맨 위 창만 닫힌다. [ModalOverlay](../src/components/ui/modal-overlay.tsx)를 쓰면 따로 할 일이 없고, Esc와 같은 규칙(`onDismiss('escape')`)을 따른다. 방문 기록은 [overlay-history](../src/components/ui/overlay-history.ts)가 맡는다. Next 라우터보다 먼저 등록돼야 해서 `instrumentation-client.ts`에서 부른다. 공유 링크의 결과처럼 사용자가 열지 않은 창은 기록을 쌓지 않는다.
+- 페이지를 옮겨도 Next가 이전 화면을 지우지 않고 숨겨 둔다(`cacheComponents`). 화면 상태와 열린 창이 남으므로, 숨겨질 때 닫은 창을 다시 열지 않게 [dialog-session](../src/components/ui/dialog-session.ts)이 구별한다. 다시 열면 보이지 않는 창이 페이지 전체의 클릭을 막는다.
+- 처음 들어온 기기에는 GNB 「?」의 조작 안내가 자동으로 한 번 열린다(`localStorage`의 `guide:seen`). 다른 창이 열려 있으면 닫힌 뒤에 나온다.
 - 불러오는 동안에는 [Skeleton](../src/components/ui/skeleton.tsx)으로 내용의 자리를 보여 준다. 문구는 화면 낭독기에만 읽힌다.
 - 판결할 사연을 받지 못한 채 연결이 끊기면 「연결이 끊겼어요」를 보이고, 다시 연결되면 이어서 불러온다. 이미 받은 카드는 그대로 두고 토스트로 알린다.
 - 없는 주소는 404다. 없는 사연(`/polls/{slug}`)은 화면이 먼저 전송돼 상태 코드가 200이고, 안내와 `noindex`만 들어간다.
