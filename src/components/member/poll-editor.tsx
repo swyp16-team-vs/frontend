@@ -85,18 +85,18 @@ export function PollEditor({
   const { form, slots, stale, valid, showToast, setProblem, reject } = editor;
   const { patch, contentChanged, changed } = editChanges(before, form);
 
-  function next() {
+  async function next() {
     if (!valid()) return;
     if (!changed) showToast('바뀐 내용이 없어요');
     else if (!contentChanged) setDialog('save');
-    else editor.openReasons();
+    else if (await editor.passesTextCheck()) editor.openReasons();
   }
 
-  function review() {
+  async function review() {
     if (!valid()) return;
     if (!changed) showToast('바뀐 내용이 없어요');
-    else if (stale) void editor.generate();
-    else setDialog('save');
+    else if (!stale) setDialog('save');
+    else if (await editor.passesTextCheck()) void editor.generate();
   }
 
   async function save() {
