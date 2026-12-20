@@ -6,16 +6,14 @@ export function ServiceFooter() {
   return (
     <footer className="service-footer">
       <Image src="/brand.png" width={536} height={151} alt="몇대몇" unoptimized />
-      {policyLinks && (
-        <nav aria-label="서비스 정책">
-          {Object.entries(policyLinks).map(([name, href]) => (
-            <a href={href} key={href} target="_blank" rel="noopener noreferrer">
-              {name}
-              <span className="sr-only"> (새 창)</span>
-            </a>
-          ))}
-        </nav>
-      )}
+      <nav aria-label="서비스 정책">
+        {Object.entries(policyLinks).map(([name, href]) => (
+          <a href={href} key={href} target="_blank" rel="noopener noreferrer">
+            {name}
+            <span className="sr-only"> (새 창)</span>
+          </a>
+        ))}
+      </nav>
       <p>
         판결 결과는 사람들의 의견과 AI의 해석이에요.
         <br />
