@@ -103,6 +103,9 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   // 로그인 안내를 닫으면 이어서 할 일.
   const [offer, setOffer] = useState<{ then?: () => void } | null>(null);
 
+  // Next는 떠난 화면을 숨겨 두었다가 다시 보여 준다. 「모두 봤어요」가 남아 있지 않게 떠날 때 되돌린다.
+  useEffect(() => () => setFinished(false), []);
+
   // 이미 받은 카드는 그대로 두고 알리기만 한다. 고른 값과 적은 의견을 지킨다.
   useEffect(
     () =>
