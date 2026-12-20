@@ -31,7 +31,7 @@ const scaleResult = {
   humanResult: {
     result: { A: 7, B: 3 },
     sideCounts: { A: 81, B: 10, NEUTRAL: 9 },
-    sidePercentages: { A: 81.0, B: 10.0, NEUTRAL: 9.0 },
+    sidePercentages: { A: 89.0, B: 11.0, NEUTRAL: 9.0 },
     distribution: [1, 1, 1, 2, 5, 9, 25, 26, 16, 10, 4],
   },
   myVote: {
@@ -233,4 +233,15 @@ test('작성 시각은 방금 전·분·시간·일 전으로 보여 준다', ()
     [ago(10_000), ago(5 * 60_000), ago(3 * 3_600_000), ago(50 * 3_600_000)],
     ['방금 전', '5분 전', '3시간 전', '2일 전'],
   );
+});
+
+test('정도형 전원 중립이면 A와 B를 모두 0%로 표시한다', () => {
+  const view = fromVoteResult(
+    {
+      ...scaleResult,
+      humanResult: { ...scaleResult.humanResult, sideCounts: { A: 0, B: 0, NEUTRAL: 100 } },
+    },
+    now,
+  );
+  assert.deepEqual([view.aPct, view.bPct, view.tie], [0, 0, 100]);
 });

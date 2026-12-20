@@ -226,6 +226,10 @@ let seen = false;
 let notified = false;
 const badgePath = '/api/v1/rewards/me/badges';
 export const memberHandlers = [
+  http.post('/api/v1/rewards/me/points/toasts/claim', ({ request }) => {
+    if (signedOut(request)) return unauthorized();
+    return HttpResponse.json({ data: { toasts: mockPoints.toasts.splice(0) } });
+  }),
   http.get(badgePath, ({ request }) => {
     if (signedOut(request)) return unauthorized();
     const badges = samples.map(([category, name, hint, description], i) => ({

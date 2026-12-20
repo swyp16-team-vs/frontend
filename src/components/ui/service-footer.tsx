@@ -1,3 +1,4 @@
+import { AnalyticsChoice } from './analytics-choice';
 import Image from 'next/image';
 import { policyLinks } from '@/lib/policies';
 import './service-footer.css';
@@ -14,6 +15,7 @@ export function ServiceFooter() {
           </a>
         ))}
       </nav>
+      <AnalyticsChoice />
       <p>
         판결 결과는 사람들의 의견과 AI의 해석이에요.
         <br />
