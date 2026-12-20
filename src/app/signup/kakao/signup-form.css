@@ -35,7 +35,10 @@
   block-size: var(--space-5);
   accent-color: var(--color-ink);
 }
-.signup-consent button {
+.signup-consent a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
   flex: none;
   min-inline-size: var(--size-hit);
   min-block-size: var(--size-hit);

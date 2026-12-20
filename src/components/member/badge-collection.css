@@ -1,0 +1,57 @@
+.badge-preview,
+.badge-grid {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.badge-emblem {
+  background: url('/badges.svg') no-repeat;
+  background-size: 800% 700%;
+  display: block;
+  inline-size: min(100%, calc(var(--space-12) * 2));
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.badge-preview {
+  min-block-size: var(--size-hit);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-fill-soft);
+}
+.badge-new {
+  margin-inline-end: var(--space-2);
+  font: var(--type-caption-bold);
+  color: var(--color-status-danger);
+}
+.badge-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+}
+.badge-group h3 {
+  font: var(--type-title-xs);
+  margin-block: var(--space-3);
+}
+.badge-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.badge-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--color-fill-soft);
+  color: var(--color-text-2);
+  font: var(--type-caption);
+  border-radius: var(--radius-md);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.badge-grid button[data-earned='true'] {
+  background: color-mix(in srgb, var(--illustration-mustard) 15%, var(--color-surface));
+  color: var(--color-text-1);
+  font: var(--type-caption-bold);
+}

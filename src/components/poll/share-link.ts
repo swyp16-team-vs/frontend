@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/lib/analytics';
 import { useState } from 'react';
 import { ApiError } from '@/api/error';
 import { useShareToken } from '@/api/member/queries';
@@ -33,6 +34,7 @@ export function useShareLink(slug: string, showToast: (text: string) => void) {
     link.catch(() => (hidden = true));
     try {
       await copyLater(link);
+      track('share_copied');
       showToast('링크를 복사했어요');
     } catch {
       showToast(
