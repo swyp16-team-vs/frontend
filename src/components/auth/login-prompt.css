@@ -1,5 +1,6 @@
 .login-prompt p {
   text-align: center;
+  text-wrap: balance;
 }
 .login-prompt-eyebrow {
   color: var(--color-text-3);
