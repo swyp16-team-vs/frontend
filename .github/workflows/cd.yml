@@ -89,11 +89,13 @@ jobs:
       # ========================================
       - name: Docker 이미지 Build
         env:
+          GA_ID: ${{ vars.PROD_NEXT_PUBLIC_GA_ID }}
           IMAGE_URI: ${{ steps.image.outputs.uri }}
         run: |
           docker build \
             --platform linux/amd64 \
             --build-arg "NEXT_PUBLIC_SITE_URL=${{ vars.PROD_NEXT_PUBLIC_SITE_URL }}" \
+            --build-arg "NEXT_PUBLIC_GA_ID=$GA_ID" \
             -t "$IMAGE_URI" .
 
       # ========================================
