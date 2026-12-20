@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { mockGuest } from '../session';
+import { mockGuest, mockPoints } from '../session';
 import { OTHER_REASON } from './poll';
 
 const member = {
@@ -7,9 +7,13 @@ const member = {
   imgProfile: 3,
   level: 4,
   levelName: '노련한 배심원',
-  totalPoints: 837,
+  get totalPoints() {
+    return mockPoints.total;
+  },
   nextLevelName: '명판관',
-  pointsToNextLevel: 463,
+  get pointsToNextLevel() {
+    return 1300 - mockPoints.total;
+  },
 };
 
 const hours = (value: number) => new Date(Date.now() + value * 3_600_000).toISOString();
@@ -252,9 +256,19 @@ export const memberHandlers = [
     const key = request.headers.get('Idempotency-Key') ?? '';
     const raw = await request.text();
     const { title, category, judgeType, duration, reasonOptions, ...text } = JSON.parse(raw);
-    const reply = (slug: string) =>
+    const reply = (slug: string, earnedPoints?: number) =>
       HttpResponse.json(
-        { data: { slug, privacyWarning: /01\d-?\d{4}-?\d{4}/.test(raw), reward: null } },
+        {
+          data: {
+            slug,
+            privacyWarning: /01\d-?\d{4}-?\d{4}/.test(raw),
+            // 같은 키로 다시 보낸 요청에는 보상이 없다.
+            reward:
+              earnedPoints === undefined
+                ? null
+                : { earnedPoints, levelUp: false, unlockedBadges: [] },
+          },
+        },
         { status: 201 },
       );
     const sent = created.get(key);
@@ -285,7 +299,10 @@ export const memberHandlers = [
       aiRetries: 3,
       reasonOptions: withOther(reasonOptions, judgeType),
     });
-    return reply(slug);
+    // 하루 두 번째 사연까지만 20점을 준다.
+    const earned = created.size <= 2 ? 20 : 0;
+    mockPoints.total += earned;
+    return reply(slug, earned);
   }),
 
   // 내 정보 조회

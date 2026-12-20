@@ -334,8 +334,12 @@ function MyReasons({ mine }: { mine: NonNullable<Tally['mine']> }) {
             <li
               key={reason}
               className={cn(
-                'text-label-sm-semi text-selected-text inline-flex h-8.5 items-center rounded-full px-3.25',
-                mine.side ? pinBg[mine.side] : 'bg-selected-bg',
+                'text-label-sm-semi inline-flex min-h-8.5 max-w-full items-center rounded-[--spacing(4.25)] px-3.25 py-2 leading-[1.35] wrap-anywhere break-keep',
+                // 편 색 바탕은 라이트·다크가 같아 글자도 늘 흰색이다.
+                mine.side
+                  ? pinBg[mine.side] +
+                      ' text-[light-dark(var(--color-text-inverse),var(--color-text-1))]'
+                  : 'bg-selected-bg text-selected-text',
               )}
             >
               {reason}
@@ -356,16 +360,18 @@ function ReasonRows({ rows }: { rows: { body: string; pct: number | null }[] }) 
     <ul className="flex flex-col gap-2.5">
       {rows.map(({ body, pct }, i) => (
         <li key={i}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-1.5">
+          <div className="flex items-start justify-between gap-2">
+            <span className="flex min-w-0 items-start gap-1.5">
               {i === top && (
                 <b className="bg-selected-bg text-chip-strong text-surface inline-flex h-4.25 shrink-0 items-center rounded-full px-2">
                   최다
                 </b>
               )}
-              <span className="text-label-sm-strong text-ink truncate">{body}</span>
+              <span className="text-label-sm-strong text-ink leading-[1.35] wrap-anywhere break-keep">
+                {body}
+              </span>
             </span>
-            <span className="font-num text-text-3 text-[length:var(--text-caption)] opacity-80">
+            <span className="font-num text-text-3 shrink-0 text-[length:var(--text-caption)] leading-[calc(var(--text-label-sm-strong)*1.35)] opacity-80">
               {pct === null ? '—' : Math.round(pct) + '%'}
             </span>
           </div>

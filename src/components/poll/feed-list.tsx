@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { apiFetch } from '@/api/fetch';
 import { queryKeys } from '@/api/keys';
 import { feedHref, feedParams, visiblePolls, type FeedFilter } from '@/api/poll/feed';
+import { getAllPolls } from '@/api/vote/api';
 import { categories, pollListSchema, type PollPage } from '@/api/poll/schema';
 import { useReportedList } from './device-store';
 import { FeedCard } from './feed-card';
@@ -34,6 +35,19 @@ export function FeedList({
   const { data, meta } = mine.data ?? page;
   const now = mine.data ? mine.dataUpdatedAt : renderedAt;
   const polls = visiblePolls(data, { open, reported, now });
+  // 한 쪽에 다 들어오면 보이는 카드가 곧 개수다. 여러 쪽이고 빼야 할 사연이 있으면 끝까지 읽어 센다.
+  const complete = !cursor && !meta.hasNext;
+  const all = useQuery({
+    queryKey: queryKeys.me.feedAll({ category, open }),
+    queryFn: () => getAllPolls({ category, open }),
+    enabled: !complete && (open || reported.length > 0),
+    staleTime: 0,
+  });
+  const counted = complete
+    ? polls
+    : all.data && visiblePolls(all.data, { open, reported, now: all.dataUpdatedAt });
+  // 아직 세지 못했으면 필터에서는 개수를 적지 않고, 전체에서는 서버의 개수를 쓴다.
+  const count = counted ? counted.length : open ? null : meta.totalCount;
   const next = meta.hasNext && meta.nextCursor !== cursor ? meta.nextCursor : null;
 
   return (
@@ -42,8 +56,7 @@ export function FeedList({
         <h2 id="feed-list-title" className="sr-only">
           {category ? categories[category] + ' 사연' : '전체 사연'}
         </h2>
-        {/* 필터를 켜면 서버의 개수에 판결한 사연이 섞여 있어 적지 않는다. */}
-        <span>{open ? '최신순' : meta.totalCount.toLocaleString('ko-KR') + '개 · 최신순'}</span>
+        <span>{count === null ? '최신순' : count.toLocaleString('ko-KR') + '개 · 최신순'}</span>
       </div>
       {polls.length ? (
         <ul className="service-grid">

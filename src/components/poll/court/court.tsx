@@ -671,16 +671,17 @@ export function CourtHint({ binary }: { binary: boolean }) {
 }
 
 // 판결 확인 창의 이유 고르기. 기운 쪽 편 색으로 칠하고, 5:5와 정도형 공통 이유는 회색이다.
+// 글이 길면 줄을 바꾼다. 모서리는 한 줄 높이의 절반이라 한 줄이면 알약, 여러 줄이어도 글자를 깎지 않는다.
 const reasonClass =
-  'relative inline-flex h-9 items-center rounded-full px-3 text-label-sm-semi text-ink after:absolute after:-inset-1 after:content-[""] aria-pressed:text-label-sm-strong';
+  'relative inline-flex min-h-9 max-w-full items-center rounded-[--spacing(4.5)] px-3 py-2 text-left text-label-sm-semi leading-[1.35] break-keep wrap-anywhere text-ink after:absolute after:-inset-1 after:content-[""] aria-pressed:text-label-sm-strong';
 const reasonTone = {
-  A: 'bg-[color-mix(in_srgb,var(--color-brand-a)_14%,var(--color-surface))] aria-pressed:bg-brand-a-sel aria-pressed:text-selected-text',
-  B: 'bg-[color-mix(in_srgb,var(--color-brand-b)_16%,var(--color-surface))] aria-pressed:bg-brand-b-sel aria-pressed:text-selected-text',
+  A: 'bg-[color-mix(in_srgb,var(--color-brand-a)_14%,var(--color-surface))] aria-pressed:bg-brand-a-sel aria-pressed:text-[light-dark(var(--color-text-inverse),var(--color-text-1))]',
+  B: 'bg-[color-mix(in_srgb,var(--color-brand-b)_16%,var(--color-surface))] aria-pressed:bg-brand-b-sel aria-pressed:text-[light-dark(var(--color-text-inverse),var(--color-text-1))]',
   none: 'bg-fill-soft aria-pressed:bg-selected-bg aria-pressed:text-selected-text',
 };
 const otherTone = {
-  A: 'aria-pressed:bg-brand-a-sel aria-pressed:text-selected-text',
-  B: 'aria-pressed:bg-brand-b-sel aria-pressed:text-selected-text',
+  A: 'aria-pressed:bg-brand-a-sel aria-pressed:text-[light-dark(var(--color-text-inverse),var(--color-text-1))]',
+  B: 'aria-pressed:bg-brand-b-sel aria-pressed:text-[light-dark(var(--color-text-inverse),var(--color-text-1))]',
   none: 'aria-pressed:bg-selected-bg aria-pressed:text-selected-text',
 };
 

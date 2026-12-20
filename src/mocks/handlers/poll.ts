@@ -1,4 +1,5 @@
 import { http, HttpResponse, passthrough } from 'msw';
+import { mockGuest, mockPoints } from '../session';
 import { voteRequestSchema, type VoteRequest } from '@/api/vote/schema';
 
 // 판결 API(투표 제출·결과·기타 의견·패스)와 사연 신고를 BE 구현과 같은 형태로 돌려주는 예시 응답이다.
@@ -425,6 +426,12 @@ export const pollHandlers = [
     if (parsed.data.otherOpinion?.includes('차단'))
       return problem(422, 'VOTE_OTHER_OPINION_REJECTED', '기타 의견에 쓸 수 없는 표현이 있어요.');
     ballots.set(slug, parsed.data);
+    // 회원만 쌓인다. 응답에는 적립 포인트가 없다.
+    if (!mockGuest() && request.headers.has('Authorization')) {
+      const { fullRead, reasonPublicIds, otherOpinion } = parsed.data;
+      mockPoints.total +=
+        5 + (fullRead ? 2 : 0) + (reasonPublicIds?.length ? 2 : 0) + (otherOpinion ? 3 : 0);
+    }
     return HttpResponse.json({ data: result(slug, seed) }, { status: 201 });
   }),
   http.post('*/api/v1/polls/:slug/passes', ({ params }) => {

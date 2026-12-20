@@ -19,6 +19,27 @@
   text-wrap: balance;
   word-break: keep-all;
 }
+/* 포인트 알림: 동전 + 굵은 포인트 + 옅은 이유 (Figma 44:25) */
+.ui-toast:has(> img) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* 그림 38px 안의 동전은 26px이고 나머지는 그림자라, 그림자만큼 자리를 줄인다. */
+.ui-toast > img {
+  flex-shrink: 0;
+  margin: calc(var(--space-1) * -1) calc(var(--space-3) / -2) calc(var(--space-2) * -1);
+}
+.ui-toast > b {
+  font: var(--type-label-strong);
+  letter-spacing: var(--type-label-strong-ls);
+  white-space: nowrap;
+}
+.ui-toast > small {
+  opacity: 0.7;
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-ls);
+}
 @media (prefers-reduced-motion: no-preference) {
   .ui-toast {
     animation: ui-toast-enter var(--duration-sheet) var(--easing-sheet) both;
