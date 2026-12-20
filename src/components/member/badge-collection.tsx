@@ -124,13 +124,14 @@ export function BadgeCollection() {
           <Emblem key={b.badgeId} badge={b} />
         ))}
       </button>
-      {toast}
+      {!open && !selected && toast}
       <BottomSheet
         title={`배지 ${earnedCount}/${totalCount}`}
         open={open}
         onClose={() => setOpen(false)}
         returnFocusRef={trigger}
       >
+        {!selected && toast}
         <p className="my-note">
           받은 배지 {earnedCount}개 · 잠긴 배지 {totalCount - earnedCount}개
         </p>
@@ -196,6 +197,7 @@ export function BadgeCollection() {
           onConfirm={() => select(null)}
           returnFocusRef={tile}
         >
+          {toast}
           <Emblem badge={selected} />
         </ConfirmDialog>
       )}

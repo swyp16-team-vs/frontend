@@ -430,13 +430,25 @@ export function OpinionList({
   onReport?: (item: Opinion) => void;
 }) {
   const hidden = useHiddenOpinions();
+  const reportedId = useRef<string | null>(null);
   const [target, setTarget] = useState('');
   return (
     <>
       <ul>
         {items.map((item, i) =>
           item.id && hidden.includes(item.id) ? (
-            <li key={item.id} role="status" className="text-caption-regular text-text-3 py-3">
+            <li
+              key={item.id}
+              tabIndex={-1}
+              ref={(node) => {
+                if (node && reportedId.current === item.id) {
+                  reportedId.current = null;
+                  requestAnimationFrame(() => node.focus({ preventScroll: true }));
+                }
+              }}
+              role="status"
+              className="text-caption-regular text-text-3 py-3"
+            >
               신고한 의견을 가렸어요.
             </li>
           ) : (
@@ -480,6 +492,7 @@ export function OpinionList({
           targetId={target}
           onClose={() => setTarget('')}
           onReported={() => {
+            reportedId.current = target;
             hideOpinion(target);
             setTarget('');
           }}

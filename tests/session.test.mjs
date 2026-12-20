@@ -74,3 +74,20 @@ test('로그아웃은 갱신을 새로 시작하지 않는다', async () => {
   await session.request('/auth/logout', { method: 'POST' });
   assert.deepEqual(calls, ['/auth/logout']);
 });
+
+test('다른 탭에서 계정을 바꾸면 기존 화면의 배지 처리를 새 계정으로 재시도하지 않는다', async () => {
+  const token = (sub) =>
+    'test.' + Buffer.from(JSON.stringify({ sub })).toString('base64url') + '.test';
+  let member = '1';
+  const { session, calls } = setup((path) =>
+    path === '/auth/refresh' ? issued(token(member)) : json(401),
+  );
+  await assert.rejects(session.request('/rewards/me/badges/seen', { method: 'POST' }), {
+    status: 401,
+  });
+  member = '2';
+  await assert.rejects(session.request('/rewards/me/badges/toasts/claim', { method: 'POST' }), {
+    message: 'ACCOUNT_CHANGED',
+  });
+  assert(!calls.some((call) => call.includes(token('2'))));
+});
