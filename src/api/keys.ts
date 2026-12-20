@@ -6,6 +6,8 @@ export const queryKeys = {
 
   me: {
     feed: (filter?: unknown) => ['me', 'feed', filter] as const,
+    // 개수를 세려고 끝까지 읽은 목록.
+    feedAll: (filter?: unknown) => ['me', 'feed', 'all', filter] as const,
     viewer: (slug: string) => ['me', 'viewer', slug] as const,
     // 판결 탭이 처음 보여 줄 사연.
     court: () => ['me', 'court'] as const,

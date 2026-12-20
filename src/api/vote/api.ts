@@ -1,6 +1,7 @@
 import { ApiError } from '../error';
 import { apiFetch } from '../fetch';
-import { nextPollSchema, pollDetailSchema, pollListSchema } from '../poll/schema';
+import { feedParams, type FeedFilter } from '../poll/feed';
+import { nextPollSchema, pollDetailSchema, pollListSchema, type PollPage } from '../poll/schema';
 import {
   otherOpinionsSchema,
   voteRequestSchema,
@@ -62,16 +63,32 @@ export async function getNextPollFor(slug: string) {
     .data;
 }
 
-// 판결 탭의 첫 사연. 마감 전 사연을 최신순으로 훑어 아직 판결하지 않은 것을 고른다.
-export async function getVotableSlug(skip: (slug: string) => boolean) {
-  const params = new URLSearchParams({ openOnly: 'true', size: '20' });
+// 목록을 최신순으로 끝까지 한 쪽씩 읽는다.
+async function* pollPages(filter: FeedFilter) {
+  const params = new URLSearchParams(feedParams({ category: filter.category, open: filter.open }));
+  params.set('size', '20');
   for (;;) {
     const { data, meta } = pollListSchema.parse(
       await apiFetch<unknown>('/polls?' + params, { cache: 'no-store' }),
     );
-    const found = data.find((poll) => poll.viewerState === 'VOTABLE' && !skip(poll.slug));
-    if (found) return found.slug;
-    if (!meta.nextCursor || meta.nextCursor === params.get('cursor')) return null;
+    yield data;
+    if (!meta.nextCursor || meta.nextCursor === params.get('cursor')) return;
     params.set('cursor', meta.nextCursor);
   }
+}
+
+// 판결 탭의 첫 사연. 마감 전 사연 가운데 아직 판결하지 않은 것을 고른다.
+export async function getVotableSlug(skip: (slug: string) => boolean) {
+  for await (const page of pollPages({ open: true })) {
+    const found = page.find((poll) => poll.viewerState === 'VOTABLE' && !skip(poll.slug));
+    if (found) return found.slug;
+  }
+  return null;
+}
+
+// 화면에 보이는 개수를 세는 데 쓴다. 서버의 totalCount는 판결한 사연과 이 기기에서 가린 사연을 빼지 않는다.
+export async function getAllPolls(filter: FeedFilter) {
+  const all: PollPage['data'] = [];
+  for await (const page of pollPages(filter)) all.push(...page);
+  return all;
 }
