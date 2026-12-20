@@ -349,8 +349,11 @@ export const pollHandlers = [
   http.post('*/api/v1/reports', async ({ request }) => {
     const { targetType, targetId } = (await request.clone().json()) as Record<string, string>;
     if (!targetId?.startsWith('msw-')) return passthrough();
-    // 기타 의견 신고는 BE가 아직 받지 않는다.
-    if (targetType !== 'POLL' || !seeds[targetId])
+    if (
+      targetType === 'OPINION'
+        ? !targetId.includes('-r')
+        : targetType !== 'POLL' || !seeds[targetId]
+    )
       return problem(404, 'REPORT_TARGET_NOT_FOUND', '신고할 수 없는 대상이에요.');
     return HttpResponse.json(
       { data: { targetType, targetId, reportedAt: new Date().toISOString() } },

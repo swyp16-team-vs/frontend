@@ -7,6 +7,7 @@ import { useMyRecord } from '@/api/member/queries';
 import { HowToUseOverlay } from '../ui/how-to-use-overlay';
 import { Bars, Skeleton } from '../ui/skeleton';
 import { AccountGate, LoadError } from './account-gate';
+import { BadgeCollection } from './badge-collection';
 import { Chevron } from './chevron';
 import { MyPollCard } from './my-poll-card';
 import { ProfileCard } from './profile-card';
@@ -119,6 +120,7 @@ export function MyPage() {
             </div>
             <Record />
           </section>
+          <BadgeCollection />
           <Settings />
         </>
       )}

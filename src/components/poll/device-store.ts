@@ -7,6 +7,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 const HINT = 'court:hint-seen';
 const GUIDE = 'guide:seen';
 const LOGIN_OFFER = 'login:first-vote';
+const OPINIONS = 'opinion:reported';
 const REPORTED = 'poll:reported';
 
 const memory = new Map<string, string>();
@@ -77,11 +78,17 @@ export function useReported(slug: string) {
     () => false,
   );
 }
-export function useReportedList() {
+export function hideOpinion(id: string) {
+  const ids = reported(read(OPINIONS));
+  if (!ids.includes(id)) write(OPINIONS, JSON.stringify([...ids, id]));
+}
+export function useReportedList(key = REPORTED) {
   const raw = useSyncExternalStore(
     subscribe,
-    () => read(REPORTED),
+    () => read(key),
     () => null,
   );
   return useMemo(() => reported(raw), [raw]);
 }
+
+export const useHiddenOpinions = () => useReportedList(OPINIONS);
