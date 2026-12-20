@@ -13,7 +13,7 @@ function Content({ text }: { text: string }) {
   return (
     <>
       <Image src="/icons/coin.svg" width={38} height={38} alt="" unoptimized />
-      <b>{point.amount}</b> <small>{point.reason}</small>
+      <b>{point.amount}</b> {point.reason && <small>{point.reason}</small>}
     </>
   );
 }
