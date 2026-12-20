@@ -35,7 +35,7 @@ import { Gone, goneFromCode, type GoneReason } from './gone';
 import { CourtLoading } from './loading';
 import { ReportSheet } from './report-sheet';
 import { track } from '@/lib/analytics';
-import { pointText } from '@/lib/points';
+import { updatedPointBalance } from '@/lib/points';
 import { useShareLink } from './share-link';
 
 // 상세는 404여도 한 번 더 읽는다. 개발 서버에서는 첫 화면의 요청이 MSW 준비보다 먼저 나가
@@ -132,12 +132,13 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   });
   const story = fromPoll(current, now);
 
-  // 판결 응답에는 적립 포인트가 없어, 판결 전후의 총 포인트 차이를 알린다.
+  // 출석·공유 등 다른 적립이 섞일 수 있어 판결 보상으로 단정하지 않는다.
   async function refreshPoints(before: number, announce: boolean) {
     const queryKey = queryKeys.me.profile();
     await queryClient.invalidateQueries({ queryKey });
     const after = queryClient.getQueryData<MemberProfile>(queryKey)?.data.totalPoints ?? before;
-    if (announce && after > before) showToast(pointText(after - before, '판결'));
+    const message = updatedPointBalance(before, after);
+    if (announce && message) showToast(message);
   }
 
   function refreshVoteActivity(announce: boolean) {
@@ -301,7 +302,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
       {offer && (
         <LoginPrompt
           eyebrow="첫 판결 완료"
-          note="로그인 후 참여한 판결부터 포인트가 쌓여요."
+          note="첫 판결 후 30분 안에 로그인하면 이번 판결 포인트도 받을 수 있어요. 계정당 한 번만 가능해요."
           href={buildKakaoStartUrl({
             returnTo: '/polls/' + encodeURIComponent(slug) + '/result',
             fromFirstVote: true,
