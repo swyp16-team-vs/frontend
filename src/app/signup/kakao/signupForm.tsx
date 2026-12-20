@@ -7,14 +7,13 @@ import { AGREEMENT_VERSIONS } from '@/api/auth/api';
 import type { AgreementType } from '@/api/auth/types';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { policyLinks } from '@/lib/policies';
-import { useToast } from '@/components/ui/toast';
 import './signup-form.css';
 
 // 새 창으로 열어 이미 선택한 동의 상태를 유지한다.
 const ITEMS: {
   type: AgreementType;
   label: string;
-  terms?: keyof NonNullable<typeof policyLinks>;
+  terms?: keyof typeof policyLinks;
 }[] = [
   { type: 'MINIMUM_AGE', label: '(필수) 만 14세 이상입니다' },
   { type: 'TERMS', label: '(필수) 이용약관에 동의합니다', terms: '이용약관' },
@@ -29,7 +28,6 @@ export function SignupForm() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const { mutate, isPending } = useSignup();
 
-  const [showToast, toast] = useToast();
   const expired = errorMsg === SESSION_EXPIRED;
   const all = checked.size === ITEMS.length;
 
@@ -100,7 +98,7 @@ export function SignupForm() {
               <input type="checkbox" checked={checked.has(type)} onChange={() => toggle(type)} />
               {label}
             </label>
-            {terms && policyLinks ? (
+            {terms && (
               <a
                 href={policyLinks[terms]}
                 target="_blank"
@@ -109,16 +107,6 @@ export function SignupForm() {
               >
                 보기
               </a>
-            ) : (
-              terms && (
-                <button
-                  type="button"
-                  aria-label={terms + ' 보기'}
-                  onClick={() => showToast(terms + ' 전문은 준비 중이에요')}
-                >
-                  보기
-                </button>
-              )
             )}
           </div>
         ))}
@@ -128,7 +116,6 @@ export function SignupForm() {
           {errorMsg}
         </p>
       )}
-      {toast}
     </ConfirmDialog>
   );
 }

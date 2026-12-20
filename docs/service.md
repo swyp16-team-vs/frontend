@@ -58,7 +58,7 @@
 - 판결할 사연을 받지 못한 채 연결이 끊기면 「연결이 끊겼어요」를 보이고, 다시 연결되면 이어서 불러온다. 이미 받은 카드는 그대로 두고 토스트로 알린다.
 - 없는 주소는 404다. 없는 사연(`/polls/{slug}`)은 화면이 먼저 전송돼 상태 코드가 200이고, 안내와 `noindex`만 들어간다.
 - 비회원이 첫 판결을 마치고 결과를 떠날 때 로그인을 한 번 안내한다(`localStorage`의 `login:first-vote`). 로그인 후 참여한 판결부터 적립을 안내한다. 비회원 포인트 소급은 지원하지 않는다. 사연 등록·삭제와 회원 판결 후 프로필을 다시 읽어 서버 포인트와 레벨을 반영한다.
-- 피드·마이 푸터와 가입 동의는 [PM 최종본](https://swyp-web-16th.slack.com/archives/C0CH1EZLRV4/p1797682495515249)을 함께 사용한다. 개인 연락처 공개 범위 확인 후 승인된 두 파일을 public/legal/terms.pdf와 public/legal/privacy.pdf로 제공하면 빌드 시 링크가 활성화된다. 가입 동의 버전은 BE와 함께 확인한다. [로고와 공유 썸네일](https://swyp-web-16th.slack.com/archives/C0CH1EZLRV4/p1797693438701889)은 12월 20일 전달본이다.
+- 피드·마이 푸터와 가입 동의는 [PM 최종본](https://swyp-web-16th.slack.com/archives/C0CH1EZLRV4/p1797682495515249)을 함께 사용한다. 2026년 12월 20일 시행본을 /legal/terms.pdf와 /legal/privacy.pdf에서 새 창으로 연다. 변경 시 공개 승인본과 배포 파일을 대조한다. 가입 동의 버전은 BE와 함께 확인한다. [로고와 공유 썸네일](https://swyp-web-16th.slack.com/archives/C0CH1EZLRV4/p1797693438701889)은 12월 20일 전달본이다.
 
 ## 마이 배지 (F-20)
 
