@@ -17,7 +17,6 @@ export const metadata: Metadata = {
   description: '선택이 필요할 때, 익명의 배심원과 AI의 판결을 비교해 보세요.',
   openGraph: {
     siteName: '몇대몇',
-    title: '몇대몇',
     description: '선택이 필요할 때, 익명의 배심원과 AI의 판결을 비교해 보세요.',
     images: ['/judgevs.jpg'],
   },

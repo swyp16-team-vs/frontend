@@ -15,16 +15,18 @@ const listeners = new Set<() => void>();
 
 function read(key: string) {
   try {
-    return localStorage.getItem(key) ?? memory.get(key) ?? null;
+    return memory.get(key) ?? localStorage.getItem(key) ?? null;
   } catch {
     return memory.get(key) ?? null;
   }
 }
 function write(key: string, value: string) {
-  memory.set(key, value);
   try {
     localStorage.setItem(key, value);
-  } catch {}
+    memory.delete(key);
+  } catch {
+    memory.set(key, value);
+  }
   listeners.forEach((notify) => notify());
 }
 function subscribe(notify: () => void) {
