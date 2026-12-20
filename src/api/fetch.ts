@@ -1,3 +1,4 @@
+import { receiveGroup } from '@/lib/analytics';
 import { ApiError, type ApiFieldError } from './error';
 import { createSession } from './session';
 
@@ -20,6 +21,7 @@ const session = createSession({
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await session.request(path, init);
+  receiveGroup(response.headers.get('X-Experiment-Group'));
   // 204뿐 아니라 탈퇴 접수(202)도 본문이 없다.
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;

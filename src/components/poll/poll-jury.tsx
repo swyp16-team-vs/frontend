@@ -11,7 +11,6 @@ import { LoginPrompt } from '@/components/auth/login-prompt';
 import { useAccount } from '@/components/member/use-account';
 import { Button } from '@/components/ui/button';
 import { queryKeys } from '@/api/keys';
-import type { MemberProfile } from '@/api/member/types';
 import type { PollDetail, ViewerState } from '@/api/poll/schema';
 import {
   getNextPollFor,
@@ -35,7 +34,7 @@ import { Gone, goneFromCode, type GoneReason } from './gone';
 import { CourtLoading } from './loading';
 import { ReportSheet } from './report-sheet';
 import { track } from '@/lib/analytics';
-import { updatedPointBalance } from '@/lib/points';
+import { requestPointToasts } from '@/components/member/point-notifications';
 import { useShareLink } from './share-link';
 
 // 상세는 404여도 한 번 더 읽는다. 개발 서버에서는 첫 화면의 요청이 MSW 준비보다 먼저 나가
@@ -132,19 +131,11 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   });
   const story = fromPoll(current, now);
 
-  // 출석·공유 등 다른 적립이 섞일 수 있어 판결 보상으로 단정하지 않는다.
-  async function refreshPoints(before: number, announce: boolean) {
-    const queryKey = queryKeys.me.profile();
-    await queryClient.invalidateQueries({ queryKey });
-    const after = queryClient.getQueryData<MemberProfile>(queryKey)?.data.totalPoints ?? before;
-    const message = updatedPointBalance(before, after);
-    if (announce && message) showToast(message);
-  }
-
   function refreshVoteActivity(announce: boolean) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.votesToday() });
     if (account.status === 'member') {
-      void refreshPoints(account.profile.totalPoints, announce);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me.profile() });
+      if (announce) requestPointToasts(true);
       void queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() });
     }
   }
@@ -194,6 +185,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
     setNotice('');
     try {
       await passPoll(slug);
+      track('poll_passed');
     } catch (error) {
       if (error instanceof ApiError && error.code === 'VOTE_ALREADY_EXISTS') {
         await viewer.refetch();

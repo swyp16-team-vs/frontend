@@ -39,6 +39,7 @@ export type CourtResult = {
   b: number;
   tie: number;
   aPct: number;
+  bPct: number;
   // 정도형 0~10점별 표 수. 인덱스가 A에 준 점수다.
   counts: number[] | null;
   // 작성자와 마감 사연을 보는 사람은 내 판결이 없다.
@@ -112,7 +113,8 @@ export function fromVoteResult(
     a,
     b,
     tie: human?.sideCounts.NEUTRAL ?? 0,
-    aPct: shares(a, b),
+    aPct: scale && !a && !b ? 0 : shares(a, b),
+    bPct: scale && !a && !b ? 0 : 100 - shares(a, b),
     counts: scale ? (human?.distribution ?? null) : null,
     mine: vote && {
       side,
