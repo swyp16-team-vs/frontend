@@ -9,9 +9,21 @@ type SessionOptions = {
   fail: (failure: Failure) => Error;
 };
 
+// 서버가 발급한 sub는 탭 내 계정 변경 감지에만 쓴다. 권한 판정은 서버에서 한다.
+function subject(token: string): string | undefined {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { sub } = JSON.parse(atob(payload));
+    return typeof sub === 'string' ? sub : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createSession({ send, lock, fail }: SessionOptions) {
   // undefined는 아직 확인 전, null은 비회원이다.
   let token: string | null | undefined;
+  let member: string | undefined;
   let refreshing: Promise<string | null> | null = null;
 
   async function failure(response: Response) {
@@ -26,6 +38,12 @@ export function createSession({ send, lock, fail }: SessionOptions) {
     const body = (await response.json()) as { data?: { accessToken?: unknown } };
     const next = body.data?.accessToken;
     if (typeof next !== 'string' || !next) throw fail({ status: 502, body: {} });
+    const current = subject(next);
+    if (member && member !== current) {
+      // 다른 탭에서 계정을 바꿨다면 이 화면의 요청을 새 계정으로 재전송하지 않는다.
+      throw fail({ status: 401, body: { code: 'ACCOUNT_CHANGED' } });
+    }
+    member = current;
     return next;
   }
 

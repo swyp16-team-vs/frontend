@@ -1,8 +1,9 @@
 'use client';
 
 // 새 사연 올리기. 입력 화면은 고치기와 같고 로그인·초안·등록만 여기서 정한다.
+import { track } from '@/lib/analytics';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { startTransition, useEffect, useId, useState } from 'react';
+import { startTransition, useEffect, useId, useRef, useState } from 'react';
 import { buildKakaoStartUrl } from '@/api/auth/api';
 import { ApiError } from '@/api/error';
 import { useCreatePoll } from '@/api/member/queries';
@@ -106,6 +107,7 @@ function Composer({
   const account = useAccount();
   const create = useCreatePoll();
   const receipt = useToast();
+  const started = useRef(false);
   const [request, setRequest] = useState(draft?.request ?? null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [done, setDone] = useState<{ slug: string; privacyWarning: boolean } | null>(null);
@@ -154,6 +156,7 @@ function Composer({
       const result = await create.mutateAsync(sending);
       store(null);
       setDone(result);
+      track('poll_created');
       if (result.reward?.earnedPoints) {
         receipt[0](`+${result.reward.earnedPoints} 포인트 (사연 등록)`);
       }
@@ -175,7 +178,15 @@ function Composer({
   const warn = inStory || (dialog === 'publish' && hasPrivateInfo(slots.map(({ body }) => body)));
 
   return (
-    <main className="poll-composer">
+    <main
+      className="poll-composer"
+      onInput={() => {
+        if (!started.current) {
+          track('poll_write_start');
+          started.current = true;
+        }
+      }}
+    >
       <EditorFrame
         title="사연 올리기"
         titleId={titleId}

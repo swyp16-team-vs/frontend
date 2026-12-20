@@ -14,7 +14,13 @@ const archivoBlack = Archivo_Black({
 
 export const metadata: Metadata = {
   title: { template: '%s | 몇대몇', default: '몇대몇' },
-  description: '사연을 올리고 판결받는 곳, 몇대몇',
+  description: '선택이 필요할 때, 익명의 배심원과 AI의 판결을 비교해 보세요.',
+  openGraph: {
+    siteName: '몇대몇',
+    description: '선택이 필요할 때, 익명의 배심원과 AI의 판결을 비교해 보세요.',
+    images: ['/judgevs.jpg'],
+  },
+  twitter: { card: 'summary_large_image', images: ['/judgevs.jpg'] },
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
 };
 

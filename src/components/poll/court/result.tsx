@@ -3,6 +3,8 @@
 // Figma 「결과 바텀시트 라이브러리」(138:24807)의 일반 결과 · 진행 중 · 판결함 조합.
 import Image from 'next/image';
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { hideOpinion, useHiddenOpinions } from '../device-store';
+import { ReportSheet } from '../report-sheet';
 import { Button } from '@/components/ui/button';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
 import { leaning, ratio, strength } from './verdict';
@@ -427,42 +429,76 @@ export function OpinionList({
   items: Opinion[];
   onReport?: (item: Opinion) => void;
 }) {
+  const hidden = useHiddenOpinions();
+  const reportedId = useRef<string | null>(null);
+  const [target, setTarget] = useState('');
   return (
-    <ul>
-      {items.map((item, i) => (
-        <li
-          key={item.id ?? i}
-          className={cn(
-            'relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1',
-            onReport && 'pr-9',
-            i ? 'border-line border-t py-3' : 'pt-1 pb-3',
-          )}
-        >
-          <span
-            className={cn(
-              'bg-fill-soft text-chip-strong row-span-2 mt-px inline-flex h-4.25 items-center self-start rounded-full px-2',
-              item.side ? axisText[item.side] : 'text-text-3',
-            )}
-          >
-            {item.side ?? '5:5'}
-            <span className="sr-only">{item.side ? '편' : ' 판결'}</span>
-          </span>
-          <span className="text-caption-bold text-text-3">{item.name}</span>
-          <p className="text-body-sm text-ink col-start-2 break-keep">{item.body}</p>
-          <span className="text-caption-sm text-text-4 col-start-2">{item.time}</span>
-          {onReport && (
-            <button
-              type="button"
-              className="text-text-3 absolute top-[calc(var(--spacing)*-1.5)] right-0 grid size-(--size-hit) place-items-center rounded-full"
-              aria-label={'의견 더 보기: 신고, ' + item.name}
-              onClick={() => onReport(item)}
+    <>
+      <ul>
+        {items.map((item, i) =>
+          item.id && hidden.includes(item.id) ? (
+            <li
+              key={item.id}
+              tabIndex={-1}
+              ref={(node) => {
+                if (node && reportedId.current === item.id) {
+                  reportedId.current = null;
+                  requestAnimationFrame(() => node.focus({ preventScroll: true }));
+                }
+              }}
+              role="status"
+              className="text-caption-regular text-text-3 py-3"
             >
-              <Mask src={asset('icon-more')} className="size-4.5" />
-            </button>
-          )}
-        </li>
-      ))}
-    </ul>
+              신고한 의견을 가렸어요.
+            </li>
+          ) : (
+            <li
+              key={item.id ?? i}
+              className={cn(
+                'relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1',
+                item.id && 'pr-11',
+                i ? 'border-line border-t py-3' : 'pt-1 pb-3',
+              )}
+            >
+              <span
+                className={cn(
+                  'bg-fill-soft text-chip-strong row-span-2 mt-px inline-flex h-4.25 items-center self-start rounded-full px-2',
+                  item.side ? axisText[item.side] : 'text-text-3',
+                )}
+              >
+                {item.side ?? '5:5'}
+                <span className="sr-only">{item.side ? '편' : ' 판결'}</span>
+              </span>
+              <span className="text-caption-bold text-text-3">{item.name}</span>
+              <p className="text-body-sm text-ink col-start-2 break-keep">{item.body}</p>
+              <span className="text-caption-sm text-text-4 col-start-2">{item.time}</span>
+              {item.id && (
+                <button
+                  type="button"
+                  className="text-text-3 absolute top-[calc(var(--spacing)*-1.5)] right-0 grid size-(--size-hit) place-items-center rounded-full"
+                  aria-label={'의견 더 보기: 신고, ' + item.name}
+                  onClick={() => (onReport ? onReport(item) : setTarget(item.id!))}
+                >
+                  <Mask src={asset('icon-more')} className="size-4.5" />
+                </button>
+              )}
+            </li>
+          ),
+        )}
+      </ul>
+      {target && (
+        <ReportSheet
+          targetType="OPINION"
+          targetId={target}
+          onClose={() => setTarget('')}
+          onReported={() => {
+            reportedId.current = target;
+            hideOpinion(target);
+            setTarget('');
+          }}
+        />
+      )}
+    </>
   );
 }
 
