@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics';
 import { clearDraft } from '../poll/draft';
 import { useMutation } from '@tanstack/react-query';
 import { kakaoSignup, logout, WELCOME_STORAGE_KEY } from './api';
@@ -7,6 +8,7 @@ export function useSignup() {
   return useMutation({
     mutationFn: (data: KakaoSignupRequest) => kakaoSignup(data),
     onSuccess: ({ data }) => {
+      track('signup_completed');
       try {
         sessionStorage.setItem(WELCOME_STORAGE_KEY, data.nickname);
       } catch {

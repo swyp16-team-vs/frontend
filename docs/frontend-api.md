@@ -114,7 +114,7 @@ BE #72·#79의 `vote` 도메인 구현에 맞췄다.
 
 - `Idempotency-Key`(UUID)가 필수다. 응답을 못 받고 다시 보낼 때 내용이 같으면 같은 키를 써서 두 번 등록되지 않게 한다. 같은 키로 다른 내용을 보내면 422 `COMMON_IDEMPOTENCY_KEY_REUSED`다.
 - 하루 5건을 넘으면 429 `POLL_DAILY_LIMIT_EXCEEDED`, 욕설은 400 `MODERATION_PROFANITY_DETECTED`와 해당 칸(`errors[].field`), 의미 없는 내용은 칸 없이 400 `MODERATION_MEANINGLESS_CONTENT`다.
-- `reward`는 아직 항상 `null`이라 포인트 안내를 띄우지 않는다.
+- `reward.earnedPoints`가 양수일 때만 등록 적립액을 안내한다. 멱등 재전송의 null은 다시 알리지 않는다.
 - AI 이유의 하루 한도는 `AI_DAILY_LIMIT_EXCEEDED`일 때만이다. 다른 429는 잠시 뒤 다시 시도할 수 있다.
 
 ### 사전 검사 (`moderation`)
@@ -127,12 +127,12 @@ BE #72·#79의 `vote` 도메인 구현에 맞췄다.
 
 ### 신고 (`report`)
 
-| 기능 | 메서드·경로            | 인증 | API 확정 | 개발 여부                            |
-| ---- | ---------------------- | ---- | -------- | ------------------------------------ |
-| 신고 | `POST /api/v1/reports` | 공개 | 완료     | 화면·목 완료, 실서버 확인 전(사연만) |
+| 기능 | 메서드·경로            | 인증 | API 확정 | 개발 여부                                    |
+| ---- | ---------------------- | ---- | -------- | -------------------------------------------- |
+| 신고 | `POST /api/v1/reports` | 공개 | 완료     | 화면·목 완료, 실서버 확인 전(사연·기타 의견) |
 
 - 사연 신고는 성공하면 이 기기(`localStorage`)에서 바로 가린다. 같은 기기나 회원의 반복 신고는 200이다.
-- 기타 의견 신고(`OPINION`)는 BE가 아직 받지 않고 항상 404 `REPORT_TARGET_NOT_FOUND`다. 열릴 때까지 의견 신고 버튼을 두지 않는다.
+- 기타 의견 신고는 OPINION과 의견 publicId를 보낸다. ABUSIVE_LANGUAGE, SPAM, OFF_TOPIC, PRIVACY_EXPOSURE만 허용한다. 사연 신고 사유와 혼용하지 않는다.
 
 ### 운영 (`admin`)
 
@@ -144,9 +144,9 @@ BE #72·#79의 `vote` 도메인 구현에 맞췄다.
 
 ### 보상 (`reward`)
 
-| 기능               | 메서드·경로                                   | 인증   | API 확정 | 개발 여부 |
-| ------------------ | --------------------------------------------- | ------ | -------- | --------- |
-| 출석 적립          | `POST /api/v1/rewards/me/attendances`         | 로그인 | 진행 중  | 시작 전   |
-| 내 뱃지 목록 조회  | `GET /api/v1/rewards/me/badges`               | 로그인 | 진행 중  | 시작 전   |
-| 뱃지 확인 처리     | `POST /api/v1/rewards/me/badges/seen`         | 로그인 | 진행 중  | 시작 전   |
-| 뱃지 수령시 토스트 | `POST /api/v1/rewards/me/badges/toasts/claim` | 로그인 | 진행 중  | 시작 전   |
+| 기능               | 메서드·경로                                   | 인증   | API 확정 | 개발 여부             |
+| ------------------ | --------------------------------------------- | ------ | -------- | --------------------- |
+| 출석 적립          | 가입·인증 요청에서 BE가 자동 처리             | 로그인 | 완료     | 별도 호출 없음        |
+| 내 뱃지 목록 조회  | `GET /api/v1/rewards/me/badges`               | 로그인 | 진행 중  | 목 검증, BE #102 대기 |
+| 뱃지 확인 처리     | `POST /api/v1/rewards/me/badges/seen`         | 로그인 | 진행 중  | 목 검증, BE #102 대기 |
+| 뱃지 수령시 토스트 | `POST /api/v1/rewards/me/badges/toasts/claim` | 로그인 | 진행 중  | 목 검증, BE #102 대기 |

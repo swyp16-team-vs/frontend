@@ -19,7 +19,12 @@ export async function generateMetadata({ params }: PageProps<'/polls/[slug]'>): 
     return {
       title: preview.title,
       description,
-      openGraph: { title: preview.title, description },
+      openGraph: {
+        siteName: '몇대몇',
+        title: preview.title,
+        description,
+        images: ['/judgevs.jpg'],
+      },
     };
   } catch {
     return { title: '사연 보기' };

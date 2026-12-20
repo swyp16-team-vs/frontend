@@ -33,6 +33,7 @@ import { hideReported, isReported, takeLoginOffer, useReported } from './device-
 import { Gone, goneFromCode, type GoneReason } from './gone';
 import { CourtLoading } from './loading';
 import { ReportSheet } from './report-sheet';
+import { track } from '@/lib/analytics';
 import { useShareLink } from './share-link';
 
 // 상세는 404여도 한 번 더 읽는다. 개발 서버에서는 첫 화면의 요청이 MSW 준비보다 먼저 나가
@@ -151,7 +152,10 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   }
   const vote = useMutation({
     mutationFn: (body: Parameters<typeof submitVote>[1]) => submitVote(slug, body),
-    onSuccess: settle,
+    onSuccess: (data) => {
+      track('vote_submitted');
+      settle(data);
+    },
   });
 
   async function goNext() {
@@ -259,6 +263,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
             return null;
           } catch (error) {
             if (error instanceof VoteSavedError) {
+              track('vote_submitted');
               setJustVoted(true);
               markVoted();
               return null;
@@ -298,7 +303,8 @@ export function PollJury({ poll }: { poll: PollDetail }) {
       {panel === 'opinions' && <OpinionsSheet slug={slug} onClose={() => setPanel(null)} />}
       {panel === 'report' && (
         <ReportSheet
-          slug={slug}
+          targetType="POLL"
+          targetId={slug}
           onClose={() => setPanel(null)}
           onReported={() => {
             setPanel(null);

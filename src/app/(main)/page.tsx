@@ -1,3 +1,4 @@
+import { ServiceFooter } from '@/components/ui/service-footer';
 import { Navigation } from '@/components/poll/navigation';
 import { categorySchema } from '@/api/poll/schema';
 import { LoginModal } from '@/components/auth/loginModal';
@@ -24,6 +25,7 @@ export default function Home({
       <Suspense fallback={<FeedLoading />}>
         <FeedContent searchParams={searchParams} />
       </Suspense>
+      <ServiceFooter />
       <Navigation active="피드" />
     </main>
   );
