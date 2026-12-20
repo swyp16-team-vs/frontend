@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { getGroup, subscribeGroup } from '@/lib/analytics';
 
 // 이 기기에만 남기는 표시(처음 한 번 보는 안내, 신고해서 가린 사연). 서버 기록이 아니다.
 // 저장소가 막혀 있으면 이 화면을 떠날 때까지만 기억한다.
@@ -50,7 +51,11 @@ function useFirstTime(key: string) {
   }, [key]);
   return [!seen, dismiss] as const;
 }
-export const useCourtHint = () => useFirstTime(HINT);
+export function useCourtHint() {
+  const group = useSyncExternalStore(subscribeGroup, getGroup, () => undefined);
+  const [first, dismiss] = useFirstTime(HINT);
+  return [first && group === 'A', dismiss] as const;
+}
 // 판결 화면에 처음 들어온 기기에 한 번 여는 조작 안내.
 export const useFirstGuide = () => useFirstTime(GUIDE);
 

@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { parsePointText } from '@/lib/points';
 import './toast.css';
 
-const SHOW_MS = 2600;
+export const SHOW_MS = 2600;
 
-function Content({ text }: { text: string }) {
+export function ToastContent({ text }: { text: string }) {
   const point = parsePointText(text);
   if (!point) return text;
   return (
@@ -35,7 +35,7 @@ export function useToast() {
     <div className="ui-toast-region" role="status">
       {toast && (
         <span key={toast.id} className="ui-toast">
-          <Content text={toast.text} />
+          <ToastContent text={toast.text} />
         </span>
       )}
     </div>

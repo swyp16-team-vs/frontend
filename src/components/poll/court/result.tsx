@@ -197,7 +197,7 @@ function ScaleSpread({
           A {story.A} {t.aPct}%
         </span>
         <span className={cn('truncate text-right', axisText.B)}>
-          B {story.B} {100 - t.aPct}%
+          B {story.B} {t.bPct}%
         </span>
       </div>
       <p className="text-caption-regular text-text-3 pt-1.5 text-center text-balance">
@@ -239,7 +239,7 @@ function BinarySpread({ story, t, mine }: { story: CourtStory; t: Tally; mine: S
       </p>
       <div className="flex h-16 gap-0.75 pt-8.5 pb-2">
         {cell('A', t.aPct)}
-        {cell('B', 100 - t.aPct)}
+        {cell('B', t.bPct)}
       </div>
       <div className="text-chip flex justify-between gap-2">
         <span className={cn('truncate', axisText.A)}>A {story.A}</span>
@@ -396,7 +396,7 @@ function PopularReasons({ story, t }: { story: CourtStory; t: Tally }) {
       ? [{ side: null, pct: 0, rows: t.reasons }]
       : (['A', 'B'] as const).map((side) => ({
           side,
-          pct: side === 'A' ? t.aPct : 100 - t.aPct,
+          pct: side === 'A' ? t.aPct : t.bPct,
           rows: t.reasons.filter((r) => r.side === side),
         }));
   if (!groups.some((g) => g.rows.length)) return null;
