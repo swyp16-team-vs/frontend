@@ -32,3 +32,12 @@
 .service-footer p {
   line-height: 1.6;
 }
+
+.service-footer label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-hit);
+  cursor: pointer;
+  color: var(--color-text-2);
+}

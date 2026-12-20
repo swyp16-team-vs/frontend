@@ -280,8 +280,8 @@ function result(slug: string, seed: Seed) {
           ...(scale
             ? {
                 sidePercentages: {
-                  A: Math.round((a * 1000) / total) / 10,
-                  B: Math.round((b * 1000) / total) / 10,
+                  A: a + b ? Math.round((a * 1000) / (a + b)) / 10 : 0,
+                  B: a + b ? Math.round((b * 1000) / (a + b)) / 10 : 0,
                   NEUTRAL: Math.round((tie * 1000) / total) / 10,
                 },
                 distribution: c,
@@ -374,7 +374,12 @@ export const pollHandlers = [
     if (slug === 'msw-deleted') return problem(404, 'POLL_DELETED', '삭제된 사연입니다.');
     if (slug === 'msw-hidden') return problem(404, 'POLL_HIDDEN', '볼 수 없는 사연입니다.');
     const seed = find(slug);
-    return seed ? HttpResponse.json({ data: detail(slug, seed) }) : notFound();
+    return seed
+      ? HttpResponse.json(
+          { data: detail(slug, seed) },
+          { headers: { 'X-Experiment-Group': slug === 'msw-scale' ? 'B' : 'A' } },
+        )
+      : notFound();
   }),
   http.get('*/api/v1/polls/:slug/next', ({ params }) => {
     const slug = params.slug as string;
@@ -429,8 +434,13 @@ export const pollHandlers = [
     // 회원만 쌓인다. 응답에는 적립 포인트가 없다.
     if (!mockGuest() && request.headers.has('Authorization')) {
       const { fullRead, reasonPublicIds, otherOpinion } = parsed.data;
-      mockPoints.total +=
-        5 + (fullRead ? 2 : 0) + (reasonPublicIds?.length ? 2 : 0) + (otherOpinion ? 3 : 0);
+      const items = [{ actionType: 'VOTE', points: 5 }];
+      if (fullRead) items.push({ actionType: 'VOTE_FULL_READ', points: 2 });
+      if (reasonPublicIds?.length) items.push({ actionType: 'VOTE_REASON', points: 2 });
+      if (otherOpinion) items.push({ actionType: 'VOTE_OTHER_OPINION', points: 3 });
+      const totalPoints = items.reduce((sum, item) => sum + item.points, 0);
+      mockPoints.total += totalPoints;
+      mockPoints.toasts.push({ totalPoints, items });
     }
     return HttpResponse.json({ data: result(slug, seed) }, { status: 201 });
   }),

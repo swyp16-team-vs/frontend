@@ -1,8 +1,10 @@
+import { AnalyticsInit } from '@/components/ui/analytics-choice';
 import type { Metadata } from 'next';
 import { Archivo_Black } from 'next/font/google';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './globals.css';
 import { env } from '@/env';
+import { PointNotifications } from '@/components/member/point-notifications';
 import { QueryProvider } from '@/providers/query-provider';
 
 const archivoBlack = Archivo_Black({
@@ -39,7 +41,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         />
       </head>
       <body className="flex min-h-full flex-col">
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          {children}
+          <PointNotifications />
+          <AnalyticsInit />
+        </QueryProvider>
       </body>
     </html>
   );
