@@ -11,6 +11,7 @@ import { LoginPrompt } from '@/components/auth/login-prompt';
 import { useAccount } from '@/components/member/use-account';
 import { Button } from '@/components/ui/button';
 import { queryKeys } from '@/api/keys';
+import type { MemberProfile } from '@/api/member/types';
 import type { PollDetail, ViewerState } from '@/api/poll/schema';
 import {
   getNextPollFor,
@@ -34,6 +35,7 @@ import { Gone, goneFromCode, type GoneReason } from './gone';
 import { CourtLoading } from './loading';
 import { ReportSheet } from './report-sheet';
 import { track } from '@/lib/analytics';
+import { pointText } from '@/lib/points';
 import { useShareLink } from './share-link';
 
 // 상세는 404여도 한 번 더 읽는다. 개발 서버에서는 첫 화면의 요청이 MSW 준비보다 먼저 나가
@@ -130,16 +132,25 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   });
   const story = fromPoll(current, now);
 
-  function refreshVoteActivity() {
+  // 판결 응답에는 적립 포인트가 없어, 판결 전후의 총 포인트 차이를 알린다.
+  async function refreshPoints(before: number, announce: boolean) {
+    const queryKey = queryKeys.me.profile();
+    await queryClient.invalidateQueries({ queryKey });
+    const after = queryClient.getQueryData<MemberProfile>(queryKey)?.data.totalPoints ?? before;
+    if (announce && after > before) showToast(pointText(after - before, '판결'));
+  }
+
+  function refreshVoteActivity(announce: boolean) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.votesToday() });
     if (account.status === 'member') {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.me.profile() });
+      void refreshPoints(account.profile.totalPoints, announce);
       void queryClient.invalidateQueries({ queryKey: queryKeys.me.allPolls() });
     }
   }
 
-  function settle(data: VoteResult) {
-    refreshVoteActivity();
+  // announce는 이 화면에서 방금 판결했을 때만 켠다. 다른 탭에서 한 판결은 알리지 않는다.
+  function settle(data: VoteResult, announce: boolean) {
+    refreshVoteActivity(announce);
     queryClient.setQueryData(queryKeys.me.result(slug), data);
     queryClient.setQueryData(queryKeys.me.viewer(slug), {
       ...current,
@@ -148,8 +159,8 @@ export function PollJury({ poll }: { poll: PollDetail }) {
     });
   }
   // 판결은 저장됐는데 결과를 아직 못 읽었다. 판결한 상태로 두고 결과는 다시 읽는다.
-  function markVoted() {
-    refreshVoteActivity();
+  function markVoted(announce: boolean) {
+    refreshVoteActivity(announce);
     queryClient.setQueryData(queryKeys.me.viewer(slug), { ...current, viewerState: 'VOTED' });
     queryClient.invalidateQueries({ queryKey: queryKeys.me.result(slug) });
   }
@@ -157,7 +168,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
     mutationFn: (body: Parameters<typeof submitVote>[1]) => submitVote(slug, body),
     onSuccess: (data) => {
       track('vote_submitted');
-      settle(data);
+      settle(data, true);
     },
   });
 
@@ -268,15 +279,15 @@ export function PollJury({ poll }: { poll: PollDetail }) {
             if (error instanceof VoteSavedError) {
               track('vote_submitted');
               setJustVoted(true);
-              markVoted();
+              markVoted(true);
               return null;
             }
             // 다른 탭에서 이미 판결했으면 저장된 결과를 보여 준다. 결과를 못 읽어도 다시 제출하지 않는다.
             if (error instanceof ApiError && error.code === 'VOTE_ALREADY_EXISTS') {
               setMine(undefined);
               const data = await getVoteResult(slug).catch(() => null);
-              if (data) settle(data);
-              else markVoted();
+              if (data) settle(data, false);
+              else markVoted(false);
               return null;
             }
             if (error instanceof ApiError && error.code === 'VOTE_POLL_CLOSED') viewer.refetch();

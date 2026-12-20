@@ -2,6 +2,7 @@
 
 // 새 사연 올리기. 입력 화면은 고치기와 같고 로그인·초안·등록만 여기서 정한다.
 import { track } from '@/lib/analytics';
+import { pointText } from '@/lib/points';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { startTransition, useEffect, useId, useRef, useState } from 'react';
 import { buildKakaoStartUrl } from '@/api/auth/api';
@@ -158,7 +159,7 @@ function Composer({
       setDone(result);
       track('poll_created');
       if (result.reward?.earnedPoints) {
-        receipt[0](`+${result.reward.earnedPoints} 포인트 (사연 등록)`);
+        receipt[0](pointText(result.reward.earnedPoints, '사연 등록'));
       }
       setDialog(null);
     } catch (error) {

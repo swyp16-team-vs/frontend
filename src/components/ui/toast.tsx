@@ -1,9 +1,22 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
+import { parsePointText } from '@/lib/points';
 import './toast.css';
 
 const SHOW_MS = 2600;
+
+function Content({ text }: { text: string }) {
+  const point = parsePointText(text);
+  if (!point) return text;
+  return (
+    <>
+      <Image src="/icons/coin.svg" width={38} height={38} alt="" unoptimized />
+      <b>{point.amount}</b> <small>{point.reason}</small>
+    </>
+  );
+}
 
 // 모달이 열려 있으면 바깥은 inert라 읽히지 않는다. node는 열린 모달 안에 그린다.
 export function useToast() {
@@ -22,7 +35,7 @@ export function useToast() {
     <div className="ui-toast-region" role="status">
       {toast && (
         <span key={toast.id} className="ui-toast">
-          {toast.text}
+          <Content text={toast.text} />
         </span>
       )}
     </div>
