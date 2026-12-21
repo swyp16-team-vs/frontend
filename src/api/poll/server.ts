@@ -14,12 +14,7 @@ import {
 export async function getPolls(filter: FeedFilter) {
   'use cache';
   cacheLife('feed');
-  try {
-    return pollListSchema.parse(await serverFetch<unknown>(`/polls?${feedParams(filter)}`));
-  } catch (error) {
-    if (error instanceof ApiError && error.code === 'POLL_INVALID_CURSOR') return null;
-    throw error;
-  }
+  return pollListSchema.parse(await serverFetch<unknown>(`/polls?${feedParams(filter)}`));
 }
 
 export async function getPoll(slug: string) {
