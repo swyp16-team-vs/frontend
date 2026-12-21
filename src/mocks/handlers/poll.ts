@@ -113,6 +113,24 @@ const seeds: Record<string, Seed> = {
   },
 };
 
+// 피드가 이어 붙는 모습을 볼 수 있게 위의 예시를 바탕으로 사연을 늘린다. 다섯 번째마다 마감이다.
+const samples = [
+  ['FRIEND', '우정', '친구가 빌려 간 책, 먼저 돌려 달라고 해도 될까?'],
+  ['SCHOOL', '학교', '도서관 자리, 가방만 두고 가도 괜찮을까?'],
+  ['WORK', '직장', '점심은 꼭 팀이랑 같이 먹어야 할까?'],
+  ['DAILY', '일상', '엘리베이터에서 이웃에게 먼저 인사해야 할까?'],
+] as const;
+for (let i = 1; i <= 36; i++) {
+  const [category, categoryLabel, title] = samples[i % samples.length];
+  const base = seeds[i % 5 === 0 ? 'msw-closed' : i % 2 ? 'msw-binary' : 'msw-scale'];
+  seeds['msw-more-' + String(i).padStart(2, '0')] = {
+    ...base,
+    category,
+    categoryLabel,
+    title: `${title} (${i})`,
+  };
+}
+
 const order = Object.keys(seeds);
 const created = Date.now() - hour;
 const id = (slug: string, i: number) => (slug + '-r' + i).padEnd(22, 'x').slice(0, 22);
@@ -318,12 +336,11 @@ const find = (slug: string | readonly string[]) =>
 const notFound = () => problem(404, 'POLL_NOT_FOUND', '사연을 찾을 수 없어요.');
 
 export const pollHandlers = [
-  // 피드와 판결 탭의 목록. 다음 목록을 볼 수 있게 한 쪽에 두 개씩 준다.
-  // 연애·가족은 빈 주제이고, `?cursor=msw-fail`은 서버 오류를 낸다.
+  // 피드와 판결 탭의 목록. 이어 붙는 모습을 볼 수 있게 BE처럼 size(기본 10)개씩 준다.
+  // 연애·가족은 빈 주제다.
   http.get('*/api/v1/polls', ({ request }) => {
     const query = new URL(request.url).searchParams;
     const cursor = query.get('cursor');
-    if (cursor === 'msw-fail') return problem(500, 'INTERNAL_ERROR', '서버 오류예요.');
     if (cursor && !seeds[cursor])
       return problem(400, 'POLL_INVALID_CURSOR', '목록을 처음부터 다시 불러와 주세요.');
     const category = query.get('category');
@@ -335,7 +352,7 @@ export const pollHandlers = [
     const rest = cursor
       ? matched.filter((slug) => order.indexOf(slug) > order.indexOf(cursor))
       : matched;
-    const page = rest.slice(0, 2);
+    const page = rest.slice(0, Number(query.get('size') ?? 10));
     const hasNext = rest.length > page.length;
     return HttpResponse.json({
       data: page.map(card),

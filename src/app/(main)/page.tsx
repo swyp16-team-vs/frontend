@@ -16,7 +16,6 @@ export default function Home({
   searchParams: Promise<{
     loginError?: string | string[];
     category?: string | string[];
-    cursor?: string | string[];
     open?: string | string[];
   }>;
 }) {
@@ -32,7 +31,7 @@ export default function Home({
 }
 
 async function FeedContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
-  const { loginError, category, cursor, open } = await searchParams;
+  const { loginError, category, open } = await searchParams;
   const filter = categorySchema.safeParse(category);
   return (
     <>
@@ -40,13 +39,7 @@ async function FeedContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'
       <WelcomeModal />
       <WithdrawnDialog />
       <Suspense fallback={<FeedLoading />}>
-        <PollFeed
-          filter={{
-            category: filter.data,
-            open: open === '1',
-            cursor: typeof cursor === 'string' ? cursor : undefined,
-          }}
-        />
+        <PollFeed filter={{ category: filter.data, open: open === '1' }} />
       </Suspense>
     </>
   );

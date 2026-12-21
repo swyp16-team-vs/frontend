@@ -1,12 +1,14 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import Link from 'next/link';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { apiFetch } from '@/api/fetch';
 import { queryKeys } from '@/api/keys';
-import { feedHref, feedParams, visiblePolls, type FeedFilter } from '@/api/poll/feed';
+import { feedParams, nextFeedCursor, visiblePolls, type FeedFilter } from '@/api/poll/feed';
 import { getAllPolls } from '@/api/vote/api';
 import { categories, pollListSchema, type PollPage } from '@/api/poll/schema';
+import { LoadError } from '../member/account-gate';
+import { Bars, Skeleton } from '../ui/skeleton';
 import { useReportedList } from './device-store';
 import { FeedCard } from './feed-card';
 
@@ -21,22 +23,50 @@ export function FeedList({
   now: number;
   filter: FeedFilter;
 }) {
-  const { category, cursor } = filter;
+  const { category } = filter;
   const open = !!filter.open;
-  const params = feedParams(filter);
-  const mine = useQuery({
-    queryKey: queryKeys.me.feed(params),
-    queryFn: async () =>
-      pollListSchema.parse(await apiFetch<unknown>('/polls?' + params, { cache: 'no-store' })),
+  const list = useInfiniteQuery({
+    queryKey: queryKeys.me.feed({ category, open }),
+    queryFn: async ({ pageParam }) =>
+      pollListSchema.parse(
+        await apiFetch<unknown>('/polls?' + feedParams({ category, open, cursor: pageParam }), {
+          cache: 'no-store',
+        }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ meta }, _pages, cursor) => nextFeedCursor(meta, cursor),
     // 판결하고 돌아오면 바로 바뀌어야 한다.
     staleTime: 0,
   });
+  const { hasNextPage, isFetching, fetchNextPage } = list;
   const reported = useReportedList();
-  const { data, meta } = mine.data ?? page;
-  const now = mine.data ? mine.dataUpdatedAt : renderedAt;
-  const polls = visiblePolls(data, { open, reported, now });
-  // 한 쪽에 다 들어오면 보이는 카드가 곧 개수다. 여러 쪽이고 빼야 할 사연이 있으면 끝까지 읽어 센다.
-  const complete = !cursor && !meta.hasNext;
+  const pages = list.data?.pages ?? [page];
+  const now = list.data ? list.dataUpdatedAt : renderedAt;
+  const polls = visiblePolls(
+    pages.flatMap(({ data }) => data),
+    { open, reported, now },
+  );
+  const complete = list.data ? !hasNextPage : !page.meta.hasNext;
+  // 첫 목록을 다시 읽지 못했거나 다음 쪽을 읽지 못했다. 스스로 다시 부르지 않고 버튼을 보인다.
+  const failed = !isFetching && (list.isLoadingError || list.isFetchNextPageError);
+
+  // 끝에 한 화면만큼 가까워지면 이어 읽는다. 조회가 끝날 때마다 다시 살펴, 빼고 남은 카드가 없는 쪽도 지나간다.
+  // 다시 읽는 중에 부르면 그 조회가 취소돼 방금 한 판결이 반영되지 않으므로 끝난 뒤에 살핀다.
+  const end = useRef<HTMLDivElement>(null);
+  const ready = hasNextPage && !isFetching && !failed;
+  useEffect(() => {
+    if (!ready || !end.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) void fetchNextPage();
+      },
+      { rootMargin: '0px 0px 100% 0px' },
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [ready, fetchNextPage]);
+
+  // 끝까지 읽었으면 보이는 카드가 곧 개수다. 남은 쪽이 있고 빼야 할 사연이 있으면 끝까지 읽어 센다.
   const all = useQuery({
     queryKey: queryKeys.me.feedAll({ category, open }),
     queryFn: () => getAllPolls({ category, open }),
@@ -47,8 +77,7 @@ export function FeedList({
     ? polls
     : all.data && visiblePolls(all.data, { open, reported, now: all.dataUpdatedAt });
   // 아직 세지 못했으면 필터에서는 개수를 적지 않고, 전체에서는 서버의 개수를 쓴다.
-  const count = counted ? counted.length : open ? null : meta.totalCount;
-  const next = meta.hasNext && meta.nextCursor !== cursor ? meta.nextCursor : null;
+  const count = counted ? counted.length : open ? null : pages[0].meta.totalCount;
 
   return (
     <section aria-labelledby="feed-list-title">
@@ -58,7 +87,7 @@ export function FeedList({
         </h2>
         <span>{count === null ? '최신순' : count.toLocaleString('ko-KR') + '개 · 최신순'}</span>
       </div>
-      {polls.length ? (
+      {polls.length > 0 && (
         <ul className="service-grid">
           {polls.map((poll) => (
             <li key={poll.slug}>
@@ -66,30 +95,23 @@ export function FeedList({
             </li>
           ))}
         </ul>
-      ) : (
+      )}
+      {!polls.length && complete && (
         <p role="status" className="feed-empty">
-          {next
-            ? '여기에는 볼 수 있는 사연이 없어요. 다음 목록을 확인해 주세요'
-            : open
-              ? '지금 판결할 수 있는 사연이 없어요'
-              : '이 카테고리에는 아직 사연이 없어요'}
+          {open ? '지금 판결할 수 있는 사연이 없어요' : '이 카테고리에는 아직 사연이 없어요'}
         </p>
       )}
-      {(next || cursor) && (
-        <div className="feed-pages">
-          {cursor && (
-            <Link className="poll-browse-link" href={feedHref({ category, open })} prefetch={false}>
-              첫 목록 보기
-            </Link>
-          )}
-          {next && (
-            <Link
-              className="poll-browse-link"
-              href={feedHref({ category, open, cursor: next })}
-              prefetch={false}
-            >
-              다음 목록 보기
-            </Link>
+      {!complete && (
+        <div ref={end} className="feed-more">
+          {failed ? (
+            <LoadError
+              message="다음 사연을 불러오지 못했어요."
+              retry={() => void (list.isFetchNextPageError ? fetchNextPage() : list.refetch())}
+            />
+          ) : (
+            <Skeleton label="다음 사연을 불러오는 중이에요.">
+              <Bars widths={[30, 90, 70]} tall />
+            </Skeleton>
           )}
         </div>
       )}
