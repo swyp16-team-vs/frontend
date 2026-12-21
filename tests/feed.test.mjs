@@ -1,7 +1,14 @@
 import test from 'node:test';
 import { ratio } from '../src/components/poll/court/verdict.ts';
 import assert from 'node:assert/strict';
-import { cardState, feedHref, feedParams, shareOfA, visiblePolls } from '../src/api/poll/feed.ts';
+import {
+  cardState,
+  feedHref,
+  feedParams,
+  nextFeedCursor,
+  shareOfA,
+  visiblePolls,
+} from '../src/api/poll/feed.ts';
 
 const now = Date.parse('2026-12-18T12:00:00Z');
 const poll = (slug, viewerState = 'VOTABLE', extra = {}) => ({
@@ -15,13 +22,17 @@ const poll = (slug, viewerState = 'VOTABLE', extra = {}) => ({
 });
 const slugs = (list) => list.map(({ slug }) => slug);
 
-test('주제·판결 가능 필터·다음 목록이 주소에 함께 남는다', () => {
+test('주제와 판결 가능 필터가 주소에 함께 남는다', () => {
   assert.equal(feedHref({}), '/');
   assert.equal(feedHref({ category: 'LOVE' }), '/?category=LOVE');
-  assert.equal(
-    feedHref({ category: 'LOVE', open: true, cursor: 'a b' }),
-    '/?category=LOVE&open=1&cursor=a+b',
-  );
+  assert.equal(feedHref({ category: 'LOVE', open: true }), '/?category=LOVE&open=1');
+});
+test('다음 쪽이 있을 때만 이어 읽고, 같은 커서를 되풀이하지 않는다', () => {
+  assert.equal(nextFeedCursor({ hasNext: true, nextCursor: 'b' }), 'b');
+  assert.equal(nextFeedCursor({ hasNext: true, nextCursor: 'b' }, 'a'), 'b');
+  assert.equal(nextFeedCursor({ hasNext: false, nextCursor: null }, 'b'), undefined);
+  assert.equal(nextFeedCursor({ hasNext: true, nextCursor: null }), undefined);
+  assert.equal(nextFeedCursor({ hasNext: true, nextCursor: 'b' }, 'b'), undefined);
 });
 test('필터를 켰을 때만 마감 전 사연을 요청한다', () => {
   assert.equal(feedParams({}), 'size=10');

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { feedHref, type FeedFilter } from '@/api/poll/feed';
 import { getPolls } from '@/api/poll/server';
 import { MyFeedPoll } from '../member/my-feed-poll';
@@ -14,7 +13,7 @@ export function PollFeed({ filter }: { filter: FeedFilter }) {
         피드
       </h1>
       <Topics category={filter.category} open={!!filter.open} />
-      {!filter.cursor && <MyFeedPoll />}
+      <MyFeedPoll />
       <Results filter={filter} />
     </section>
   );
@@ -39,13 +38,6 @@ async function Results({ filter }: { filter: FeedFilter }) {
     );
   }
   const { page, now } = loaded;
-  if (page === null)
-    return (
-      <p>
-        목록이 바뀌었어요.{' '}
-        <Link href={feedHref({ ...filter, cursor: undefined })}>처음부터 보기</Link>
-      </p>
-    );
   // 다른 주제로 옮기면 앞 목록의 상태가 이어지지 않게 새로 그린다.
   return <FeedList key={feedHref(filter)} page={page} now={now} filter={filter} />;
 }

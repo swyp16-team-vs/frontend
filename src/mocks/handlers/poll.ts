@@ -318,12 +318,11 @@ const find = (slug: string | readonly string[]) =>
 const notFound = () => problem(404, 'POLL_NOT_FOUND', '사연을 찾을 수 없어요.');
 
 export const pollHandlers = [
-  // 피드와 판결 탭의 목록. 다음 목록을 볼 수 있게 한 쪽에 두 개씩 준다.
-  // 연애·가족은 빈 주제이고, `?cursor=msw-fail`은 서버 오류를 낸다.
+  // 피드와 판결 탭의 목록. 이어 붙는 모습을 볼 수 있게 한 쪽에 두 개씩 준다.
+  // 연애·가족은 빈 주제다.
   http.get('*/api/v1/polls', ({ request }) => {
     const query = new URL(request.url).searchParams;
     const cursor = query.get('cursor');
-    if (cursor === 'msw-fail') return problem(500, 'INTERNAL_ERROR', '서버 오류예요.');
     if (cursor && !seeds[cursor])
       return problem(400, 'POLL_INVALID_CURSOR', '목록을 처음부터 다시 불러와 주세요.');
     const category = query.get('category');
