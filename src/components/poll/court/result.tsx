@@ -1,13 +1,13 @@
 'use client';
 
 // Figma 「결과 바텀시트 라이브러리」(138:24807)의 일반 결과 · 진행 중 · 판결함 조합.
-import Image from 'next/image';
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { hideOpinion, useHiddenOpinions } from '../device-store';
 import { ReportSheet } from '../report-sheet';
 import { Button } from '@/components/ui/button';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
-import { leaning, ratio, strength } from './verdict';
+import { Pal } from './pal';
+import { leaning, moods, ratio, strength } from './verdict';
 import type { CourtResult, CourtStory, Opinion, Side } from './model';
 
 const cn = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
@@ -33,30 +33,14 @@ const pinBg = { A: 'bg-brand-a-sel', B: 'bg-brand-b-sel', none: 'bg-text-3' } as
 
 type Tally = CourtResult;
 
-// 이긴 쪽 62, 진 쪽은 6:4면 54, 7:3 이상이면 47이고 흐리다(그림에 들어 있음).
+// 이긴 쪽 62, 진 쪽은 6:4면 54, 7:3 이상이면 47이다.
 function SummaryFace({ side, head }: { side: Side; head: number }) {
   const lead = leaning(head);
-  const level = strength(head);
-  const win = lead === null || lead === side;
-  const name = win
-    ? level >= 3
-      ? 'laugh'
-      : 'smile'
-    : level >= 3
-      ? 'frown'
-      : level === 1
-        ? 'sulk-lg'
-        : 'sulk';
-  const size = win ? 62 : level === 1 ? 54 : 47;
+  const size = lead === null || lead === side ? 62 : strength(head) === 1 ? 54 : 47;
   return (
-    <Image
-      src={asset('face-' + side.toLowerCase() + '-' + name)}
-      width={size}
-      height={size}
-      alt=""
-      unoptimized
-      className="shrink-0"
-    />
+    <span className="grid place-items-center">
+      <Pal side={side} mood={moods(head)[side]} size={size} />
+    </span>
   );
 }
 
@@ -70,10 +54,12 @@ function Summary({ story, t }: { story: CourtStory; t: Tally }) {
       </div>
     );
   return (
-    <div className="flex h-[--spacing(25.75)] items-center justify-between px-2">
+    <div className="grid grid-cols-[--spacing(15.5)_minmax(0,1fr)_--spacing(15.5)] items-center gap-1.5 px-3 pt-4 pb-3">
       <SummaryFace side="A" head={t.head} />
-      <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-center">
-        <p className="text-caption-bold text-text-3">지금까지 · {t.total}명 판결</p>
+      <div className="flex min-w-0 flex-col items-center gap-0.5 text-center">
+        <p className="text-caption-bold text-text-3">
+          지금까지 · {t.total.toLocaleString('ko-KR')}명 판결
+        </p>
         <p className="font-num text-num-lg text-text-4 flex items-center gap-px font-normal">
           <span className="sr-only">사람들 판결 </span>
           {t.head}
@@ -86,7 +72,7 @@ function Summary({ story, t }: { story: CourtStory; t: Tally }) {
           <span className="sr-only">대</span>
           {10 - t.head}
         </p>
-        <p className="text-label-sm-strong text-ink break-keep">
+        <p className="text-label-sm-strong text-ink text-balance wrap-anywhere break-keep">
           {lead ? lead + ' ‘' + story[lead] + '’ 쪽이 더 많아요' : 'A쪽과 B쪽이 팽팽해요'}
         </p>
       </div>
@@ -146,7 +132,7 @@ function ScaleSpread({
   return (
     <div className="flex flex-col gap-1.5 px-4 pb-4">
       <p className="text-caption-bold text-text-3 text-center">전체 판결 분포</p>
-      <ol className="grid h-29 grid-cols-11 items-end gap-0.75" aria-label="비율별 판결 비율">
+      <ol className="grid min-h-29 grid-cols-11 items-end gap-0.75" aria-label="비율별 판결 비율">
         {bins.map(({ score, pct }) => {
           const tone = leaning(score) ?? 'none';
           const lit = score === mine || (top > 0 && pct === top);
@@ -179,7 +165,7 @@ function ScaleSpread({
           );
         })}
       </ol>
-      <div aria-hidden="true" className="grid grid-cols-11 gap-0.75">
+      <div aria-hidden="true" className="grid grid-cols-11 gap-0.75 pt-0.5">
         {bins.map(({ score }) => (
           <span
             key={score}
@@ -193,11 +179,13 @@ function ScaleSpread({
         ))}
       </div>
       <div className="text-chip flex justify-between gap-2">
-        <span className={cn('truncate', axisText.A)}>
-          A {story.A} {t.aPct}%
+        <span className={cn('flex max-w-2/3 min-w-0 gap-1', axisText.A)}>
+          <span className="truncate">A {story.A}</span>
+          <span className="shrink-0">{t.aPct}%</span>
         </span>
-        <span className={cn('truncate text-right', axisText.B)}>
-          B {story.B} {t.bPct}%
+        <span className={cn('flex max-w-2/3 min-w-0 gap-1', axisText.B)}>
+          <span className="truncate">B {story.B}</span>
+          <span className="shrink-0">{t.bPct}%</span>
         </span>
       </div>
       <p className="text-caption-regular text-text-3 pt-1.5 text-center text-balance">
@@ -821,14 +809,10 @@ export function ResultSheet({
             ))}
           </h2>
           {story.A && (
-            <p className="text-label-sm-strong flex items-baseline justify-center gap-1.5 pt-1 text-center">
-              <span className={cn('min-w-0 text-balance wrap-anywhere break-keep', sideText.A)}>
-                A {story.A}
-              </span>
-              <span className="text-chip text-text-3 shrink-0">VS</span>
-              <span className={cn('min-w-0 text-balance wrap-anywhere break-keep', sideText.B)}>
-                B {story.B}
-              </span>
+            <p className="text-label-sm-strong grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-1.5 pt-1">
+              <span className={cn('truncate text-right', sideText.A)}>A {story.A}</span>
+              <span className="text-chip text-text-3">VS</span>
+              <span className={cn('truncate', sideText.B)}>B {story.B}</span>
             </p>
           )}
         </header>

@@ -1,0 +1,66 @@
+/* 시안의 A·B 캐릭터(pal). 좌표는 64×64 그림 기준이다. */
+.court-pal {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.court-pal[data-lose] {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.court-pal-glow {
+  filter: blur(4px);
+  opacity: 0.75;
+  transform: scale(1.06);
+  transform-origin: 32px 32px;
+}
+.court-pal-body {
+  transform-origin: 32px 40px;
+}
+.court-pal:is([data-mood='smile'], [data-mood='laugh']) .court-pal-body {
+  animation: court-pal-bounce 0.5s ease-out;
+}
+.court-pal-eyes {
+  transform-origin: 32px 29px;
+  animation: court-pal-blink 4.2s infinite;
+}
+.court-pal[data-side='B'] .court-pal-eyes {
+  animation-duration: 5.1s;
+  animation-delay: 1.3s;
+}
+.court-pal-pupil {
+  fill: var(--color-brand-face);
+  translate: var(--look-x, 0) var(--look-y, 0);
+  transition: translate 0.16s ease-out;
+}
+.court-pal:is([data-mood='sulk'], [data-mood='frown']) .court-pal-pupil {
+  transform: translateY(1.5px);
+}
+.court-pal-line {
+  fill: none;
+  stroke: var(--color-brand-face);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes court-pal-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes court-pal-bounce {
+  40% {
+    transform: translateY(-3px) scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .court-pal-body,
+  .court-pal-eyes {
+    animation: none !important;
+  }
+}
