@@ -203,6 +203,10 @@ html:has(.ui-overlay[open]) {
   padding: var(--space-1) var(--space-gutter) var(--space-4);
 }
 
+/* 열릴 때 읽히도록 초점만 받는 제목은 조작 대상이 아니라서 포커스 링을 숨긴다. */
+.ui-overlay [data-overlay-initial-focus][tabindex='-1'] {
+  outline: none;
+}
 .ui-overlay-sheet .ui-overlay-scroll-body:focus-visible {
   outline-offset: calc(-1 * var(--border-width-strong));
 }
