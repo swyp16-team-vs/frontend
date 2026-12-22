@@ -822,9 +822,13 @@ export function ResultSheet({
           </h2>
           {story.A && (
             <p className="text-label-sm-strong flex items-baseline justify-center gap-1.5 pt-1 text-center">
-              <span className={cn('min-w-0 truncate', sideText.A)}>A {story.A}</span>
-              <span className="text-chip text-text-3">VS</span>
-              <span className={cn('min-w-0 truncate', sideText.B)}>B {story.B}</span>
+              <span className={cn('min-w-0 text-balance wrap-anywhere break-keep', sideText.A)}>
+                A {story.A}
+              </span>
+              <span className="text-chip text-text-3 shrink-0">VS</span>
+              <span className={cn('min-w-0 text-balance wrap-anywhere break-keep', sideText.B)}>
+                B {story.B}
+              </span>
             </p>
           )}
         </header>
