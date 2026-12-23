@@ -4,13 +4,14 @@ import Image from 'next/image';
 import { useInstallOffer } from '../poll/device-store';
 import { Button } from '../ui/button';
 import { useInstall } from './install-menu';
+import { canOfferInstall } from './install-store';
 import './install.css';
 
 // 피드 위쪽에서 모바일 사용자에게 설치를 권하는 한 줄. ✕를 누르면 다시 권하지 않는다.
 export function InstallOffer() {
   const { state, start, sheet } = useInstall();
   const [open, close] = useInstallOffer();
-  const visible = open && !!state && !state.installed && state.device !== 'desktop';
+  const visible = open && !!state && canOfferInstall(state);
 
   return (
     <>
