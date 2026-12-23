@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // 서비스워커는 배포해도 주소가 같다. 브라우저와 CDN이 예전 파일을 보관하지 않게 한다.
+  async headers() {
+    return ['/_next/static/service-worker/:path*', '/offline.html'].map((source) => ({
+      source,
+      headers: [{ key: 'Cache-Control', value: 'no-store' }],
+    }));
+  },
   cacheLife: {
     feed: { stale: 30, revalidate: 60, expire: 300 },
   },

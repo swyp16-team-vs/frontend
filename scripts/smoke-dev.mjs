@@ -24,4 +24,18 @@ for (const path of ['/', '/?category=FRIEND', '/?open=1']) {
     throw new Error(path + ' 피드 결과 확인 실패');
   }
 }
-console.log('dev 상태·목록 API·전체/우정/판결 가능 피드 확인 완료. 전체 사연 수', meta.totalCount);
+// 홈 화면에 설치하는 데 필요한 파일. 서비스워커를 보관하면 고친 내용이 늦게 반영된다.
+const manifest = await (await read('/manifest.webmanifest')).json();
+for (const { src } of manifest.icons) await read(src);
+await read('/offline.html');
+const worker = await read('/_next/static/service-worker/sw.js');
+if (
+  worker.headers.get('service-worker-allowed') !== '/' ||
+  !worker.headers.get('cache-control')?.includes('no-store')
+) {
+  throw new Error('서비스워커 응답 헤더 확인 실패');
+}
+console.log(
+  'dev 상태·목록 API·전체/우정/판결 가능 피드·앱 설치 파일 확인 완료. 전체 사연 수',
+  meta.totalCount,
+);
