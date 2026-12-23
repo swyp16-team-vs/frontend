@@ -67,6 +67,13 @@ const SHARE_STEPS: Record<ShareMenu, Step[]> = {
       note: '안 보이면 화면을 살짝 아래로 내려요',
     },
   ],
+  chrome: [
+    {
+      icon: SHARE,
+      text: '주소 오른쪽의 공유 버튼을 눌러요',
+      note: '안 보이면 화면을 살짝 아래로 내려요',
+    },
+  ],
   other: [{ icon: SHARE, text: '주소창 옆의 공유 버튼을 눌러요', note: '메뉴 안에 있기도 해요' }],
 };
 const IOS_STEPS: Step[] = [
@@ -91,8 +98,8 @@ const STEPS: Record<'android' | 'in-app', Step[]> = {
   ],
 };
 
-// Safari 아래쪽 막대를 그대로 그려 누를 곳을 짚어 준다. 같은 내용이 아래 단계에 글로 있다.
-function SafariBar({ menu }: { menu: ShareMenu }) {
+// 브라우저의 막대를 그대로 그려 누를 곳을 짚어 준다. 같은 내용이 아래 단계에 글로 있다.
+function BrowserBar({ menu }: { menu: ShareMenu }) {
   if (menu === 'other') return null;
   const spot = (d: string) => (
     <span className="install-bar-spot">
@@ -107,6 +114,15 @@ function SafariBar({ menu }: { menu: ShareMenu }) {
         {spot(SHARE)}
         <Glyph d={BOOK} />
         <Glyph d={TABS} />
+      </div>
+    );
+  if (menu === 'chrome')
+    return (
+      <div className="install-bar" aria-hidden="true">
+        <span className="install-bar-address" data-menu={menu}>
+          <b>{location.host}</b>
+          {spot(SHARE)}
+        </span>
       </div>
     );
   return (
@@ -170,7 +186,7 @@ export function InstallSheet({
           ? '지금 보는 화면에서는 홈 화면에 추가할 수 없어요.'
           : '앱처럼 아이콘을 눌러 바로 열 수 있어요.'}
       </p>
-      {kind === 'ios' && <SafariBar menu={menu} />}
+      {kind === 'ios' && <BrowserBar menu={menu} />}
       <ol className="install-steps">
         {steps.map(({ icon, text, note }) => (
           <li key={icon}>
