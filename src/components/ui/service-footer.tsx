@@ -1,9 +1,10 @@
 import { AnalyticsChoice } from './analytics-choice';
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 import { policyLinks } from '@/lib/policies';
 import './service-footer.css';
 
-export function ServiceFooter() {
+export function ServiceFooter({ children }: { children?: ReactNode }) {
   return (
     <footer className="service-footer">
       <Image src="/brand.png" width={536} height={151} alt="몇대몇" unoptimized />
@@ -15,6 +16,7 @@ export function ServiceFooter() {
           </a>
         ))}
       </nav>
+      {children}
       <AnalyticsChoice />
       <p>
         판결 결과는 사람들의 의견과 AI의 해석이에요.

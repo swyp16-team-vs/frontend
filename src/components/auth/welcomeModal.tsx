@@ -2,6 +2,7 @@
 
 import { startTransition, useEffect, useState } from 'react';
 import { WELCOME_STORAGE_KEY } from '@/api/auth/api';
+import { quietInstallOffer } from '../poll/device-store';
 import { ConfirmDialog } from '../ui/confirm-dialog';
 
 // 가입을 마치고 돌아온 화면에서 한 번만 보여 준다.
@@ -17,6 +18,7 @@ export function WelcomeModal() {
       return;
     }
     if (!saved) return;
+    quietInstallOffer();
     startTransition(() => setNickname(saved));
   }, []);
 

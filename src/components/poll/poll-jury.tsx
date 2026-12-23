@@ -29,7 +29,7 @@ import { fromPoll } from './court/from-api';
 import { fromVoteResult, toVoteRequest } from './court/model';
 import { OpinionsSheet } from './court/opinions-sheet';
 import { voteErrorText } from './court/vote-error';
-import { hideReported, isReported, takeLoginOffer, useReported } from './device-store';
+import { countVote, hideReported, isReported, takeLoginOffer, useReported } from './device-store';
 import { Gone, goneFromCode, type GoneReason } from './gone';
 import { CourtLoading } from './loading';
 import { ReportSheet } from './report-sheet';
@@ -267,11 +267,13 @@ export function PollJury({ poll }: { poll: PollDetail }) {
           try {
             await vote.mutateAsync(toVoteRequest(story, s, ref));
             setJustVoted(true);
+            countVote();
             return null;
           } catch (error) {
             if (error instanceof VoteSavedError) {
               track('vote_submitted');
               setJustVoted(true);
+              countVote();
               markVoted(true);
               return null;
             }

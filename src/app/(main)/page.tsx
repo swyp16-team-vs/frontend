@@ -6,6 +6,7 @@ import { WelcomeModal } from '@/components/auth/welcomeModal';
 import { WithdrawnDialog } from '@/components/member/withdrawn-dialog';
 import { PollFeed } from '@/components/poll/feed';
 import { FeedLoading } from '@/components/poll/loading';
+import { InstallMenu } from '@/components/pwa/install-menu';
 import { Suspense } from 'react';
 
 export const instant = false;
@@ -24,7 +25,9 @@ export default function Home({
       <Suspense fallback={<FeedLoading />}>
         <FeedContent searchParams={searchParams} />
       </Suspense>
-      <ServiceFooter />
+      <ServiceFooter>
+        <InstallMenu />
+      </ServiceFooter>
       <Navigation active="피드" />
     </main>
   );

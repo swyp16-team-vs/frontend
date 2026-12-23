@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLogout } from '@/api/auth/queries';
 import { useMyRecord } from '@/api/member/queries';
+import { InstallMenu } from '../pwa/install-menu';
 import { HowToUseOverlay } from '../ui/how-to-use-overlay';
 import { Bars, Skeleton } from '../ui/skeleton';
 import { AccountGate, LoadError } from './account-gate';
@@ -72,6 +73,9 @@ function Settings() {
           조작 안내 보기
           <Chevron />
         </button>
+        <InstallMenu className="my-setting">
+          <Chevron />
+        </InstallMenu>
         <button
           type="button"
           className="my-setting"

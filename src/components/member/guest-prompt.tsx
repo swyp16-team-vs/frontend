@@ -1,6 +1,7 @@
 'use client';
 
 import { buildKakaoStartUrl } from '@/api/auth/api';
+import { InstallMenu } from '../pwa/install-menu';
 import { Button } from '../ui/button';
 import { ModalOverlay } from '../ui/modal-overlay';
 import { ProfileTile } from './profile-avatar';
@@ -31,6 +32,7 @@ export function GuestPrompt({ onClose }: { onClose?: () => void }) {
           나중에 할게요
         </Button>
       )}
+      <InstallMenu className="guest-prompt-install" />
     </div>
   );
 }
