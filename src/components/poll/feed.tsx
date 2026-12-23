@@ -1,6 +1,7 @@
 import { feedHref, type FeedFilter } from '@/api/poll/feed';
 import { getPolls } from '@/api/poll/server';
 import { MyFeedPoll } from '../member/my-feed-poll';
+import { InstallOffer } from '../pwa/install-offer';
 import { FeedList } from './feed-list';
 import { PollRetry } from './retry';
 import { Topics } from './topics';
@@ -13,6 +14,7 @@ export function PollFeed({ filter }: { filter: FeedFilter }) {
         피드
       </h1>
       <Topics category={filter.category} open={!!filter.open} />
+      <InstallOffer />
       <MyFeedPoll />
       <Results filter={filter} />
     </section>

@@ -8,6 +8,9 @@ import { getGroup, subscribeGroup } from '@/lib/analytics';
 const HINT = 'court:hint-seen';
 const GUIDE = 'guide:seen';
 const LOGIN_OFFER = 'login:first-vote';
+const INSTALL_CLOSED = 'install:closed';
+const INSTALL_ASKED = 'install:asked';
+const VOTES = 'install:votes';
 const OPINIONS = 'opinion:reported';
 const REPORTED = 'poll:reported';
 
@@ -64,6 +67,27 @@ export function takeLoginOffer() {
   if (read(LOGIN_OFFER) !== null) return false;
   write(LOGIN_OFFER, '1');
   return true;
+}
+
+// 피드의 설치 안내. ✕로 닫거나 설치하면 다시 권하지 않는다.
+export const useInstallOffer = () => useFirstTime(INSTALL_CLOSED);
+
+// 판결을 이만큼 한 기기에는 결과를 본 뒤 설치를 한 번 더 권한다. 피드 안내를 닫았어도 권한다.
+const ASK_AFTER_VOTES = 3;
+const voteCount = () => Number(read(VOTES)) || 0;
+export function countVote() {
+  if (voteCount() < ASK_AFTER_VOTES) write(VOTES, String(voteCount() + 1));
+}
+// 권할 때가 됐으면 처음 부를 때만 true다.
+export function takeInstallAsk() {
+  if (voteCount() < ASK_AFTER_VOTES || read(INSTALL_ASKED) !== null) return false;
+  write(INSTALL_ASKED, '1');
+  return true;
+}
+// 설치한 기기에는 어디서도 다시 권하지 않는다.
+export function stopInstallOffers() {
+  write(INSTALL_CLOSED, '1');
+  write(INSTALL_ASKED, '1');
 }
 
 function reported(raw = read(REPORTED)): string[] {

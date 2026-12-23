@@ -1,0 +1,296 @@
+<!doctype html>
+<!-- 서비스워커가 기기에 저장하는 유일한 화면. 연결이 없을 때 열리므로 다른 파일을 부르지 않는다.
+     색과 크기는 tokens.css의 값을 옮긴 것이고 tests/pwa.test.mjs가 대조한다.
+     고친 뒤에는 src/lib/service-worker.js의 VERSION도 바꾼다. -->
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>연결이 끊겼어요 | 몇대몇</title>
+    <script>
+      try {
+        var theme = localStorage.getItem('theme');
+        if (!theme && matchMedia('(prefers-color-scheme:dark)').matches) theme = 'dark';
+        if (theme) document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    </script>
+    <style>
+      :root {
+        --color-bg-arena: #edf0f5;
+        --color-text-1: #11141a;
+        --color-text-3: #11141a9c;
+        --color-text-inverse: #ffffff;
+        --color-focus: #11141a;
+        --button-from: var(--color-ink-brand-from);
+        --button-to: var(--color-ink-brand-to);
+        --color-ink-brand-from: #131d30;
+        --color-ink-brand-to: #2c405b;
+        color-scheme: light;
+      }
+      [data-theme='dark'] {
+        --color-bg-arena: #0c0f14;
+        --color-text-1: #eef1f6;
+        --color-text-3: #eef1f69c;
+        --color-text-inverse: #11141a;
+        --color-focus: #eef1f6;
+        --color-ink: #eef1f6;
+        --button-from: var(--color-ink);
+        --button-to: var(--color-ink);
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 12px;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+        background: var(--color-bg-arena);
+        color: var(--color-text-1);
+        font-family:
+          'Pretendard Variable',
+          Pretendard,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Apple SD Gothic Neo',
+          'Noto Sans KR',
+          sans-serif;
+        text-align: center;
+        word-break: keep-all;
+        -webkit-font-smoothing: antialiased;
+      }
+      .faces {
+        display: flex;
+        margin-block-end: 4px;
+      }
+      .faces svg {
+        width: 84px;
+        height: 84px;
+      }
+      .faces .b {
+        margin-inline-start: 12px;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 28px;
+      }
+      p {
+        color: var(--color-text-3);
+        font-size: 14px;
+        line-height: 1.55;
+      }
+      button {
+        min-width: 160px;
+        min-height: 48px;
+        margin-block-start: 12px;
+        padding: 8px 20px;
+        border: 0;
+        border-radius: 8px;
+        background: linear-gradient(to right, var(--button-from), var(--button-to));
+        color: var(--color-text-inverse);
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button[aria-disabled='true'] {
+        opacity: 0.4;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+      #status {
+        min-height: 22px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .faces svg {
+          animation: sway 3.2s ease-in-out infinite alternate;
+        }
+        .faces .b {
+          animation-delay: -1.6s;
+        }
+        @keyframes sway {
+          from {
+            transform: translateY(2px) rotate(-3deg);
+          }
+          to {
+            transform: translateY(-3px) rotate(3deg);
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="faces">
+      <svg class="a" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+        <g>
+          <path
+            opacity="0.75"
+            d="M22.9688 11.55L51.5813 7.48125C64.5313 5.64375 71.925 11.2438 73.7625 24.2813L77.8313 52.8938C79.6688 65.8438 74.0688 73.2375 61.0313 75.075L32.4188 79.1438C19.4688 80.9813 12.075 75.3813 10.2375 62.3438L6.16875 33.7313C4.33125 20.7813 9.93125 13.3875 22.9688 11.55Z"
+            fill="#FF7A45"
+          />
+          <path
+            d="M22.9688 11.55L51.5813 7.48125C64.5313 5.64375 71.925 11.2438 73.7625 24.2813L77.8313 52.8938C79.6688 65.8438 74.0688 73.2375 61.0313 75.075L32.4188 79.1438C19.4688 80.9813 12.075 75.3813 10.2375 62.3438L6.16875 33.7313C4.33125 20.7813 9.93125 13.3875 22.9688 11.55Z"
+            fill="#FF7A45"
+            stroke-width="2.625"
+            stroke="white"
+          />
+          <g>
+            <path
+              d="M31.5 46.7249C35.8492 46.7249 39.375 42.8466 39.375 38.0624C39.375 33.2782 35.8492 29.3999 31.5 29.3999C27.1508 29.3999 23.625 33.2782 23.625 38.0624C23.625 42.8466 27.1508 46.7249 31.5 46.7249Z"
+              fill="white"
+            />
+            <path
+              d="M52.5 46.7249C56.8492 46.7249 60.375 42.8466 60.375 38.0624C60.375 33.2782 56.8492 29.3999 52.5 29.3999C48.1508 29.3999 44.625 33.2782 44.625 38.0624C44.625 42.8466 48.1508 46.7249 52.5 46.7249Z"
+              fill="white"
+            />
+            <path
+              d="M32.8125 43.7062C35.2046 43.7062 37.1437 41.767 37.1437 39.3749C37.1437 36.9828 35.2046 35.0437 32.8125 35.0437C30.4204 35.0437 28.4813 36.9828 28.4813 39.3749C28.4813 41.767 30.4204 43.7062 32.8125 43.7062Z"
+              fill="#24296B"
+            />
+            <path
+              d="M53.8125 43.7062C56.2046 43.7062 58.1437 41.767 58.1437 39.3749C58.1437 36.9828 56.2046 35.0437 53.8125 35.0437C51.4204 35.0437 49.4813 36.9828 49.4813 39.3749C49.4813 41.767 51.4204 43.7062 53.8125 43.7062Z"
+              fill="#24296B"
+            />
+          </g>
+          <g>
+            <path
+              opacity="0"
+              d="M22.3125 52.7626C24.8496 52.7626 26.9062 51.4698 26.9062 49.875C26.9062 48.2803 24.8496 46.9875 22.3125 46.9875C19.7754 46.9875 17.7188 48.2803 17.7188 49.875C17.7188 51.4698 19.7754 52.7626 22.3125 52.7626Z"
+              fill="#FF6B5B"
+            />
+            <path
+              opacity="0"
+              d="M61.6875 52.7626C64.2246 52.7626 66.2812 51.4698 66.2812 49.875C66.2812 48.2803 64.2246 46.9875 61.6875 46.9875C59.1504 46.9875 57.0938 48.2803 57.0938 49.875C57.0938 51.4698 59.1504 52.7626 61.6875 52.7626Z"
+              fill="#FF6B5B"
+            />
+          </g>
+          <path
+            d="M35.4375 53.8125C39.375 57.0938 44.625 57.0938 48.5625 53.8125"
+            stroke-width="3.4125"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke="#24296B"
+          />
+        </g></svg
+      ><svg class="b" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+        <g>
+          <path
+            opacity="0.75"
+            d="M36.7499 5.51232L57.4874 8.39982C69.6499 10.0623 74.8562 16.9748 73.1062 29.1373L67.9874 65.4936C66.3249 77.6561 59.4124 82.8623 47.2499 81.1123L26.5124 78.2248C14.3499 76.5623 9.14367 69.6498 10.8937 57.4873L16.0124 21.1311C17.6749 8.96857 24.5874 3.76232 36.7499 5.51232Z"
+            fill="#5F8BFF"
+          />
+          <path
+            d="M36.7499 5.51232L57.4874 8.39982C69.6499 10.0623 74.8562 16.9748 73.1062 29.1373L67.9874 65.4936C66.3249 77.6561 59.4124 82.8623 47.2499 81.1123L26.5124 78.2248C14.3499 76.5623 9.14367 69.6498 10.8937 57.4873L16.0124 21.1311C17.6749 8.96857 24.5874 3.76232 36.7499 5.51232Z"
+            fill="#5F8BFF"
+            stroke-width="2.625"
+            stroke="white"
+          />
+          <g>
+            <path
+              d="M31.5 46.7249C35.8492 46.7249 39.375 42.8466 39.375 38.0624C39.375 33.2782 35.8492 29.3999 31.5 29.3999C27.1508 29.3999 23.625 33.2782 23.625 38.0624C23.625 42.8466 27.1508 46.7249 31.5 46.7249Z"
+              fill="white"
+            />
+            <path
+              d="M52.5 46.7249C56.8492 46.7249 60.375 42.8466 60.375 38.0624C60.375 33.2782 56.8492 29.3999 52.5 29.3999C48.1508 29.3999 44.625 33.2782 44.625 38.0624C44.625 42.8466 48.1508 46.7249 52.5 46.7249Z"
+              fill="white"
+            />
+            <path
+              d="M32.8125 43.7062C35.2046 43.7062 37.1437 41.767 37.1437 39.3749C37.1437 36.9828 35.2046 35.0437 32.8125 35.0437C30.4204 35.0437 28.4813 36.9828 28.4813 39.3749C28.4813 41.767 30.4204 43.7062 32.8125 43.7062Z"
+              fill="#24296B"
+            />
+            <path
+              d="M53.8127 43.7062C56.2048 43.7062 58.1439 41.767 58.1439 39.375C58.1439 36.9829 56.2048 35.0437 53.8127 35.0437C51.4206 35.0437 49.4814 36.9829 49.4814 39.375C49.4814 41.767 51.4206 43.7062 53.8127 43.7062Z"
+              fill="#24296B"
+            />
+          </g>
+          <g>
+            <path d="M22.9688 36.0938H40.0312V29.5312H22.9688V36.0938Z" fill="#5F8BFF" />
+            <path d="M43.9688 36.0938H61.0312V29.5312H43.9688V36.0938Z" fill="#5F8BFF" />
+            <path
+              d="M23.625 36.0938H39.375M44.625 36.0938H60.375"
+              stroke-width="3.4125"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke="#24296B"
+            />
+          </g>
+          <g>
+            <path
+              opacity="0"
+              d="M22.3125 52.7626C24.8496 52.7626 26.9062 51.4698 26.9062 49.875C26.9062 48.2803 24.8496 46.9875 22.3125 46.9875C19.7754 46.9875 17.7188 48.2803 17.7188 49.875C17.7188 51.4698 19.7754 52.7626 22.3125 52.7626Z"
+              fill="#FF6B5B"
+            />
+            <path
+              opacity="0"
+              d="M61.6875 52.7626C64.2246 52.7626 66.2812 51.4698 66.2812 49.875C66.2812 48.2803 64.2246 46.9875 61.6875 46.9875C59.1504 46.9875 57.0938 48.2803 57.0938 49.875C57.0938 51.4698 59.1504 52.7626 61.6875 52.7626Z"
+              fill="#FF6B5B"
+            />
+          </g>
+          <path
+            d="M35.4375 59.0625C39.375 55.125 44.625 55.125 48.5625 59.0625"
+            stroke-width="3.4125"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke="#24296B"
+          />
+        </g>
+      </svg>
+    </div>
+    <h1>연결이 끊겼어요</h1>
+    <p>와이파이나 데이터를 확인해 주세요.<br />다시 연결되면 보던 화면을 열어 드릴게요.</p>
+    <button type="button" id="retry">다시 시도</button>
+    <p id="status" role="status"></p>
+    <script>
+      (function () {
+        var button = document.getElementById('retry');
+        var status = document.getElementById('status');
+        var checking = false;
+
+        // 서버가 답하면 원래 열려던 주소를 다시 연다. 주소창의 주소는 바뀌지 않았다.
+        function check(manual) {
+          if (checking) return;
+          checking = true;
+          if (manual) {
+            button.setAttribute('aria-disabled', 'true');
+            status.textContent = '연결을 확인하고 있어요';
+          }
+          var abort = new AbortController();
+          var timer = setTimeout(function () {
+            abort.abort();
+          }, 8000);
+          fetch('/healthz', { cache: 'no-store', signal: abort.signal })
+            .then(function () {
+              location.reload();
+            })
+            .catch(function () {
+              checking = false;
+              button.removeAttribute('aria-disabled');
+              if (manual) status.textContent = '아직 연결되지 않았어요';
+            })
+            .finally(function () {
+              clearTimeout(timer);
+            });
+        }
+        button.addEventListener('click', function () {
+          check(true);
+        });
+        addEventListener('online', function () {
+          check(false);
+        });
+        // iOS는 앱으로 돌아왔을 때 online을 알리지 않을 수 있다.
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) check(false);
+        });
+      })();
+    </script>
+  </body>
+</html>

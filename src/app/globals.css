@@ -414,3 +414,27 @@
   --text-annotation--font-weight: 700;
   --text-annotation--letter-spacing: -0.025em;
 }
+
+/* 아이폰에서 설치한 앱은 시스템이 상태 표시줄 아래를 흐리게 만들어 헤더까지 번진다.
+   화면 맨 위에 폭이 꽉 차고 높이가 10px을 넘는 단색 fixed 요소가 있으면 흐림 대신 그 색으로 칠한다.
+   색만 알리면 되므로 background-clip: text로 화면에는 그리지 않는다. */
+.status-bar-edge {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .status-bar-edge {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 17;
+      display: block;
+      block-size: var(--space-4);
+      background-color: var(--color-bg-arena);
+      background-clip: text;
+      pointer-events: none;
+    }
+    body:has(.poll-composer) .status-bar-edge {
+      background-color: var(--color-surface);
+    }
+  }
+}

@@ -1,0 +1,164 @@
+.install-offer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+  border: var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--fx-shadow-lift);
+}
+.install-offer img {
+  flex: none;
+  inline-size: var(--size-btn-md);
+  block-size: var(--size-btn-md);
+}
+.install-offer p {
+  flex: 1;
+  min-inline-size: 0;
+  font: var(--type-label-sm);
+  font-weight: 700;
+  letter-spacing: var(--type-label-sm-ls);
+  word-break: keep-all;
+}
+.install-offer p span {
+  display: inline-block;
+}
+.install-offer .ui-button {
+  flex: none;
+  min-block-size: var(--size-hit);
+  padding-inline: var(--space-3);
+  font: var(--type-label-sm);
+  font-weight: 700;
+}
+.install-offer-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-hit);
+  block-size: var(--size-hit);
+  margin-inline-start: calc(-1 * var(--space-1));
+  color: var(--color-text-3);
+  cursor: pointer;
+}
+.install-offer-close svg {
+  inline-size: var(--size-icon-sm);
+  block-size: var(--size-icon-sm);
+}
+.install-offer-close svg,
+.install-step-icon svg,
+.install-bar svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--size-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.install-lead {
+  color: var(--color-text-2);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-ls);
+}
+/* 실제 브라우저 막대처럼 보이되 누를 곳만 진하게 칠한다. */
+.install-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--color-fill-soft);
+  color: var(--color-text-3);
+}
+.install-bar[data-menu='toolbar'] {
+  padding-inline: var(--space-4);
+}
+.install-bar svg {
+  flex: none;
+  inline-size: var(--size-icon-md);
+  block-size: var(--size-icon-md);
+}
+.install-bar-round,
+.install-bar-spot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-hit);
+  block-size: var(--size-hit);
+  border-radius: var(--radius-full);
+}
+.install-bar-round,
+.install-bar-address {
+  background: var(--color-surface);
+}
+.install-bar-spot {
+  background: var(--color-selected-bg);
+  color: var(--color-selected-text);
+}
+.install-bar-address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  min-inline-size: 0;
+  min-block-size: var(--size-hit);
+  padding-inline-end: var(--space-3);
+  border-radius: var(--radius-full);
+}
+.install-bar-address[data-menu='chrome'] {
+  padding-inline-end: 0;
+}
+.install-bar-address b {
+  flex: 1;
+  overflow: hidden;
+  padding-inline: var(--space-2);
+  font: var(--type-label-sm);
+  letter-spacing: var(--type-label-sm-ls);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.install-steps {
+  display: grid;
+  margin-block-start: var(--space-2);
+}
+.install-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-ls);
+}
+.install-steps li + li {
+  border-block-start: var(--border-default);
+}
+.install-steps small {
+  display: block;
+  margin-block-start: var(--space-1);
+  color: var(--color-text-3);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-ls);
+}
+.install-step-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-btn-md);
+  block-size: var(--size-btn-md);
+  border-radius: var(--radius-lg);
+  background: var(--color-fill-soft);
+}
+.install-step-icon svg {
+  inline-size: var(--size-icon-md);
+  block-size: var(--size-icon-md);
+}
+.install-note {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-3);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-ls);
+}
