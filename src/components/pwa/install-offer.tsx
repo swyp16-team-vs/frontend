@@ -1,20 +1,16 @@
 'use client';
 
 import Image from 'next/image';
-import { shouldOfferInstall } from '@/lib/pwa';
-import { useAccount } from '../member/use-account';
 import { useInstallOffer } from '../poll/device-store';
 import { Button } from '../ui/button';
 import { useInstall } from './install-menu';
 import './install.css';
 
-// 피드 위쪽에서 설치를 먼저 권하는 한 줄. ✕를 누르면 다시 권하지 않는다.
+// 피드 위쪽에서 모바일 사용자에게 설치를 권하는 한 줄. ✕를 누르면 다시 권하지 않는다.
 export function InstallOffer() {
   const { state, start, sheet } = useInstall();
-  const account = useAccount();
-  const [offer, close] = useInstallOffer();
-  const visible =
-    !!state && shouldOfferInstall({ ...state, ...offer, member: account.status === 'member' });
+  const [open, close] = useInstallOffer();
+  const visible = open && !!state && !state.installed && state.device !== 'desktop';
 
   return (
     <>

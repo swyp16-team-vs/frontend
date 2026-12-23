@@ -23,43 +23,15 @@ export function installDevice(userAgent: string, touchPoints = 0): InstallDevice
   return /Android/.test(userAgent) ? 'android' : 'desktop';
 }
 
-export type ShareMenu = 'page-menu' | 'more' | 'toolbar' | 'other';
+export type ShareMenu = 'page-menu' | 'more' | 'toolbar' | 'chrome' | 'other';
 
-// 아이폰 Safari는 버전마다 공유 버튼이 있는 곳이 다르다. 탭 배치를 바꾼 경우는 알 수 없어 기본 배치를 따른다.
+// 아이폰은 브라우저와 Safari의 버전마다 공유 버튼이 있는 곳이 다르다. 탭 배치를 바꾼 경우는 알 수 없어 기본 배치를 따른다.
 // iOS 26부터 UA의 OS 버전은 18로 고정돼 Version/ 값을 본다.
 export function shareMenu(userAgent: string): ShareMenu {
+  if (/CriOS\//.test(userAgent)) return 'chrome';
   const version = Number(/Version\/(\d+)/.exec(userAgent)?.[1]);
-  // Version/이 없으면 Chrome 같은 다른 브라우저다. iPad는 배치가 다르다.
+  // Version/이 없으면 Safari가 아니다. iPad는 배치가 다르다.
   if (!/iPhone|iPod/.test(userAgent) || !version) return 'other';
   if (version >= 27) return 'page-menu';
   return version === 26 ? 'more' : 'toolbar';
-}
-
-export const OFFER_AFTER_VOTES = 3;
-
-// 피드에서 먼저 설치를 권할지 정한다. 마이와 푸터의 메뉴는 이 조건과 상관없이 보인다.
-export function shouldOfferInstall({
-  device,
-  installed,
-  promptable,
-  member,
-  votes,
-  closed,
-  quiet,
-}: {
-  device: InstallDevice;
-  installed: boolean;
-  /** 브라우저가 설치 창을 띄울 수 있다고 알렸다. */
-  promptable: boolean;
-  member: boolean;
-  votes: number;
-  /** 전에 ✕로 닫았다. */
-  closed: boolean;
-  /** 이번 방문에 로그인 안내나 환영 안내를 보았다. */
-  quiet: boolean;
-}) {
-  if (installed || closed || quiet || votes < OFFER_AFTER_VOTES) return false;
-  // 아이폰은 앱의 저장 공간이 Safari와 달라, 비회원이면 판결 기록이 이어지지 않을 수 있다.
-  if (device === 'ios') return member;
-  return device === 'android' && promptable;
 }

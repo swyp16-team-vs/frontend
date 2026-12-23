@@ -2,14 +2,12 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { getGroup, subscribeGroup } from '@/lib/analytics';
-import { OFFER_AFTER_VOTES } from '@/lib/pwa';
 
 // 이 기기에만 남기는 표시(처음 한 번 보는 안내, 신고해서 가린 사연). 서버 기록이 아니다.
 // 저장소가 막혀 있으면 이 화면을 떠날 때까지만 기억한다.
 const HINT = 'court:hint-seen';
 const GUIDE = 'guide:seen';
 const LOGIN_OFFER = 'login:first-vote';
-const VOTES = 'install:votes';
 const INSTALL_CLOSED = 'install:closed';
 const OPINIONS = 'opinion:reported';
 const REPORTED = 'poll:reported';
@@ -66,38 +64,12 @@ export const useFirstGuide = () => useFirstTime(GUIDE);
 export function takeLoginOffer() {
   if (read(LOGIN_OFFER) !== null) return false;
   write(LOGIN_OFFER, '1');
-  quietInstallOffer();
   return true;
 }
 
-// 피드의 설치 안내. 다른 안내를 본 방문에서는 권하지 않는다.
-const QUIET = 'install:quiet';
-let quiet = false;
-export function quietInstallOffer() {
-  quiet = true;
-  try {
-    sessionStorage.setItem(QUIET, '1');
-  } catch {}
-  listeners.forEach((notify) => notify());
-}
-function isQuiet() {
-  try {
-    return quiet || sessionStorage.getItem(QUIET) !== null;
-  } catch {
-    return quiet;
-  }
-}
-const voteCount = () => Number(read(VOTES)) || 0;
-// 설치를 권할 만큼 판결했는지만 알면 되므로 그 뒤로는 세지 않는다.
-export function countVote() {
-  if (voteCount() < OFFER_AFTER_VOTES) write(VOTES, String(voteCount() + 1));
-}
-export function useInstallOffer() {
-  const [open, close] = useFirstTime(INSTALL_CLOSED);
-  const votes = useSyncExternalStore(subscribe, voteCount, () => 0);
-  const isQuietNow = useSyncExternalStore(subscribe, isQuiet, () => true);
-  return [{ closed: !open, votes, quiet: isQuietNow }, close] as const;
-}
+// 피드의 설치 안내. ✕로 닫거나 설치하면 다시 권하지 않는다.
+export const useInstallOffer = () => useFirstTime(INSTALL_CLOSED);
+export const closeInstallOffer = () => write(INSTALL_CLOSED, '1');
 
 function reported(raw = read(REPORTED)): string[] {
   try {

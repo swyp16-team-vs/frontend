@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { installDevice, type InstallDevice } from '@/lib/pwa';
+import { closeInstallOffer } from '../poll/device-store';
 
 // Chromium에만 있어 TypeScript의 기본 타입에 없다.
 type InstallPromptEvent = Event & {
@@ -44,6 +45,8 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('appinstalled', () => {
     promptEvent = null;
+    // 설치한 뒤 브라우저로 다시 들어오면 설치 여부를 알 수 없어 여기서 남긴다.
+    closeInstallOffer();
     update({ installed: true, promptable: false });
   });
 }
