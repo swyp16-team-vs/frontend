@@ -54,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body className="flex min-h-full flex-col">
         <QueryProvider>
+          <div className="status-bar-edge" aria-hidden="true" />
           {children}
           <PointNotifications />
           <AnalyticsInit />

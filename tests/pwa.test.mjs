@@ -3,7 +3,13 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import { APP_BACKGROUND, appName, installDevice, shouldOfferInstall } from '../src/lib/pwa.ts';
+import {
+  APP_BACKGROUND,
+  appName,
+  installDevice,
+  shareMenu,
+  shouldOfferInstall,
+} from '../src/lib/pwa.ts';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const source = read('src/lib/service-worker.js');
@@ -171,6 +177,16 @@ test('기기와 앱 안의 브라우저를 구별한다', () => {
   ];
   for (const [agent, touch, expected] of cases)
     assert.equal(installDevice(agent, touch), expected, agent);
+});
+
+test('아이폰은 Safari 버전에 맞는 공유 버튼 위치를 안내한다', () => {
+  const safari = (version, device = 'iPhone; CPU iPhone OS 18_7 like Mac OS X') =>
+    `Mozilla/5.0 (${device}) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${version} Mobile/15E148 Safari/604.1`;
+  assert.equal(shareMenu(safari('27.2')), 'page-menu');
+  assert.equal(shareMenu(safari('26.5')), 'more');
+  assert.equal(shareMenu(safari('18.7')), 'toolbar');
+  assert.equal(shareMenu(safari('27.0', 'iPad; CPU OS 18_7 like Mac OS X')), 'other');
+  assert.equal(shareMenu(safari('27.0').replace('Version/27.0', 'CriOS/150.0.0.0')), 'other');
 });
 
 test('피드에서는 정한 조건을 모두 만족할 때만 설치를 권한다', () => {
