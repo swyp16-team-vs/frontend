@@ -9,6 +9,8 @@ import { ApiError } from '@/api/error';
 import { buildKakaoStartUrl } from '@/api/auth/api';
 import { LoginPrompt } from '@/components/auth/login-prompt';
 import { useAccount } from '@/components/member/use-account';
+import { InstallPrompt } from '@/components/pwa/install-prompt';
+import { canOfferInstall } from '@/components/pwa/install-store';
 import { Button } from '@/components/ui/button';
 import { queryKeys } from '@/api/keys';
 import type { PollDetail, ViewerState } from '@/api/poll/schema';
@@ -29,7 +31,14 @@ import { fromPoll } from './court/from-api';
 import { fromVoteResult, toVoteRequest } from './court/model';
 import { OpinionsSheet } from './court/opinions-sheet';
 import { voteErrorText } from './court/vote-error';
-import { hideReported, isReported, takeLoginOffer, useReported } from './device-store';
+import {
+  countVote,
+  hideReported,
+  isReported,
+  takeInstallAsk,
+  takeLoginOffer,
+  useReported,
+} from './device-store';
 import { Gone, goneFromCode, type GoneReason } from './gone';
 import { CourtLoading } from './loading';
 import { ReportSheet } from './report-sheet';
@@ -101,8 +110,8 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   const reported = useReported(slug);
   const account = useAccount();
   const [justVoted, setJustVoted] = useState(false);
-  // 로그인 안내를 닫으면 이어서 할 일.
-  const [offer, setOffer] = useState<{ then?: () => void } | null>(null);
+  // 결과를 떠날 때 여는 안내와, 닫으면 이어서 할 일.
+  const [offer, setOffer] = useState<{ kind: 'login' | 'install'; then?: () => void } | null>(null);
 
   // Next는 떠난 화면을 숨겨 두었다가 다시 보여 준다. 「모두 봤어요」가 남아 있지 않게 떠날 때 되돌린다.
   useEffect(() => () => setFinished(false), []);
@@ -175,10 +184,18 @@ export function PollJury({ poll }: { poll: PollDetail }) {
     }
   }
 
-  // 비회원이 첫 판결을 마치고 결과를 떠날 때 한 번만 로그인을 안내한다.
+  // 방금 판결한 결과를 떠날 때 안내한다. 비회원의 첫 판결에는 로그인을, 세 번째부터는 설치를 한 번씩 권한다.
   function leaveResult(then?: () => void) {
-    if (justVoted && account.status === 'guest' && takeLoginOffer()) setOffer({ then });
+    if (justVoted && account.status === 'guest' && takeLoginOffer())
+      setOffer({ kind: 'login', then });
+    else if (justVoted && canOfferInstall() && takeInstallAsk())
+      setOffer({ kind: 'install', then });
     else then?.();
+  }
+
+  function closeOffer() {
+    setOffer(null);
+    offer?.then?.();
   }
 
   async function pass() {
@@ -267,11 +284,13 @@ export function PollJury({ poll }: { poll: PollDetail }) {
           try {
             await vote.mutateAsync(toVoteRequest(story, s, ref));
             setJustVoted(true);
+            countVote();
             return null;
           } catch (error) {
             if (error instanceof VoteSavedError) {
               track('vote_submitted');
               setJustVoted(true);
+              countVote();
               markVoted(true);
               return null;
             }
@@ -291,7 +310,8 @@ export function PollJury({ poll }: { poll: PollDetail }) {
         onNext={landing ? () => router.push('/polls') : () => leaveResult(() => void goNext())}
         onResultClose={() => leaveResult()}
       />
-      {offer && (
+      {offer?.kind === 'install' && <InstallPrompt onClose={closeOffer} />}
+      {offer?.kind === 'login' && (
         <LoginPrompt
           eyebrow="첫 판결 완료"
           note="첫 판결 후 30분 안에 로그인하면 이번 판결 포인트도 받을 수 있어요. 계정당 한 번만 가능해요."
@@ -299,10 +319,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
             returnTo: '/polls/' + encodeURIComponent(slug) + '/result',
             fromFirstVote: true,
           })}
-          onClose={() => {
-            setOffer(null);
-            offer.then?.();
-          }}
+          onClose={closeOffer}
         />
       )}
       {/* 결과를 먼저 보여 줄 사연인지 확인한 뒤에 안내를 연다. */}
