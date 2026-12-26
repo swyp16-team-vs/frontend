@@ -26,7 +26,7 @@ import {
 import type { VoteResult } from '@/api/vote/schema';
 import { FirstGuide } from '@/components/ui/how-to-use-overlay';
 import { useToast } from '@/components/ui/toast';
-import { JuryFlow } from './court/flow';
+import { JuryFlow, type PassMethod } from './court/flow';
 import { fromPoll } from './court/from-api';
 import { fromVoteResult, toVoteRequest } from './court/model';
 import { OpinionsSheet } from './court/opinions-sheet';
@@ -173,12 +173,17 @@ export function PollJury({ poll }: { poll: PollDetail }) {
     },
   });
 
-  async function goNext() {
+  // left는 지금 카드가 화면에서 나가는 움직임이다. 다음 사연은 그동안 미리 찾는다.
+  async function goNext(left?: Promise<void>) {
     try {
       const next = await getNextPollFor(slug);
-      if (next) router.push('/polls/' + encodeURIComponent(next.slug));
+      const href = next && '/polls/' + encodeURIComponent(next.slug);
+      if (href) router.prefetch(href);
+      await left;
+      if (href) router.push(href);
       else setFinished(true);
     } catch {
+      await left;
       // 판결 탭에서 볼 수 있는 사연을 처음부터 다시 찾는다.
       router.push('/polls');
     }
@@ -198,11 +203,11 @@ export function PollJury({ poll }: { poll: PollDetail }) {
     offer?.then?.();
   }
 
-  async function pass() {
+  async function pass(via: PassMethod, left: Promise<void>) {
     setNotice('');
     try {
       await passPoll(slug);
-      track('poll_passed');
+      track('poll_passed', { pass_method: via });
     } catch (error) {
       if (error instanceof ApiError && error.code === 'VOTE_ALREADY_EXISTS') {
         await viewer.refetch();
@@ -213,7 +218,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
         return false;
       }
     }
-    await goNext();
+    await goNext(left);
     return true;
   }
 
@@ -221,7 +226,7 @@ export function PollJury({ poll }: { poll: PollDetail }) {
   if (reported)
     return (
       <Gone reason="reported">
-        <Leave onNext={goNext} />
+        <Leave onNext={() => void goNext()} />
       </Gone>
     );
   // 서버가 저장해 둔 상세보다 늦게 지워지거나 가려졌다.

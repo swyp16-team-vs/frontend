@@ -13,16 +13,20 @@ import {
   ChoiceButtons,
   ConfirmNote,
   CourtHint,
+  PassButton,
   RatioSlider,
   ReasonPicker,
   SwipeCard,
   VerdictCard,
+  type CardHandle,
 } from './court';
 import { useCourtHint } from '../device-store';
 import type { CourtResult, CourtStory, Opinion } from './model';
 import { ResultSheet } from './result';
 
 export type Method = 'neutral' | 'button' | 'slider' | 'swipe';
+
+export type PassMethod = 'button' | 'swipe' | 'keyboard';
 
 export type Submission = {
   score: number;
@@ -121,7 +125,8 @@ export function JuryFlow({
   // 실패하면 보여 줄 문구를 돌려준다. 선택과 입력은 그대로 둔다.
   onSubmit: (submission: Submission) => Promise<string | null>;
   // false면 패스하지 못해 카드를 되돌린다.
-  onPass: () => void | Promise<boolean>;
+  // left가 끝난 뒤에 화면을 옮긴다. 카드가 내려가는 움직임이 끊기지 않게 한다.
+  onPass: (via: PassMethod, left: Promise<void>) => Promise<boolean>;
   onNext: () => void;
   onResultClose?: () => void;
   onShowOpinions?: () => void;
@@ -142,6 +147,9 @@ export function JuryFlow({
   );
   const [retry, setRetry] = useState(false);
   const [error, setError] = useState('');
+  const card = useRef<CardHandle>(null);
+  const passing = useRef(false);
+  const [busy, setBusy] = useState(false);
   const [hint, dismissHint] = useCourtHint();
   const done = !!result || !!locked;
   const resultOpen = !!result && panel === 'result' && !suspended;
@@ -152,6 +160,27 @@ export function JuryFlow({
     .filter(Boolean);
   const label = scale ? ratio(score ?? 5) : side ? side + '편' : '';
 
+  // Next는 떠난 화면을 숨겨 두었다가 다시 보여 준다. 돌아왔을 때 잠겨 있지 않게 떠날 때 푼다.
+  useEffect(
+    () => () => {
+      passing.current = false;
+      setBusy(false);
+    },
+    [],
+  );
+
+  // 연달아 눌러도 카드가 한 번만 보낸다. 넘어가는 동안에는 판결도 막는다.
+  async function pass(via: PassMethod, left: Promise<void>) {
+    passing.current = true;
+    setBusy(true);
+    dismissHint();
+    const passed = await onPass(via, left).catch(() => false);
+    if (!passed) {
+      passing.current = false;
+      setBusy(false);
+    }
+    return passed;
+  }
   function select(n: number, via: Method = 'button') {
     dismissHint();
     method.current = via;
@@ -160,6 +189,7 @@ export function JuryFlow({
     setError('');
   }
   function ask(n: number, via: Method) {
+    if (passing.current) return;
     select(n, via);
     setRetry(false);
     setPanel('confirm');
@@ -200,10 +230,11 @@ export function JuryFlow({
         <SwipeCard
           binary={binary}
           locked={done}
+          ref={card}
           holding={panel === 'confirm'}
           describedBy="court-keys"
           onPick={ask}
-          onPass={onPass}
+          onPass={pass}
           onOpen={() => setFull(true)}
           onTouch={dismissHint}
         >
@@ -243,20 +274,37 @@ export function JuryFlow({
       ) : (
         <>
           {hint && <CourtHint binary={binary} />}
-          <div className="grid gap-2">
+          {/* 패스하면 카드와 함께 흐려지고, 다음 사연에서 다시 나타난다. */}
+          <div
+            className={
+              'grid gap-2 transition-opacity duration-300 motion-reduce:transition-none starting:opacity-0' +
+              (busy ? ' opacity-0' : '')
+            }
+          >
             {binary ? (
-              <ChoiceButtons story={story} onPick={(n) => ask(n, 'button')} />
+              <>
+                <ChoiceButtons story={story} onPick={(n) => ask(n, 'button')} />
+                <PassButton onPass={() => card.current?.pass()} />
+              </>
             ) : (
-              <RatioSlider
-                story={story}
-                score={score ?? 5}
-                onChange={(n) => select(n, 'slider')}
-                onCommit={() => ask(score ?? 5, 'slider')}
-              />
+              <>
+                <RatioSlider
+                  story={story}
+                  score={score ?? 5}
+                  onChange={(n) => select(n, 'slider')}
+                />
+                <div className="grid grid-cols-[3fr_1fr] gap-2">
+                  <Button onClick={() => ask(score ?? 5, 'slider')}>판결하기</Button>
+                  <PassButton onPass={() => card.current?.pass()} />
+                </div>
+              </>
             )}
           </div>
         </>
       )}
+      <p role="status" className="sr-only">
+        {busy ? '다음 사연으로 넘어가고 있어요.' : ''}
+      </p>
       {!resultOpen && overlay}
       <BottomSheet open={full} title={story.title} onClose={() => setFull(false)}>
         {full && (
@@ -275,15 +323,6 @@ export function JuryFlow({
         onClose={() => setPanel(null)}
       >
         <div className="court-stack">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setPanel(null);
-              void onPass();
-            }}
-          >
-            패스하고 다음 사연
-          </Button>
           {onReportStory && (
             <Button variant="danger" onClick={onReportStory}>
               사연 신고

@@ -15,6 +15,7 @@ import {
 } from 'motion/react';
 import {
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -22,8 +23,11 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
+import { Button } from '@/components/ui/button';
 import type { CourtStory } from './model';
+import type { PassMethod } from './flow';
 import {
   dragCommit,
   leaning,
@@ -231,7 +235,7 @@ export function VerdictCard({
             </button>
           )}
         </section>
-        <div className="border-line flex items-center justify-between border-t pt-3">
+        <div className="border-line flex items-center justify-between border-t pt-3 [@media(max-height:45.25rem)]:hidden">
           <b className="text-label text-ink">어느 쪽일까요?</b>
           <span className="text-caption text-text-3">
             <b className="font-num text-focus font-normal">{count.toLocaleString()}</b>명 판결
@@ -356,9 +360,10 @@ const cardClass = cn(
 
 // 카드 더미. 뒤 카드는 0.95·0.9배로 줄인 빈 카드다.
 export function CardDeck({ children }: { children: ReactNode }) {
+  // 주소창이 보이는 폰처럼 낮은 화면(724px 이하)에서는 카드를 더 줄여 아래 버튼이 탭에 가리지 않게 한다.
   // 판결 화면이 세로 flex면 남은 높이를 채우고, 아니면 화면 높이에서 위아래 영역을 뺀다.
   return (
-    <div className="relative mb-5 h-[calc(100dvh-(--spacing(107.5)))] max-h-160 min-h-105 flex-1">
+    <div className="relative mb-5 h-[calc(100dvh-(--spacing(107.5)))] max-h-160 min-h-90 flex-1 [@media(max-height:45.25rem)]:min-h-77">
       <div
         aria-hidden="true"
         className={cn(
@@ -384,7 +389,10 @@ const springFor = (reduce: boolean | null) =>
 
 // 앞 카드. 손가락을 따라 움직이고, 방향과 거리로 비율·패스를 고른다.
 // 위치는 motion 값으로만 바꿔서 움직이는 동안 화면 전체를 다시 그리지 않는다.
+export type CardHandle = { pass: () => void };
+
 export function SwipeCard({
+  ref,
   binary,
   locked,
   holding,
@@ -395,13 +403,16 @@ export function SwipeCard({
   onTouch,
   children,
 }: {
+  // 아래 패스 버튼도 카드를 내리는 동작으로 넘긴다.
+  ref?: Ref<CardHandle>;
   binary: boolean;
   locked: boolean;
   holding: boolean;
   describedBy?: string;
   onPick: (score: number, via: 'swipe' | 'button') => void;
   // false면 패스하지 못한 것이다.
-  onPass: () => void | Promise<boolean>;
+  // left는 카드가 다 내려가면 끝난다. 요청은 그동안 미리 보낸다.
+  onPass: (via: PassMethod, left: Promise<void>) => Promise<boolean>;
   onOpen: () => void;
   // 카드를 움직이기 시작했다.
   onTouch?: () => void;
@@ -418,6 +429,18 @@ export function SwipeCard({
   const [read, setRead] = useState<DragRead | null>(null);
   const [dragging, setDragging] = useState(false);
   const spring = springFor(reduce);
+  const leaving = useRef(false);
+
+  // Next는 떠난 화면을 숨겨 두었다가 다시 보여 준다. 돌아왔을 때 카드가 비어 있지 않게 떠날 때 되돌린다.
+  useLayoutEffect(
+    () => () => {
+      leaving.current = false;
+      dx.jump(0);
+      dy.jump(0);
+      fade.jump(1);
+    },
+    [dx, dy, fade],
+  );
 
   // 확인 창을 닫으면 제자리로 돌아온다.
   useEffect(() => {
@@ -445,20 +468,30 @@ export function SwipeCard({
     );
     return next;
   }
-  function leave() {
-    const out = reduce ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0.8, 0.2, 1] as const };
-    if (!reduce) animate(dy, 1200, out);
-    animate(fade, 0, out).then(async () => {
-      if ((await onPass()) !== false) return;
-      // 패스하지 못했으면 카드를 제자리에 돌려놓는다.
-      dx.jump(0);
-      dy.jump(0);
-      fade.jump(1);
-      setRead(null);
-    });
+  async function leave(via: PassMethod) {
+    // 다음 사연으로 넘어갈 때까지 다시 움직이거나 패스하지 못한다.
+    if (leaving.current) return;
+    leaving.current = true;
+    const button = via === 'button';
+    const out = reduce
+      ? { duration: 0.15 }
+      : button
+        ? { duration: 0.3, ease: [0.4, 0, 0.6, 1] as const }
+        : { duration: 0.35, ease: [0.2, 0.8, 0.2, 1] as const };
+    if (!reduce) animate(dy, button ? 320 : 1200, out);
+    const left = animate(fade, 0, out).then(() => {});
+    const [passed] = await Promise.all([onPass(via, left), left]);
+    if (passed) return;
+    // 패스하지 못했으면 카드를 제자리에 돌려놓는다.
+    leaving.current = false;
+    setRead(null);
+    dx.jump(0);
+    animate(dy, 0, spring);
+    animate(fade, 1, { duration: reduce ? 0 : 0.2 });
   }
+  useImperativeHandle(ref, () => ({ pass: () => void leave('button') }));
   function onPointerDown(e: PointerEvent<HTMLElement>) {
-    if (locked || !e.isPrimary || e.button !== 0) return;
+    if (locked || leaving.current || !e.isPrimary || e.button !== 0) return;
     if ((e.target as HTMLElement).closest('button')) return;
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dx.stop();
@@ -482,7 +515,7 @@ export function SwipeCard({
     setDragging(false);
     const offset = { dx: e.clientX - origin.x, dy: e.clientY - origin.y };
     const result = track(offset);
-    if (result?.ready && result.kind === 'pass') return leave();
+    if (result?.ready && result.kind === 'pass') return void leave('swipe');
     if (result?.ready && result.kind === 'score') {
       // 확인 창이 열린 동안 고른 쪽으로 조금 기울어 있다.
       const length = Math.hypot(offset.dx, offset.dy) || 1;
@@ -503,7 +536,7 @@ export function SwipeCard({
     animate(dy, 0, spring);
   }
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
-    if (locked || e.target !== e.currentTarget) return;
+    if (locked || leaving.current || e.target !== e.currentTarget) return;
     const keys: Record<string, number> = binary
       ? { ArrowLeft: 10, ArrowRight: 0 }
       : { ArrowLeft: 7, ArrowRight: 3, ArrowUp: 5 };
@@ -512,7 +545,7 @@ export function SwipeCard({
       onPick(keys[e.key], 'button');
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      leave();
+      void leave('keyboard');
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onOpen();
@@ -592,23 +625,35 @@ export function ChoiceButtons({
   );
 }
 
+// 카드 아래의 패스. 회색 배경 위에 놓여 흰 바탕과 테두리로 구분한다.
+export function PassButton({ onPass }: { onPass: () => void }) {
+  return (
+    <Button
+      variant="secondary"
+      className="border-line border [--button-bg:var(--color-surface)]!"
+      onClick={onPass}
+    >
+      패스
+    </Button>
+  );
+}
+
+// 막대는 값만 정한다. 확인 창은 「판결하기」가 연다.
 export function RatioSlider({
   story,
   score,
   onChange,
-  onCommit,
 }: {
   story: CourtStory;
   score: number;
   onChange: (score: number) => void;
-  onCommit: () => void;
 }) {
   // 왼쪽 끝이 10:0(A), 오른쪽 끝이 0:10(B)이다. 손잡이 중심은 반지름만큼 안쪽에서 움직인다.
   const side = leaning(score);
   const at =
     'calc(var(--spacing) * 2.75 + ' + (10 - score) / 10 + ' * (100% - var(--spacing) * 5.5))';
   return (
-    <div className="border-line bg-surface grid gap-2 rounded-xl border px-3.5 py-2 shadow-[0_8px_20px_-14px_color-mix(in_srgb,var(--color-ink-brand)_35%,transparent)]">
+    <div className="border-line bg-surface grid gap-2 rounded-xl border px-3.5 py-2 shadow-[0_8px_20px_-14px_color-mix(in_srgb,var(--color-ink-brand)_35%,transparent)] [@media(max-height:45.25rem)]:gap-0 [@media(max-height:45.25rem)]:py-1">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2">
         <span className="text-caption-bold text-a-axis truncate">A {story.A}</span>
         <b
@@ -649,13 +694,9 @@ export function RatioSlider({
           step={1}
           value={10 - score}
           className="absolute inset-0 m-0! h-full! min-h-0! w-full cursor-pointer appearance-none border-0! p-0! opacity-0 [&::-moz-range-thumb]:size-5.5 [&::-webkit-slider-thumb]:size-5.5 [&::-webkit-slider-thumb]:appearance-none"
-          aria-label="판결 비율. 왼쪽 끝은 10대0 A편, 오른쪽 끝은 0대10 B편이에요. 놓거나 Enter를 누르면 확인 창이 열려요"
+          aria-label="판결 비율. 왼쪽 끝은 10대0 A편, 오른쪽 끝은 0대10 B편이에요"
           aria-valuetext={score + '대' + (10 - score)}
           onChange={(e) => onChange(10 - e.target.valueAsNumber)}
-          onPointerUp={onCommit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') onCommit();
-          }}
         />
       </div>
     </div>
@@ -664,8 +705,8 @@ export function RatioSlider({
 
 export function CourtHint({ binary }: { binary: boolean }) {
   return (
-    <p className="bg-ink text-caption-bold text-surface self-center rounded-full px-3 py-1">
-      카드를 밀거나 아래 {binary ? '버튼으로' : '막대로'} 판결해요
+    <p className="bg-ink text-caption-bold text-surface self-center rounded-full px-3 py-1 [@media(max-height:45.25rem)]:relative [@media(max-height:45.25rem)]:-mt-5">
+      {binary ? '카드를 밀거나 아래 버튼으로 판결해요' : '카드를 밀거나 막대로 정한 뒤 판결해요'}
     </p>
   );
 }

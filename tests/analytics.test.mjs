@@ -59,7 +59,7 @@ test('서버가 배정한 A와 B만 이벤트에 포함하고 동의 철회 후 
     api.track('vote_submitted');
     api.receiveGroup('B');
     api.receiveGroup(null);
-    api.track('poll_passed');
+    api.track('poll_passed', { pass_method: 'button', slug: 'private' });
     api.setConsent(false);
     api.track('badge_opened');
     assert.deepEqual(
@@ -68,6 +68,9 @@ test('서버가 배정한 A와 B만 이벤트에 포함하고 동의 철회 후 
         .map((args) => args[2].experiment_group),
       ['A', 'B'],
     );
+    const passed = window.dataLayer.find((args) => args[1] === 'poll_passed')[2];
+    assert.equal(passed.pass_method, 'button');
+    assert.equal('slug' in passed, false);
     assert.equal(window['ga-disable-G-TEST123456'], true);
   } finally {
     delete globalThis.window;
