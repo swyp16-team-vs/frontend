@@ -208,7 +208,7 @@ export function HowToUseOverlay({ open, onClose }: { open: boolean; onClose: () 
           </h2>
           <p className="mt-3 text-[14px] leading-[1.65] text-[var(--color-text-2)]">
             미는 방향이 곧 비율이에요. 위로 밀면 팽팽, 옆에서 아래로 갈수록 한쪽에 더 공감해요.
-            아래로 내리면 패스예요.
+            아래로 내리거나 패스 버튼을 누르면 다음 사연으로 넘어가요.
           </p>
 
           {/* Stage: dial + animated card */}
@@ -316,7 +316,7 @@ export function HowToUseOverlay({ open, onClose }: { open: boolean; onClose: () 
               <GaugeIcon />
               <p className="pt-1 text-[13px] leading-[1.5] text-[var(--color-text-2)]">
                 <strong className="font-bold text-[var(--color-ink)]">정도형</strong>
-                {'  '}카드 아래 막대로도 고를 수 있어요. 손을 떼면 확인창이 떠요
+                {'  '}카드 아래 막대로 비율을 정하고 판결하기를 눌러요
               </p>
             </div>
             <div className="flex items-start gap-3">

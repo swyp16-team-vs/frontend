@@ -19,6 +19,8 @@ const events = [
   'badge_opened',
 ] as const;
 type EventName = (typeof events)[number];
+// 이벤트에 덧붙일 수 있는 값. 정해진 선택지만 두고 자유 입력은 받지 않는다.
+type Detail = { pass_method: 'button' | 'swipe' | 'keyboard' };
 
 // 기기 식별값은 읽지 않는다. 서버가 부여한 두 값만 브라우저 메모리에 둔다.
 type Group = 'A' | 'B';
@@ -115,7 +117,7 @@ export function syncTag() {
   document.head.appendChild(script);
 }
 
-export function track(name: EventName) {
+export function track(name: EventName, detail?: Detail) {
   if (typeof window === 'undefined' || !events.includes(name)) return;
   const target: AnalyticsWindow = window;
   if (
@@ -128,6 +130,7 @@ export function track(name: EventName) {
   try {
     target.gtag?.('event', name, {
       ...(group && { experiment_group: group }),
+      ...(detail && { pass_method: detail.pass_method }),
       ...safeFields,
     });
   } catch {

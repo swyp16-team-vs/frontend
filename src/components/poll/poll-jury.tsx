@@ -26,7 +26,7 @@ import {
 import type { VoteResult } from '@/api/vote/schema';
 import { FirstGuide } from '@/components/ui/how-to-use-overlay';
 import { useToast } from '@/components/ui/toast';
-import { JuryFlow } from './court/flow';
+import { JuryFlow, type PassMethod } from './court/flow';
 import { fromPoll } from './court/from-api';
 import { fromVoteResult, toVoteRequest } from './court/model';
 import { OpinionsSheet } from './court/opinions-sheet';
@@ -198,11 +198,11 @@ export function PollJury({ poll }: { poll: PollDetail }) {
     offer?.then?.();
   }
 
-  async function pass() {
+  async function pass(via: PassMethod) {
     setNotice('');
     try {
       await passPoll(slug);
-      track('poll_passed');
+      track('poll_passed', { pass_method: via });
     } catch (error) {
       if (error instanceof ApiError && error.code === 'VOTE_ALREADY_EXISTS') {
         await viewer.refetch();

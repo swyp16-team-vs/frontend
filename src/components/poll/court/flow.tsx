@@ -13,6 +13,7 @@ import {
   ChoiceButtons,
   ConfirmNote,
   CourtHint,
+  PassButton,
   RatioSlider,
   ReasonPicker,
   SwipeCard,
@@ -23,6 +24,8 @@ import type { CourtResult, CourtStory, Opinion } from './model';
 import { ResultSheet } from './result';
 
 export type Method = 'neutral' | 'button' | 'slider' | 'swipe';
+
+export type PassMethod = 'button' | 'swipe' | 'keyboard';
 
 export type Submission = {
   score: number;
@@ -121,7 +124,7 @@ export function JuryFlow({
   // 실패하면 보여 줄 문구를 돌려준다. 선택과 입력은 그대로 둔다.
   onSubmit: (submission: Submission) => Promise<string | null>;
   // false면 패스하지 못해 카드를 되돌린다.
-  onPass: () => void | Promise<boolean>;
+  onPass: (via: PassMethod) => Promise<boolean>;
   onNext: () => void;
   onResultClose?: () => void;
   onShowOpinions?: () => void;
@@ -142,6 +145,8 @@ export function JuryFlow({
   );
   const [retry, setRetry] = useState(false);
   const [error, setError] = useState('');
+  const passing = useRef(false);
+  const [busy, setBusy] = useState(false);
   const [hint, dismissHint] = useCourtHint();
   const done = !!result || !!locked;
   const resultOpen = !!result && panel === 'result' && !suspended;
@@ -152,6 +157,28 @@ export function JuryFlow({
     .filter(Boolean);
   const label = scale ? ratio(score ?? 5) : side ? side + '편' : '';
 
+  // Next는 떠난 화면을 숨겨 두었다가 다시 보여 준다. 돌아왔을 때 잠겨 있지 않게 떠날 때 푼다.
+  useEffect(
+    () => () => {
+      passing.current = false;
+      setBusy(false);
+    },
+    [],
+  );
+
+  // 성공하면 다음 사연으로 넘어갈 때까지 잠가 두어 연달아 눌러도 한 번만 보낸다.
+  async function pass(via: PassMethod) {
+    if (passing.current) return false;
+    passing.current = true;
+    setBusy(true);
+    dismissHint();
+    const passed = await onPass(via).catch(() => false);
+    if (!passed) {
+      passing.current = false;
+      setBusy(false);
+    }
+    return passed;
+  }
   function select(n: number, via: Method = 'button') {
     dismissHint();
     method.current = via;
@@ -200,10 +227,11 @@ export function JuryFlow({
         <SwipeCard
           binary={binary}
           locked={done}
+          busy={busy}
           holding={panel === 'confirm'}
           describedBy="court-keys"
           onPick={ask}
-          onPass={onPass}
+          onPass={pass}
           onOpen={() => setFull(true)}
           onTouch={dismissHint}
         >
@@ -245,14 +273,24 @@ export function JuryFlow({
           {hint && <CourtHint binary={binary} />}
           <div className="grid gap-2">
             {binary ? (
-              <ChoiceButtons story={story} onPick={(n) => ask(n, 'button')} />
+              <>
+                <ChoiceButtons story={story} disabled={busy} onPick={(n) => ask(n, 'button')} />
+                <PassButton loading={busy} onPass={() => void pass('button')} />
+              </>
             ) : (
-              <RatioSlider
-                story={story}
-                score={score ?? 5}
-                onChange={(n) => select(n, 'slider')}
-                onCommit={() => ask(score ?? 5, 'slider')}
-              />
+              <>
+                <RatioSlider
+                  story={story}
+                  score={score ?? 5}
+                  onChange={(n) => select(n, 'slider')}
+                />
+                <div className="grid grid-cols-[3fr_1fr] gap-2">
+                  <Button aria-disabled={busy} onClick={() => ask(score ?? 5, 'slider')}>
+                    판결하기
+                  </Button>
+                  <PassButton loading={busy} onPass={() => void pass('button')} />
+                </div>
+              </>
             )}
           </div>
         </>
@@ -275,15 +313,6 @@ export function JuryFlow({
         onClose={() => setPanel(null)}
       >
         <div className="court-stack">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setPanel(null);
-              void onPass();
-            }}
-          >
-            패스하고 다음 사연
-          </Button>
           {onReportStory && (
             <Button variant="danger" onClick={onReportStory}>
               사연 신고
