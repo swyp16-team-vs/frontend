@@ -15,6 +15,7 @@ import {
 } from 'motion/react';
 import {
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -22,9 +23,11 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { Button } from '@/components/ui/button';
 import type { CourtStory } from './model';
+import type { PassMethod } from './flow';
 import {
   dragCommit,
   leaning,
@@ -386,10 +389,12 @@ const springFor = (reduce: boolean | null) =>
 
 // 앞 카드. 손가락을 따라 움직이고, 방향과 거리로 비율·패스를 고른다.
 // 위치는 motion 값으로만 바꿔서 움직이는 동안 화면 전체를 다시 그리지 않는다.
+export type CardHandle = { pass: () => void };
+
 export function SwipeCard({
+  ref,
   binary,
   locked,
-  busy = false,
   holding,
   describedBy,
   onPick,
@@ -398,15 +403,16 @@ export function SwipeCard({
   onTouch,
   children,
 }: {
+  // 아래 패스 버튼도 카드를 내리는 동작으로 넘긴다.
+  ref?: Ref<CardHandle>;
   binary: boolean;
   locked: boolean;
-  // 패스를 처리하는 동안 카드를 다시 움직이지 못하게 한다.
-  busy?: boolean;
   holding: boolean;
   describedBy?: string;
   onPick: (score: number, via: 'swipe' | 'button') => void;
   // false면 패스하지 못한 것이다.
-  onPass: (via: 'swipe' | 'keyboard') => Promise<boolean>;
+  // left는 카드가 다 내려가면 끝난다. 요청은 그동안 미리 보낸다.
+  onPass: (via: PassMethod, left: Promise<void>) => Promise<boolean>;
   onOpen: () => void;
   // 카드를 움직이기 시작했다.
   onTouch?: () => void;
@@ -423,6 +429,18 @@ export function SwipeCard({
   const [read, setRead] = useState<DragRead | null>(null);
   const [dragging, setDragging] = useState(false);
   const spring = springFor(reduce);
+  const leaving = useRef(false);
+
+  // Next는 떠난 화면을 숨겨 두었다가 다시 보여 준다. 돌아왔을 때 카드가 비어 있지 않게 떠날 때 되돌린다.
+  useLayoutEffect(
+    () => () => {
+      leaving.current = false;
+      dx.jump(0);
+      dy.jump(0);
+      fade.jump(1);
+    },
+    [dx, dy, fade],
+  );
 
   // 확인 창을 닫으면 제자리로 돌아온다.
   useEffect(() => {
@@ -450,20 +468,30 @@ export function SwipeCard({
     );
     return next;
   }
-  function leave(via: 'swipe' | 'keyboard') {
-    const out = reduce ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0.8, 0.2, 1] as const };
-    if (!reduce) animate(dy, 1200, out);
-    animate(fade, 0, out).then(async () => {
-      if (await onPass(via)) return;
-      // 패스하지 못했으면 카드를 제자리에 돌려놓는다.
-      dx.jump(0);
-      dy.jump(0);
-      fade.jump(1);
-      setRead(null);
-    });
+  async function leave(via: PassMethod) {
+    // 다음 사연으로 넘어갈 때까지 다시 움직이거나 패스하지 못한다.
+    if (leaving.current) return;
+    leaving.current = true;
+    const button = via === 'button';
+    const out = reduce
+      ? { duration: 0.15 }
+      : button
+        ? { duration: 0.3, ease: [0.4, 0, 0.6, 1] as const }
+        : { duration: 0.35, ease: [0.2, 0.8, 0.2, 1] as const };
+    if (!reduce) animate(dy, button ? 320 : 1200, out);
+    const left = animate(fade, 0, out).then(() => {});
+    const [passed] = await Promise.all([onPass(via, left), left]);
+    if (passed) return;
+    // 패스하지 못했으면 카드를 제자리에 돌려놓는다.
+    leaving.current = false;
+    setRead(null);
+    dx.jump(0);
+    animate(dy, 0, spring);
+    animate(fade, 1, { duration: reduce ? 0 : 0.2 });
   }
+  useImperativeHandle(ref, () => ({ pass: () => void leave('button') }));
   function onPointerDown(e: PointerEvent<HTMLElement>) {
-    if (locked || busy || !e.isPrimary || e.button !== 0) return;
+    if (locked || leaving.current || !e.isPrimary || e.button !== 0) return;
     if ((e.target as HTMLElement).closest('button')) return;
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dx.stop();
@@ -487,7 +515,7 @@ export function SwipeCard({
     setDragging(false);
     const offset = { dx: e.clientX - origin.x, dy: e.clientY - origin.y };
     const result = track(offset);
-    if (result?.ready && result.kind === 'pass') return leave('swipe');
+    if (result?.ready && result.kind === 'pass') return void leave('swipe');
     if (result?.ready && result.kind === 'score') {
       // 확인 창이 열린 동안 고른 쪽으로 조금 기울어 있다.
       const length = Math.hypot(offset.dx, offset.dy) || 1;
@@ -508,7 +536,7 @@ export function SwipeCard({
     animate(dy, 0, spring);
   }
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
-    if (locked || busy || e.target !== e.currentTarget) return;
+    if (locked || leaving.current || e.target !== e.currentTarget) return;
     const keys: Record<string, number> = binary
       ? { ArrowLeft: 10, ArrowRight: 0 }
       : { ArrowLeft: 7, ArrowRight: 3, ArrowUp: 5 };
@@ -517,7 +545,7 @@ export function SwipeCard({
       onPick(keys[e.key], 'button');
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      leave('keyboard');
+      void leave('keyboard');
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onOpen();
@@ -567,11 +595,9 @@ const pickClass = cn(
 
 export function ChoiceButtons({
   story,
-  disabled,
   onPick,
 }: {
   story: CourtStory;
-  disabled?: boolean;
   onPick: (score: number) => void;
 }) {
   return (
@@ -587,7 +613,6 @@ export function ChoiceButtons({
               : 'border-[color-mix(in_srgb,var(--color-brand-b)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-brand-b)_10%,var(--color-surface))]',
           )}
           aria-label={side + '편 ' + story[side] + ' 선택'}
-          disabled={disabled}
           onClick={() => onPick(side === 'A' ? 10 : 0)}
         >
           <b className="text-label-sm-strong truncate">
@@ -601,12 +626,11 @@ export function ChoiceButtons({
 }
 
 // 카드 아래의 패스. 회색 배경 위에 놓여 흰 바탕과 테두리로 구분한다.
-export function PassButton({ loading, onPass }: { loading: boolean; onPass: () => void }) {
+export function PassButton({ onPass }: { onPass: () => void }) {
   return (
     <Button
       variant="secondary"
       className="border-line border [--button-bg:var(--color-surface)]!"
-      loading={loading}
       onClick={onPass}
     >
       패스
