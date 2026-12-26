@@ -23,7 +23,10 @@ export function FeedLoading() {
 
 export function CourtLoading({ label = '사연을 불러오는 중이에요.' }: { label?: string }) {
   return (
-    <section className="court-loading mt-3 flex flex-1 flex-col">
+    <section
+      // 아래 버튼 자리를 비워 두어 사연이 뜰 때 카드 높이가 튀지 않게 한다.
+      className="court-loading mt-3 flex flex-1 flex-col pb-35"
+    >
       <Skeleton label={label}>
         <CardDeck>
           <div className="court-loading-card">

@@ -422,6 +422,13 @@ html:has(.service-nav) {
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
+  /* 다음 사연이 금방 오면 뼈대를 보이지 않고 카드 더미만 남긴다. */
+  animation: court-loading-in 200ms 400ms both;
+}
+@keyframes court-loading-in {
+  from {
+    opacity: 0;
+  }
 }
 .court-loading-sides {
   display: grid;
