@@ -23,6 +23,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
+import { Button } from '@/components/ui/button';
 import type { CourtStory } from './model';
 import {
   dragCommit,
@@ -358,7 +359,7 @@ const cardClass = cn(
 export function CardDeck({ children }: { children: ReactNode }) {
   // 판결 화면이 세로 flex면 남은 높이를 채우고, 아니면 화면 높이에서 위아래 영역을 뺀다.
   return (
-    <div className="relative mb-5 h-[calc(100dvh-(--spacing(107.5)))] max-h-160 min-h-105 flex-1">
+    <div className="relative mb-5 h-[calc(100dvh-(--spacing(107.5)))] max-h-160 min-h-90 flex-1">
       <div
         aria-hidden="true"
         className={cn(
@@ -387,6 +388,7 @@ const springFor = (reduce: boolean | null) =>
 export function SwipeCard({
   binary,
   locked,
+  busy = false,
   holding,
   describedBy,
   onPick,
@@ -397,11 +399,13 @@ export function SwipeCard({
 }: {
   binary: boolean;
   locked: boolean;
+  // 패스를 처리하는 동안 카드를 다시 움직이지 못하게 한다.
+  busy?: boolean;
   holding: boolean;
   describedBy?: string;
   onPick: (score: number, via: 'swipe' | 'button') => void;
   // false면 패스하지 못한 것이다.
-  onPass: () => void | Promise<boolean>;
+  onPass: (via: 'swipe' | 'keyboard') => Promise<boolean>;
   onOpen: () => void;
   // 카드를 움직이기 시작했다.
   onTouch?: () => void;
@@ -445,11 +449,11 @@ export function SwipeCard({
     );
     return next;
   }
-  function leave() {
+  function leave(via: 'swipe' | 'keyboard') {
     const out = reduce ? { duration: 0.15 } : { duration: 0.35, ease: [0.2, 0.8, 0.2, 1] as const };
     if (!reduce) animate(dy, 1200, out);
     animate(fade, 0, out).then(async () => {
-      if ((await onPass()) !== false) return;
+      if (await onPass(via)) return;
       // 패스하지 못했으면 카드를 제자리에 돌려놓는다.
       dx.jump(0);
       dy.jump(0);
@@ -458,7 +462,7 @@ export function SwipeCard({
     });
   }
   function onPointerDown(e: PointerEvent<HTMLElement>) {
-    if (locked || !e.isPrimary || e.button !== 0) return;
+    if (locked || busy || !e.isPrimary || e.button !== 0) return;
     if ((e.target as HTMLElement).closest('button')) return;
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dx.stop();
@@ -482,7 +486,7 @@ export function SwipeCard({
     setDragging(false);
     const offset = { dx: e.clientX - origin.x, dy: e.clientY - origin.y };
     const result = track(offset);
-    if (result?.ready && result.kind === 'pass') return leave();
+    if (result?.ready && result.kind === 'pass') return leave('swipe');
     if (result?.ready && result.kind === 'score') {
       // 확인 창이 열린 동안 고른 쪽으로 조금 기울어 있다.
       const length = Math.hypot(offset.dx, offset.dy) || 1;
@@ -503,7 +507,7 @@ export function SwipeCard({
     animate(dy, 0, spring);
   }
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
-    if (locked || e.target !== e.currentTarget) return;
+    if (locked || busy || e.target !== e.currentTarget) return;
     const keys: Record<string, number> = binary
       ? { ArrowLeft: 10, ArrowRight: 0 }
       : { ArrowLeft: 7, ArrowRight: 3, ArrowUp: 5 };
@@ -512,7 +516,7 @@ export function SwipeCard({
       onPick(keys[e.key], 'button');
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      leave();
+      leave('keyboard');
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onOpen();
@@ -562,9 +566,11 @@ const pickClass = cn(
 
 export function ChoiceButtons({
   story,
+  disabled,
   onPick,
 }: {
   story: CourtStory;
+  disabled?: boolean;
   onPick: (score: number) => void;
 }) {
   return (
@@ -580,6 +586,7 @@ export function ChoiceButtons({
               : 'border-[color-mix(in_srgb,var(--color-brand-b)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-brand-b)_10%,var(--color-surface))]',
           )}
           aria-label={side + '편 ' + story[side] + ' 선택'}
+          disabled={disabled}
           onClick={() => onPick(side === 'A' ? 10 : 0)}
         >
           <b className="text-label-sm-strong truncate">
@@ -592,16 +599,29 @@ export function ChoiceButtons({
   );
 }
 
+// 카드 아래의 패스. 회색 배경 위에 놓여 흰 바탕과 테두리로 구분한다.
+export function PassButton({ loading, onPass }: { loading: boolean; onPass: () => void }) {
+  return (
+    <Button
+      variant="secondary"
+      className="border-line border [--button-bg:var(--color-surface)]!"
+      loading={loading}
+      onClick={onPass}
+    >
+      패스
+    </Button>
+  );
+}
+
+// 막대는 값만 정한다. 확인 창은 「판결하기」가 연다.
 export function RatioSlider({
   story,
   score,
   onChange,
-  onCommit,
 }: {
   story: CourtStory;
   score: number;
   onChange: (score: number) => void;
-  onCommit: () => void;
 }) {
   // 왼쪽 끝이 10:0(A), 오른쪽 끝이 0:10(B)이다. 손잡이 중심은 반지름만큼 안쪽에서 움직인다.
   const side = leaning(score);
@@ -649,13 +669,9 @@ export function RatioSlider({
           step={1}
           value={10 - score}
           className="absolute inset-0 m-0! h-full! min-h-0! w-full cursor-pointer appearance-none border-0! p-0! opacity-0 [&::-moz-range-thumb]:size-5.5 [&::-webkit-slider-thumb]:size-5.5 [&::-webkit-slider-thumb]:appearance-none"
-          aria-label="판결 비율. 왼쪽 끝은 10대0 A편, 오른쪽 끝은 0대10 B편이에요. 놓거나 Enter를 누르면 확인 창이 열려요"
+          aria-label="판결 비율. 왼쪽 끝은 10대0 A편, 오른쪽 끝은 0대10 B편이에요"
           aria-valuetext={score + '대' + (10 - score)}
           onChange={(e) => onChange(10 - e.target.valueAsNumber)}
-          onPointerUp={onCommit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') onCommit();
-          }}
         />
       </div>
     </div>
@@ -665,7 +681,7 @@ export function RatioSlider({
 export function CourtHint({ binary }: { binary: boolean }) {
   return (
     <p className="bg-ink text-caption-bold text-surface self-center rounded-full px-3 py-1">
-      카드를 밀거나 아래 {binary ? '버튼으로' : '막대로'} 판결해요
+      {binary ? '카드를 밀거나 아래 버튼으로 판결해요' : '카드를 밀거나 막대로 정한 뒤 판결해요'}
     </p>
   );
 }
