@@ -681,7 +681,7 @@ export function RatioSlider({
 
 export function CourtHint({ binary }: { binary: boolean }) {
   return (
-    <p className="bg-ink text-caption-bold text-surface self-center rounded-full px-3 py-1">
+    <p className="bg-ink text-caption-bold text-surface self-center rounded-full px-3 py-1 [@media(max-height:45.25rem)]:relative [@media(max-height:45.25rem)]:-mt-5">
       {binary ? '카드를 밀거나 아래 버튼으로 판결해요' : '카드를 밀거나 막대로 정한 뒤 판결해요'}
     </p>
   );
