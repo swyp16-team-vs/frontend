@@ -232,7 +232,7 @@ export function VerdictCard({
             </button>
           )}
         </section>
-        <div className="border-line flex items-center justify-between border-t pt-3">
+        <div className="border-line flex items-center justify-between border-t pt-3 [@media(max-height:45.25rem)]:hidden">
           <b className="text-label text-ink">어느 쪽일까요?</b>
           <span className="text-caption text-text-3">
             <b className="font-num text-focus font-normal">{count.toLocaleString()}</b>명 판결
@@ -357,9 +357,10 @@ const cardClass = cn(
 
 // 카드 더미. 뒤 카드는 0.95·0.9배로 줄인 빈 카드다.
 export function CardDeck({ children }: { children: ReactNode }) {
+  // 주소창이 보이는 폰처럼 낮은 화면(724px 이하)에서는 카드를 더 줄여 아래 버튼이 탭에 가리지 않게 한다.
   // 판결 화면이 세로 flex면 남은 높이를 채우고, 아니면 화면 높이에서 위아래 영역을 뺀다.
   return (
-    <div className="relative mb-5 h-[calc(100dvh-(--spacing(107.5)))] max-h-160 min-h-90 flex-1">
+    <div className="relative mb-5 h-[calc(100dvh-(--spacing(107.5)))] max-h-160 min-h-90 flex-1 [@media(max-height:45.25rem)]:min-h-77">
       <div
         aria-hidden="true"
         className={cn(
@@ -628,7 +629,7 @@ export function RatioSlider({
   const at =
     'calc(var(--spacing) * 2.75 + ' + (10 - score) / 10 + ' * (100% - var(--spacing) * 5.5))';
   return (
-    <div className="border-line bg-surface grid gap-2 rounded-xl border px-3.5 py-2 shadow-[0_8px_20px_-14px_color-mix(in_srgb,var(--color-ink-brand)_35%,transparent)]">
+    <div className="border-line bg-surface grid gap-2 rounded-xl border px-3.5 py-2 shadow-[0_8px_20px_-14px_color-mix(in_srgb,var(--color-ink-brand)_35%,transparent)] [@media(max-height:45.25rem)]:gap-0 [@media(max-height:45.25rem)]:py-1">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2">
         <span className="text-caption-bold text-a-axis truncate">A {story.A}</span>
         <b
