@@ -83,10 +83,9 @@ test('지운 이유는 빼고 고친 이유만 edited로 보낸다', () => {
     ],
   );
   assert.deepEqual(
-    blankReasons('BINARY').map(({ side }) => side),
+    blankReasons().map(({ side }) => side),
     ['A', 'A', 'A', 'B', 'B', 'B'],
   );
-  assert.equal(blankReasons('SCALE').length, 6);
 });
 
 test('이유 하나만 다시 만들 때 같은 쪽 응답만 받는다', () => {

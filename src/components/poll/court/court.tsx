@@ -26,7 +26,7 @@ import {
   type Ref,
 } from 'react';
 import { Button } from '@/components/ui/button';
-import type { CourtStory } from './model';
+import type { CourtStory, ReasonChoice, ReasonSide } from './model';
 import type { PassMethod } from './flow';
 import {
   dragCommit,
@@ -726,8 +726,20 @@ const otherTone = {
   none: 'aria-pressed:bg-selected-bg aria-pressed:text-selected-text',
 };
 
+// 이유 앞의 A·B 글자. 색만으로 편을 구분하지 않게 한다.
+export function ReasonTag({ side, className }: { side: ReasonSide; className?: string }) {
+  if (side === 'COMMON') return null;
+  return (
+    <b className={cn('shrink-0', className)}>
+      {side}
+      <span className="sr-only">편</span>
+    </b>
+  );
+}
+
 export function ReasonPicker({
   side,
+  tagged,
   reasons,
   picked,
   onToggle,
@@ -736,14 +748,16 @@ export function ReasonPicker({
   children,
 }: {
   side: 'A' | 'B' | null;
-  reasons: string[];
+  // 정도형은 양쪽 이유가 한 목록에 있어 이유마다 편을 표시한다.
+  tagged: boolean;
+  reasons: ReasonChoice[];
   picked: number[];
   onToggle: (index: number) => void;
   other: boolean;
   onOther: () => void;
   children?: ReactNode;
 }) {
-  const tone = side ?? 'none';
+  const otherSide = tagged ? 'none' : (side ?? 'none');
   return (
     <div className="mt-3.5 text-left" role="group" aria-labelledby="court-why">
       <p
@@ -763,11 +777,24 @@ export function ReasonPicker({
           <button
             key={i}
             type="button"
-            className={cn(reasonClass, reasonTone[tone])}
+            className={cn(
+              reasonClass,
+              'group gap-1.5',
+              reasonTone[reason.side === 'COMMON' ? 'none' : reason.side],
+            )}
             aria-pressed={picked.includes(i)}
             onClick={() => onToggle(i)}
           >
-            {reason}
+            {tagged && (
+              <ReasonTag
+                side={reason.side}
+                className={cn(
+                  'group-aria-pressed:text-inherit',
+                  reason.side === 'A' ? 'text-a-text' : 'text-b-text',
+                )}
+              />
+            )}
+            {reason.body}
           </button>
         ))}
         <button
@@ -775,7 +802,7 @@ export function ReasonPicker({
           className={cn(
             reasonClass,
             'border-line border-(length:--border-width-medium) border-dashed bg-transparent aria-pressed:border-transparent',
-            otherTone[tone],
+            otherTone[otherSide],
           )}
           aria-pressed={other}
           aria-expanded={other}

@@ -59,12 +59,12 @@ const seeds: Record<string, Seed> = {
     body: '네 명이 자료를 나눠 만들었는데 발표 전날 밤 오류가 여러 개 보였어요.\n발표자인 제가 밤새 다 고쳤는데, 다들 원래 발표자가 마지막 정리를 하는 거라고 해요.',
     expiresIn: 3 * 24 * hour,
     reasons: [
-      { side: 'COMMON', body: '역할을 미리 나눴어요' },
-      { side: 'COMMON', body: '자료 만든 사람이 내용을 잘 알아요' },
-      { side: 'COMMON', body: '발표자가 흐름을 잡아야 해요' },
-      { side: 'COMMON', body: '전날 밤은 너무 늦었어요' },
-      { side: 'COMMON', body: '고생한 만큼 인정받아야 해요' },
-      { side: 'COMMON', body: '서로 확인하는 시간이 없었어요' },
+      { side: 'A', body: '역할을 미리 나눴어요' },
+      { side: 'A', body: '자료 만든 사람이 내용을 잘 알아요' },
+      { side: 'A', body: '혼자 밤새우는 건 불공평해요' },
+      { side: 'B', body: '발표자가 흐름을 잡아야 해요' },
+      { side: 'B', body: '한 사람이 고치면 더 빨라요' },
+      { side: 'B', body: '마지막 정리도 발표 준비예요' },
       { side: 'COMMON', body: OTHER_REASON },
     ],
     base: [1, 1, 1, 2, 5, 9, 25, 26, 16, 10, 4],
@@ -73,6 +73,7 @@ const seeds: Record<string, Seed> = {
       body: '역할을 나눴다면 각자 맡은 부분을 끝까지 챙기는 게 공정해요. 다만 발표 흐름에 맞춘 마지막 손질은 발표자가 하기 좋아요.',
     },
   },
+  // A·B 구분 전에 올린 정도형 사연.
   'msw-closed': {
     title: '회식 2차, 빠지면 눈치 보일까?',
     category: 'WORK',
@@ -277,8 +278,9 @@ function result(slug: string, seed: Seed) {
       ...r,
       selectedCount: r.selectedCount + (vote?.reasonPublicIds?.includes(r.publicId) ? 1 : 0),
     }));
+  // 정도형은 모든 이유를 한 목록으로 센다.
   const groupTotal = (s: string) =>
-    reasons.filter((r) => r.side === s).reduce((n, r) => n + r.selectedCount, 0);
+    reasons.filter((r) => scale || r.side === s).reduce((n, r) => n + r.selectedCount, 0);
   const list = opinionList(slug);
   return {
     poll: {
