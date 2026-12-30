@@ -190,8 +190,8 @@ export function useStoryEditor({
       const { reasons } = await suggestReasons(aiRequest(), timed);
       if (own.aborted) return;
       setSlots(
-        (['A', 'B', 'COMMON'] as const).flatMap((side) =>
-          (reasons[side] ?? []).map((body) => ({ side, body, ai: body })),
+        (['A', 'B'] as const).flatMap((side) =>
+          reasons[side].map((body) => ({ side, body, ai: body })),
         ),
       );
       setAi('ready');
@@ -210,9 +210,13 @@ export function useStoryEditor({
         return;
       }
       // 이미 적은 이유가 있으면 지우지 않고 고쳐 쓰게 한다.
-      const blank = blankReasons(form.judgeType ?? 'BINARY');
+      // 예전 정도형 초안의 공통 이유는 양자택일에 쓸 수 없다.
       setSlots((list) =>
-        list.some(({ side, body }) => side === blank[0].side && body.trim()) ? list : blank,
+        list.some(
+          ({ side, body }) => (side !== 'COMMON' || form.judgeType === 'SCALE') && body.trim(),
+        )
+          ? list
+          : blankReasons(),
       );
       setAi(overLimit(error) ? 'limit' : 'failed');
     }

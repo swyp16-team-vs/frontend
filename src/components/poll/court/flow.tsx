@@ -21,7 +21,13 @@ import {
   type CardHandle,
 } from './court';
 import { useCourtHint } from '../device-store';
-import type { CourtResult, CourtStory, Opinion } from './model';
+import {
+  reasonChoices,
+  type CourtResult,
+  type CourtStory,
+  type Opinion,
+  type ReasonChoice,
+} from './model';
 import { ResultSheet } from './result';
 
 export type Method = 'neutral' | 'button' | 'slider' | 'swipe';
@@ -31,10 +37,9 @@ export type PassMethod = 'button' | 'swipe' | 'keyboard';
 export type Submission = {
   score: number;
   method: Method;
-  // 이번 확인창에 보인 이유 목록에서 고른 순서. 실제 사연은 publicId로 바꿔 보낸다.
-  picked: number[];
-  reasons: string[];
-  side: 'A' | 'B' | 'COMMON' | null;
+  // 고른 순서대로 담는다.
+  reasons: ReasonChoice[];
+  side: 'A' | 'B' | null;
   opinion: string;
   fullRead: boolean;
 };
@@ -154,10 +159,7 @@ export function JuryFlow({
   const done = !!result || !!locked;
   const resultOpen = !!result && panel === 'result' && !suspended;
   const side = score === null ? null : leaning(score);
-  const common = scale ? story.reasons.COMMON : undefined;
-  const choices = (common ?? (side ? story.reasons[side] : []))
-    .map((r) => r.trim())
-    .filter(Boolean);
+  const choices = reasonChoices(story, side);
   const label = scale ? ratio(score ?? 5) : side ? side + '편' : '';
 
   // Next는 떠난 화면을 숨겨 두었다가 다시 보여 준다. 돌아왔을 때 잠겨 있지 않게 떠날 때 푼다.
@@ -184,7 +186,8 @@ export function JuryFlow({
   function select(n: number, via: Method = 'button') {
     dismissHint();
     method.current = via;
-    if (!common && leaning(n) !== side) setIndices([]);
+    // 편이 바뀌면 이유 목록의 순서도 바뀐다. 편 없는 이유만 있으면 그대로다.
+    if (leaning(n) !== side && choices.some((r) => r.side !== 'COMMON')) setIndices([]);
     setScore(n);
     setError('');
   }
@@ -209,9 +212,8 @@ export function JuryFlow({
     const message = await onSubmit({
       score,
       method: method.current,
-      picked: indices,
       reasons: indices.map((i) => choices[i]),
-      side: common ? 'COMMON' : side,
+      side,
       opinion: other ? opinion.trim() : '',
       fullRead: fullRead.current,
     });
@@ -347,6 +349,7 @@ export function JuryFlow({
       >
         <ReasonPicker
           side={side}
+          tagged={scale}
           reasons={choices}
           picked={indices}
           onToggle={(i) =>

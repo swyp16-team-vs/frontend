@@ -149,12 +149,8 @@ export function reasonPayload(slots: ReasonSlot[]) {
     .filter(({ body }) => body);
 }
 
-export function blankReasons(judgeType: EditForm['judgeType']): ReasonSlot[] {
-  const sides =
-    judgeType === 'SCALE'
-      ? Array<'COMMON'>(6).fill('COMMON')
-      : (['A', 'A', 'A', 'B', 'B', 'B'] as const);
-  return sides.map((side) => ({ side, body: '', ai: null }));
+export function blankReasons(): ReasonSlot[] {
+  return (['A', 'A', 'A', 'B', 'B', 'B'] as const).map((side) => ({ side, body: '', ai: null }));
 }
 
 // 전화번호·주민등록번호·이메일 형식. 저장은 막지 않고 알려 주기만 한다.

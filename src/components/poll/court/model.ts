@@ -47,7 +47,7 @@ export type CourtResult = {
     side: Side | null;
     // 명세의 myVote에는 정도형 점수가 없어 방금 제출한 화면에서만 안다.
     score: number | null;
-    reasons: string[];
+    reasons: { side: ReasonSide; body: string }[];
     opinion: string;
   } | null;
   reasons: { side: ReasonSide; body: string; pct: number | null }[];
@@ -56,6 +56,28 @@ export type CourtResult = {
   // score는 A의 몫이다. 양자택일은 A 10, B 0으로 둔다.
   ai: { score: number; body: string } | null;
 };
+
+export type ReasonChoice = { side: ReasonSide; body: string; id?: string };
+
+// 이유 확인창의 목록. 정도형은 고른 편부터 양쪽을 모두, 양자택일은 고른 편만 보여 준다.
+export function reasonChoices(
+  story: Pick<CourtStory, 'mode' | 'reasons' | 'reasonIds'>,
+  side: Side | null,
+): ReasonChoice[] {
+  const sides: ReasonSide[] =
+    story.mode === 'SCALE'
+      ? side === 'B'
+        ? ['B', 'A', 'COMMON']
+        : ['A', 'B', 'COMMON']
+      : side
+        ? [side]
+        : [];
+  return sides.flatMap((group) =>
+    (story.reasons[group] ?? [])
+      .map((body, i) => ({ side: group, body: body.trim(), id: story.reasonIds?.[group]?.[i] }))
+      .filter(({ body }) => body),
+  );
+}
 
 // 칩은 「41분」「5시간」「D-5」, 6시간 미만은 마감 임박이다.
 export function deadlineLabel(expiresAt: string, now: number, closed = false) {
@@ -119,7 +141,11 @@ export function fromVoteResult(
     mine: vote && {
       side,
       score: scale ? (mine?.score ?? (vote.side === 'NEUTRAL' ? 5 : null)) : binaryScore,
-      reasons: vote.selectedReasons.map((r) => reasonLabel(r.body)),
+      // 내 판결에는 이유의 편이 없어 결과 목록에서 찾는다.
+      reasons: vote.selectedReasons.map((r) => ({
+        side: result.reasonResults.find((x) => x.publicId === r.publicId)?.side ?? 'COMMON',
+        body: reasonLabel(r.body),
+      })),
       opinion: mine?.opinion ?? '',
     },
     reasons: result.reasonResults.map((r) => ({
@@ -145,10 +171,9 @@ const inputMethods = {
 
 // 확인창에서 고른 내용을 투표 요청으로 바꾼다. 양자택일은 side, 정도형은 score만 보낸다.
 export function toVoteRequest(story: CourtStory, s: Submission, ref?: string): VoteRequest {
-  const group = s.side ?? 'COMMON';
-  const ids = story.reasonIds?.[group] ?? [];
-  const reasonPublicIds = s.picked.map((i) => ids[i]).filter(Boolean);
-  const other = story.otherIds?.[group];
+  const reasonPublicIds = s.reasons.flatMap(({ id }) => (id ? [id] : []));
+  // 정도형의 「기타」는 편 없이 하나다.
+  const other = story.otherIds?.[story.mode === 'SCALE' || !s.side ? 'COMMON' : s.side];
   if (s.opinion && other) reasonPublicIds.push(other);
   return {
     inputMethod: inputMethods[s.method],

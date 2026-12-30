@@ -81,7 +81,7 @@ BE main·dev의 컨트롤러를 기준으로 연결했다. 로그인한 배포 �
 
 12월 16일 [BE #50](https://github.com/swyp16-team-vs/backend/pull/50)과 [dev 컨트롤러](https://github.com/swyp16-team-vs/backend/blob/3a81ba018fbf1a2bde2ac555e6db670d800784f1/src/main/java/com/swyp/vs/ai/controller/ReasonSuggestionController.java)를 대조했다. dev에서 비로그인 요청은 401 AUTH_REQUIRED였다. 아래 원본 표와 별도로 [전체 생성 계약](../src/api/ai/reasons.ts)을 적용했다.
 
-- `scope=ALL`로 제목, 판결 방식, 두 선택지, 설명을 보낸다. 응답의 `data.reasonOptions`는 양자택일 A/B 각 3개, 정도형 COMMON 6개다. `remainingToday`가 0이면 생성을 비활성화한다.
+- `scope=ALL`로 제목, 판결 방식, 두 선택지, 설명을 보낸다. 응답의 `data.reasonOptions`는 두 방식 모두 A/B 각 3개다([BE #123](https://github.com/swyp16-team-vs/backend/pull/123)). 정도형의 `COMMON`은 서버가 붙이는 「기타」와 A/B 구분 전에 올린 이유에만 쓴다. 정도형 투표는 점수와 상관없이 `A`·`B`·`COMMON` 이유를 모두 받는다. `remainingToday`가 0이면 생성을 비활성화한다.
 - 401은 공통 갱신 경로를 거친다. 저장된 새 글의 초안에만 로그인 이동을 제공한다. 수정 화면은 미저장 변경이 있어 이동시키지 않는다. 429와 생성 오류, 잘못된 응답은 기존 이유를 유지한다. 사연 수정 화면의 이유 하나 다시 생성과 내 사연 시트의 AI 판결 재시도는 화면과 목까지 연결했고 실서버 확인 전이다.
 
 | 기능                | 메서드·경로                                    | 인증   | API 확정 | 개발 여부                    |

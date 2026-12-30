@@ -63,15 +63,17 @@ const DURATION_HOURS: Record<string, number> = {
   WEEK_1: 168,
 };
 const withOther = (reasons: Story['reasonOptions'], judgeType: unknown) =>
-  (judgeType === 'SCALE' ? ['COMMON'] : ['A', 'B']).flatMap((side) => [
+  ['A', 'B', 'COMMON'].flatMap((side) => [
     ...reasons.filter((r) => r.side === side),
-    { side, body: OTHER_REASON, edited: false },
+    // 「기타」는 양자택일이면 A·B에 하나씩, 정도형이면 편 없이 하나다.
+    ...((side === 'COMMON') === (judgeType === 'SCALE')
+      ? [{ side, body: OTHER_REASON, edited: false }]
+      : []),
   ]);
 function storyOf(poll: Mine): Story {
   const saved = stories.get(poll.slug);
   if (saved) return saved;
   const left = (Date.parse(poll.expiresAt) - Date.now()) / 3_600_000;
-  const sides = poll.judgeType === 'SCALE' ? ['COMMON', 'COMMON', 'COMMON'] : ['A', 'A', 'B', 'B'];
   const story = {
     optionA: poll.slug === 'mine-1' ? '눈치 봐야 한다' : '먼저 챙긴 쪽',
     optionB: poll.slug === 'mine-1' ? '눈치 안 봐도 된다' : '기다린 쪽',
@@ -82,7 +84,11 @@ function storyOf(poll: Mine): Story {
     aiReadyAt: poll.slug === 'mine-16' ? Infinity : 0,
     aiRetries: 3,
     reasonOptions: withOther(
-      sides.map((side, i) => ({ side, body: '예시 이유 ' + (i + 1), edited: false })),
+      ['A', 'A', 'B', 'B'].map((side, i) => ({
+        side,
+        body: '예시 이유 ' + (i + 1),
+        edited: false,
+      })),
       poll.judgeType,
     ),
   };
