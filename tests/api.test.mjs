@@ -26,7 +26,7 @@ const story = {
 };
 
 test('빈 피드와 첫 페이지의 카테고리 집계를 읽는다', () => {
-  const first = { ...meta, categoryCounts: { FRIEND: 0, DAILY: 2 } };
+  const first = { ...meta, categoryCounts: { FRIEND: 0, DAILY: 2, HOBBY: 0 } };
   assert.deepEqual(pollListSchema.parse({ data: [], meta: first }), { data: [], meta: first });
   // 다음 페이지에서는 집계가 null이다.
   const next = { ...meta, categoryCounts: null };

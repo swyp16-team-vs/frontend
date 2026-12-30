@@ -41,8 +41,8 @@ export const pollListSchema = z.object({
     nextCursor: z.string().nullable(),
     hasNext: z.boolean(),
     totalCount: z.number().int().nonnegative(),
-    // 첫 페이지에서만 채운다.
-    categoryCounts: z.partialRecord(categorySchema, z.number().int().nonnegative()).nullish(),
+    // 첫 페이지에서만 채운다. 서버에 카테고리가 먼저 늘어도 목록이 깨지지 않게 키는 가리지 않는다.
+    categoryCounts: z.record(z.string(), z.number().int().nonnegative()).nullish(),
   }),
 });
 
