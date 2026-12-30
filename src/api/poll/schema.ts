@@ -58,7 +58,7 @@ export const pollPreviewSchema = z.object({
 
 export const reasonOptionSchema = z.object({
   publicId: z.string().min(1),
-  // 양자택일은 A·B, 정도형은 COMMON이다.
+  // COMMON은 정도형의 「기타」와 A·B 구분 전에 올린 정도형 이유다.
   side: z.enum(['A', 'B', 'COMMON']),
   body: z.string(),
 });

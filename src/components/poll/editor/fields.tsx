@@ -309,13 +309,16 @@ export function ReasonForm({
   regenerate: (index: number) => void;
 }) {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
-  const groups =
-    form.judgeType === 'SCALE'
-      ? [{ side: 'COMMON' as const, title: '이유 선택지 6개' }]
-      : [
-          { side: 'A' as const, title: `A ${withObject(form.optionA.trim())} 고른 이유` },
-          { side: 'B' as const, title: `B ${withObject(form.optionB.trim())} 고른 이유` },
-        ];
+  const scale = form.judgeType === 'SCALE';
+  const reasonTitle = (option: string) =>
+    scale ? `${option.trim()}에 가까운 이유` : `${withObject(option.trim())} 고른 이유`;
+  // A·B 구분 전에 저장한 정도형 초안에는 공통 이유만 있다.
+  const groups = slots.some(({ side }) => side === 'COMMON')
+    ? [{ side: 'COMMON' as const, title: '이유 선택지 6개' }]
+    : [
+        { side: 'A' as const, title: 'A ' + reasonTitle(form.optionA) },
+        { side: 'B' as const, title: 'B ' + reasonTitle(form.optionB) },
+      ];
   return (
     <>
       {groups.map(({ side, title }) => {
@@ -392,13 +395,14 @@ export function ReasonForm({
             })}
             <p className="edit-hint">
               {side === 'COMMON'
-                ? '정도형은 A·B 구분 없이 한 목록으로 보여요'
+                ? '이 이유들은 A·B 구분 없이 보여요'
                 : '이유는 3개까지 쓸 수 있어요'}
             </p>
           </div>
         );
       })}
       <p className="edit-hint">
+        {scale && '배심원은 어느 쪽으로 판결하든 모든 이유를 고를 수 있어요. '}
         배심원 화면에는 이 선택지 뒤에 「기타」가 자동으로 붙어서, 맞는 이유가 없으면 직접 쓸 수
         있어요.
       </p>

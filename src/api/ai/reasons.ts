@@ -26,17 +26,13 @@ const responseSchema = z.object({
       .length(6),
   }),
 });
-export function readSuggestions(value: unknown, mode: ReasonRequest['judgeType']) {
+// 두 방식 모두 A·B 3개씩 온다.
+export function readSuggestions(value: unknown) {
   const { reasonOptions, remainingToday } = responseSchema.parse(value).data;
-  const group = (side: 'A' | 'B' | 'COMMON') =>
+  const group = (side: 'A' | 'B') =>
     reasonOptions.filter((r) => r.side === side).map((r) => r.body);
-  const common = group('COMMON');
-  const A = group('A'),
-    B = group('B');
-  if (mode === 'SCALE' ? common.length !== 6 : A.length !== 3 || B.length !== 3)
-    throw new Error('Unexpected reason groups');
-  const reasons: { A: string[]; B: string[]; COMMON?: string[] } =
-    mode === 'SCALE' ? { A: [], B: [], COMMON: common } : { A, B };
+  const reasons = { A: group('A'), B: group('B') };
+  if (reasons.A.length !== 3 || reasons.B.length !== 3) throw new Error('Unexpected reason groups');
   return { reasons, remainingToday };
 }
 

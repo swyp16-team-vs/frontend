@@ -6,6 +6,7 @@ import { hideOpinion, useHiddenOpinions } from '../device-store';
 import { ReportSheet } from '../report-sheet';
 import { Button } from '@/components/ui/button';
 import { ModalOverlay } from '@/components/ui/modal-overlay';
+import { ReasonTag } from './court';
 import { Pal } from './pal';
 import { leaning, moods, ratio, strength } from './verdict';
 import type { CourtResult, CourtStory, Opinion, Side } from './model';
@@ -311,26 +312,27 @@ function Heading({ children }: { children: ReactNode }) {
   return <h3 className="text-card-title text-ink">{children}</h3>;
 }
 
-function MyReasons({ mine }: { mine: NonNullable<Tally['mine']> }) {
+function MyReasons({ mine, tagged }: { mine: NonNullable<Tally['mine']>; tagged: boolean }) {
   if (!mine.reasons.length && !mine.opinion) return null;
   return (
     <section className="flex flex-col gap-2.5">
       <Heading>내가 고른 이유</Heading>
       {mine.reasons.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
-          {mine.reasons.map((reason) => (
+          {mine.reasons.map(({ side, body }, i) => (
             <li
-              key={reason}
+              key={i}
               className={cn(
-                'text-label-sm-semi inline-flex min-h-8.5 max-w-full items-center rounded-[--spacing(4.25)] px-3.25 py-2 leading-[1.35] wrap-anywhere break-keep',
+                'text-label-sm-semi inline-flex min-h-8.5 max-w-full items-center gap-1.5 rounded-[--spacing(4.25)] px-3.25 py-2 leading-[1.35] wrap-anywhere break-keep',
                 // 편 색 바탕은 라이트·다크가 같아 글자도 늘 흰색이다.
-                mine.side
-                  ? pinBg[mine.side] +
+                side !== 'COMMON'
+                  ? pinBg[side] +
                       ' text-[light-dark(var(--color-text-inverse),var(--color-text-1))]'
                   : 'bg-selected-bg text-selected-text',
               )}
             >
-              {reason}
+              {tagged && <ReasonTag side={side} />}
+              {body}
             </li>
           ))}
         </ul>
@@ -340,13 +342,13 @@ function MyReasons({ mine }: { mine: NonNullable<Tally['mine']> }) {
   );
 }
 
-function ReasonRows({ rows }: { rows: { body: string; pct: number | null }[] }) {
+function ReasonRows({ rows, tagged }: { rows: Tally['reasons']; tagged: boolean }) {
   // 같은 비율이 여럿이어도 최다는 첫 줄 하나만 표시한다. 아무도 안 골랐으면 표시하지 않는다.
   const max = Math.max(0, ...rows.map((x) => x.pct ?? 0));
   const top = max > 0 ? rows.findIndex((r) => r.pct === max) : -1;
   return (
     <ul className="flex flex-col gap-2.5">
-      {rows.map(({ body, pct }, i) => (
+      {rows.map(({ side, body, pct }, i) => (
         <li key={i}>
           <div className="flex items-start justify-between gap-2">
             <span className="flex min-w-0 items-start gap-1.5">
@@ -354,6 +356,12 @@ function ReasonRows({ rows }: { rows: { body: string; pct: number | null }[] }) 
                 <b className="bg-selected-bg text-chip-strong text-surface inline-flex h-4.25 shrink-0 items-center rounded-full px-2">
                   최다
                 </b>
+              )}
+              {tagged && side !== 'COMMON' && (
+                <ReasonTag
+                  side={side}
+                  className={cn('text-label-sm-strong leading-[1.35]', axisText[side])}
+                />
               )}
               <span className="text-label-sm-strong text-ink leading-[1.35] wrap-anywhere break-keep">
                 {body}
@@ -404,7 +412,7 @@ function PopularReasons({ story, t }: { story: CourtStory; t: Tally }) {
                 </p>
               )}
               <div className={cn(group.side && 'pt-1.5')}>
-                <ReasonRows rows={group.rows} />
+                <ReasonRows rows={group.rows} tagged={!group.side} />
               </div>
             </div>
           ),
@@ -826,7 +834,7 @@ export function ResultSheet({
             <>
               <ResultBox story={story} t={t} />
               {story.body && <Fold label="사연 다시 보기">{story.body}</Fold>}
-              {t.mine && <MyReasons mine={t.mine} />}
+              {t.mine && <MyReasons mine={t.mine} tagged={story.mode === 'SCALE'} />}
               {(!author || t.total > 0) && (
                 <>
                   <PopularReasons story={story} t={t} />

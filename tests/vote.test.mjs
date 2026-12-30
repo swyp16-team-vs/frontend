@@ -9,6 +9,7 @@ import {
   deadlineLabel,
   fromVoteResult,
   isOtherReason,
+  reasonChoices,
   timeAgo,
   toVoteRequest,
 } from '../src/components/poll/court/model.ts';
@@ -128,7 +129,7 @@ test('서버가 붙인 기타 선택지만 알아보고 결과에서는 「기�
     },
   }).data;
   const view = fromVoteResult(data, now);
-  assert.deepEqual(view.mine.reasons, ['기타']);
+  assert.deepEqual(view.mine.reasons, [{ side: 'COMMON', body: '기타' }]);
   assert.equal(view.reasons[0].body, '기타');
 });
 
@@ -158,7 +159,7 @@ test('결과 응답을 결과 시트 형태로 바꾸고 5:5 의견은 편 없�
   assert.deepEqual(view.mine, {
     side: 'A',
     score: 8,
-    reasons: ['역할을 미리 나눴어요'],
+    reasons: [{ side: 'COMMON', body: '역할을 미리 나눴어요' }],
     opinion: '직접 쓴 의견이에요.',
   });
   assert.equal(view.opinions[0].side, null);
@@ -195,9 +196,8 @@ test('고른 이유는 publicId로, 기타 의견을 적으면 서버의 기타 
   const submission = {
     score: 7,
     method: 'slider',
-    picked: [1],
-    reasons: ['둘째'],
-    side: 'COMMON',
+    reasons: [{ side: 'COMMON', body: '둘째', id: 'c2' }],
+    side: 'A',
     opinion: '',
     fullRead: true,
   };
@@ -215,8 +215,14 @@ test('고른 이유는 publicId로, 기타 의견을 적으면 서버의 기타 
   assert.deepEqual(withOpinion.reasonPublicIds, ['c2', 'c-other']);
   assert.equal(withOpinion.ref, 'sh_1');
   const binary = toVoteRequest(
-    { ...story, mode: 'BINARY', reasonIds: { A: ['a1'], B: ['b1'] } },
-    { ...submission, score: 0, method: 'swipe', side: 'B', picked: [0] },
+    { ...story, mode: 'BINARY', otherIds: { A: 'a-other', B: 'b-other' } },
+    {
+      ...submission,
+      score: 0,
+      method: 'swipe',
+      side: 'B',
+      reasons: [{ side: 'B', body: '이유', id: 'b1' }],
+    },
   );
   assert.deepEqual(binary, {
     inputMethod: 'SWIPE',
@@ -244,4 +250,54 @@ test('정도형 전원 중립이면 A와 B를 모두 0%로 표시한다', () => 
     now,
   );
   assert.deepEqual([view.aPct, view.bPct, view.tie], [0, 0, 100]);
+});
+
+const sided = {
+  mode: 'SCALE',
+  reasons: { A: ['가', ' '], B: ['나'] },
+  reasonIds: { A: ['a1', 'a2'], B: ['b1'] },
+  otherIds: { COMMON: 'c-other' },
+};
+
+test('정도형은 고른 편부터 양쪽 이유를 모두 보여 주고, 양자택일은 고른 편만 보여 준다', () => {
+  const ids = (story, side) => reasonChoices(story, side).map(({ id }) => id);
+  assert.deepEqual(ids(sided, 'A'), ['a1', 'b1']);
+  assert.deepEqual(ids(sided, 'B'), ['b1', 'a1']);
+  assert.deepEqual(ids(sided, null), ['a1', 'b1']);
+  assert.deepEqual(ids({ ...sided, mode: 'BINARY' }, 'B'), ['b1']);
+  assert.deepEqual(ids({ ...sided, mode: 'BINARY' }, null), []);
+  // A/B 구분 전에 올린 정도형 사연.
+  const old = { ...sided, reasons: { A: [], B: [], COMMON: ['다'] }, reasonIds: undefined };
+  assert.deepEqual(reasonChoices(old, 'B'), [{ side: 'COMMON', body: '다', id: undefined }]);
+});
+
+test('정도형은 양쪽 이유와 기타를 함께 보낸다', () => {
+  for (const [score, side] of [
+    [8, 'A'],
+    [5, null],
+    [2, 'B'],
+  ])
+    assert.deepEqual(
+      toVoteRequest(sided, {
+        score,
+        side,
+        method: 'slider',
+        reasons: reasonChoices(sided, 'A'),
+        opinion: '열 글자가 넘는 의견이에요',
+        fullRead: false,
+      }).reasonPublicIds,
+      ['a1', 'b1', 'c-other'],
+    );
+});
+
+test('내가 고른 이유는 내 판결이 아니라 이유의 편을 따른다', () => {
+  const reason = { publicId: 'b1', body: '반대편 이유' };
+  const data = voteResultSchema.parse({
+    data: {
+      ...scaleResult,
+      myVote: { side: 'A', selectedReasons: [reason] },
+      reasonResults: [{ ...reason, side: 'B', selectedCount: 1, percentage: 100 }],
+    },
+  }).data;
+  assert.deepEqual(fromVoteResult(data, now).mine.reasons, [{ side: 'B', body: '반대편 이유' }]);
 });

@@ -15,7 +15,7 @@ const post = (request: ReasonRequest | ReasonItemRequest, signal: AbortSignal) =
   });
 
 export async function suggestReasons(request: ReasonRequest, signal: AbortSignal) {
-  return readSuggestions(await post(request, signal), request.judgeType);
+  return readSuggestions(await post(request, signal));
 }
 
 export async function suggestReason(request: ReasonItemRequest, signal: AbortSignal) {
