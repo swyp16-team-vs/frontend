@@ -9,6 +9,9 @@ import {
   reasonPayload,
   rejectedFields,
   stillRejected,
+  textSize,
+  titleAfterAi,
+  titleForAi,
   toEditForm,
   withObject,
 } from '../src/api/poll/edit.ts';
@@ -154,6 +157,7 @@ test('초안은 이유와 등록 키까지 되살리고, 비었거나 깨진 값
     form: { ...blankForm(), title: '쓰던 제목' },
     slots: [{ side: 'A', body: '고친 이유', ai: '원문' }],
     generatedFor: 'x',
+    aiTitle: 'AI 제목',
     request: { key: 'k', body: '{}' },
   };
   assert.deepEqual(restoreComposer(draftText(draft)), draft);
@@ -173,8 +177,33 @@ test('피드에서 읽는 모든 카테고리를 작성 초안에서도 되살�
       form: { ...blankForm(), title: '제목', category },
       slots: [],
       generatedFor: '',
+      aiTitle: '',
       request: null,
     };
     assert.deepEqual(restoreComposer(draftText(draft)), draft, category);
   }
+});
+
+test('작성자가 쓴 제목은 지키고, 비었거나 AI가 쓴 그대로면 새로 받는다', () => {
+  for (const title of ['', ' ', 'AI 제목', ' AI 제목 ']) {
+    assert.equal(titleForAi(title, 'AI 제목'), undefined);
+    assert.equal(titleAfterAi(title, 'AI 제목', '새 제목'), '새 제목');
+  }
+  assert.equal(titleForAi(' 내가 쓴 제목 ', 'AI 제목'), '내가 쓴 제목');
+  assert.equal(titleAfterAi('내가 쓴 제목', 'AI 제목', '새 제목'), '내가 쓴 제목');
+  // 서버가 받지 않는 길이면 보내지 않지만 쓰던 글은 지우지 않는다.
+  for (const title of ['가', 'x'.repeat(101)]) {
+    assert.equal(titleForAi(title, ''), undefined);
+    assert.equal(titleAfterAi(title, '', '새 제목'), title);
+  }
+  assert.equal(titleAfterAi('AI 제목', 'AI 제목', null), 'AI 제목');
+});
+
+test('글자 수는 서버처럼 이모지도 하나로 센다', () => {
+  assert.equal(textSize(' 🍊🍊 가 '), 4);
+});
+
+test('AI 제목이 생기기 전에 저장한 초안도 되살린다', () => {
+  const old = { form: { ...blankForm(), title: '쓰던 제목' }, slots: [], generatedFor: '' };
+  assert.equal(restoreComposer(JSON.stringify({ ...old, request: null })).aiTitle, '');
 });

@@ -5,10 +5,12 @@
 // 「피드와 판결 화면에 보일 답」이 optionA·optionB다. BE에는 편마다 값이 하나뿐이라
 // 시안의 「○○ 입장」(사람)은 받지 않고, 정도형도 1단계부터 답을 적는다.
 import Image from 'next/image';
-import { type ReactNode, useId, useRef } from 'react';
+import { type ComponentProps, Fragment, type ReactNode, useId, useRef } from 'react';
 import {
   withObject,
   DURATIONS,
+  REASON_MAX,
+  textSize,
   type EditErrors,
   type EditForm,
   type ReasonSlot,
@@ -69,6 +71,57 @@ function Field({
   );
 }
 
+// 글이 길어지면 줄을 바꿔 전문을 보이는 한 문장 칸. 줄바꿈은 저장하지 않는다.
+function GrowingInput({
+  value,
+  onText,
+  ...props
+}: Omit<ComponentProps<'textarea'>, 'value' | 'onChange' | 'rows' | 'className'> & {
+  value: string;
+  onText: (value: string) => void;
+}) {
+  return (
+    <span className="edit-grow" data-value={(value || props.placeholder) + ' '}>
+      <textarea
+        {...props}
+        className="edit-input"
+        rows={1}
+        value={value}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault();
+        }}
+        onChange={(e) => onText(e.target.value.replace(/\s*\n\s*/g, ' '))}
+      />
+    </span>
+  );
+}
+
+export function TitleField({
+  form,
+  error,
+  hint,
+  update,
+}: {
+  form: EditForm;
+  error?: string;
+  hint?: boolean;
+  update: (patch: Partial<EditForm>) => void;
+}) {
+  const id = useId();
+  return (
+    <Field label="제목" labelFor={id} error={error}>
+      <GrowingInput
+        id={id}
+        value={form.title}
+        placeholder="예: 단톡방 읽고 답 안 하기, 누가 더 서운할 만할까?"
+        aria-invalid={!!error}
+        onText={(title) => update({ title })}
+      />
+      {hint && <p className="edit-hint">피드와 공유 링크에 이 제목이 보여요</p>}
+    </Field>
+  );
+}
+
 function OptionInputs({
   form,
   errors,
@@ -86,27 +139,25 @@ function OptionInputs({
       <label htmlFor={id + 'A'} data-side="A">
         A
       </label>
-      <input
+      <GrowingInput
         id={id + 'A'}
-        className="edit-input"
         data-side="A"
         value={form.optionA}
         placeholder={scale ? '예: 눈치 봐야 한다' : '예: 짜장면'}
         aria-invalid={invalid('A')}
-        onChange={(e) => update({ optionA: e.target.value })}
+        onText={(optionA) => update({ optionA })}
       />
       <span aria-hidden="true">VS</span>
       <label htmlFor={id + 'B'} data-side="B">
         B
       </label>
-      <input
+      <GrowingInput
         id={id + 'B'}
-        className="edit-input"
         data-side="B"
         value={form.optionB}
         placeholder={scale ? '예: 눈치 안 봐도 된다' : '예: 짬뽕'}
         aria-invalid={invalid('B')}
-        onChange={(e) => update({ optionB: e.target.value })}
+        onText={(optionB) => update({ optionB })}
       />
     </div>
   );
@@ -115,6 +166,8 @@ function OptionInputs({
 export function StoryForm({
   form,
   errors,
+  hasTitle,
+  loginNote,
   aiNote,
   restored,
   durationNote,
@@ -123,6 +176,9 @@ export function StoryForm({
 }: {
   form: EditForm;
   errors: FormErrors;
+  hasTitle: boolean;
+  // 로그인하지 않았을 때만 있다.
+  loginNote?: ReactNode;
   aiNote: string;
   // 불러온 초안 안내. 새 사연에만 있다.
   restored?: ReactNode;
@@ -134,6 +190,7 @@ export function StoryForm({
   const scale = form.judgeType === 'SCALE';
   return (
     <>
+      {loginNote}
       <p className="edit-ai-note">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
@@ -142,16 +199,7 @@ export function StoryForm({
         {aiNote}
       </p>
       {restored}
-      <Field label="제목" labelFor={id + 'title'} error={errors.title}>
-        <input
-          id={id + 'title'}
-          className="edit-input"
-          value={form.title}
-          placeholder="예: 단톡방 읽고 답 안 하기, 누가 더 서운할 만할까?"
-          aria-invalid={!!errors.title}
-          onChange={(e) => update({ title: e.target.value })}
-        />
-      </Field>
+      {hasTitle && <TitleField form={form} error={errors.title} update={update} />}
       <Field label="카테고리" error={errors.category}>
         <div
           className="edit-topics"
@@ -201,34 +249,11 @@ export function StoryForm({
           ))}
         </div>
       </Field>
-      <Field label="판결 기한" error={errors.duration}>
-        <div
-          className="edit-durations"
-          tabIndex={errors.duration ? -1 : undefined}
-          data-invalid={!!errors.duration}
-        >
-          {DURATIONS.map(({ value, label, hours }) => (
-            <button
-              key={value}
-              type="button"
-              className="edit-choice"
-              aria-pressed={form.duration === value}
-              disabled={isDurationPassed?.(hours)}
-              onClick={() => update({ duration: value })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <p className="edit-hint">
-          기한이 지나면 투표가 닫히고 결과만 볼 수 있어요{durationNote && '. ' + durationNote}
-        </p>
-      </Field>
       <Field label={scale ? 'A쪽 · B쪽' : 'A 선택지 · B 선택지'} error={errors.options}>
         <p className="edit-guide">
           {scale
-            ? '배심원이 비율로 나눌 두 답을 짧게 적어 주세요'
-            : '고민되는 두 가지를 짧게 적어 주세요'}
+            ? '배심원이 비율로 나눌 두 답을, 무엇을 고르는지 알 수 있게 적어 주세요'
+            : '고민되는 두 가지를, 무엇을 고르는지 알 수 있게 적어 주세요'}
         </p>
         <OptionInputs form={form} errors={errors} update={update} />
       </Field>
@@ -252,6 +277,29 @@ export function StoryForm({
         />
       </Field>
       <p className="edit-hint">이름·학교·회사 등 누군지 알 수 있는 정보는 적지 말아 주세요.</p>
+      <Field label="판결 기한" error={errors.duration}>
+        <div
+          className="edit-durations"
+          tabIndex={errors.duration ? -1 : undefined}
+          data-invalid={!!errors.duration}
+        >
+          {DURATIONS.map(({ value, label, hours }) => (
+            <button
+              key={value}
+              type="button"
+              className="edit-choice"
+              aria-pressed={form.duration === value}
+              disabled={isDurationPassed?.(hours)}
+              onClick={() => update({ duration: value })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="edit-hint">
+          기한이 지나면 투표가 닫히고 결과만 볼 수 있어요{durationNote && '. ' + durationNote}
+        </p>
+      </Field>
       <p className="edit-shield">
         <b>나를 지키는 장치</b>
         배심원에게는 내가 A인지 B인지 보이지 않아요. 전화번호, 주민등록번호 같은 형식이 보이면 등록
@@ -308,7 +356,8 @@ export function ReasonForm({
   change: (index: number, body: string) => void;
   regenerate: (index: number) => void;
 }) {
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const id = useId();
+  const inputs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const scale = form.judgeType === 'SCALE';
   const reasonTitle = (option: string) =>
     scale ? `${option.trim()}에 가까운 이유` : `${withObject(option.trim())} 고른 이유`;
@@ -347,50 +396,58 @@ export function ReasonForm({
               const error = errorOf(i);
               const name = (side === 'COMMON' ? '' : side + '편 ') + '이유 ' + (n + 1);
               return (
-                <div key={i} className="edit-reason">
-                  <input
-                    ref={(node) => {
-                      inputs.current[i] = node;
-                    }}
-                    className="edit-input"
-                    aria-label={name}
-                    maxLength={100}
-                    aria-invalid={!!error}
-                    placeholder={EXAMPLES[i]}
-                    readOnly={busy === i}
-                    value={body}
-                    onChange={(e) => change(i, e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    aria-label={name + ' 다시 생성'}
-                    aria-busy={busy === i}
-                    disabled={!canGenerate || (busy !== null && busy !== i)}
-                    onClick={() => regenerate(i)}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={name + ' 지우기'}
-                    disabled={busy === i}
-                    onClick={() => {
-                      change(i, '');
-                      inputs.current[i]?.focus();
-                    }}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M7 7l10 10M17 7L7 17" />
-                    </svg>
-                  </button>
+                <Fragment key={i}>
+                  <div className="edit-reason">
+                    <GrowingInput
+                      ref={(node) => {
+                        inputs.current[i] = node;
+                      }}
+                      aria-label={name}
+                      aria-describedby={id + i}
+                      aria-invalid={!!error}
+                      placeholder={EXAMPLES[i]}
+                      readOnly={busy === i}
+                      value={body}
+                      onText={(text) => change(i, text)}
+                    />
+                    <span
+                      id={id + i}
+                      className="edit-count"
+                      data-over={textSize(body) > REASON_MAX}
+                    >
+                      {textSize(body)}/{REASON_MAX}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={name + ' 다시 생성'}
+                      aria-busy={busy === i}
+                      disabled={!canGenerate || (busy !== null && busy !== i)}
+                      onClick={() => regenerate(i)}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={name + ' 지우기'}
+                      disabled={busy === i}
+                      onClick={() => {
+                        change(i, '');
+                        inputs.current[i]?.focus();
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M7 7l10 10M17 7L7 17" />
+                      </svg>
+                    </button>
+                  </div>
                   {error && (
                     <p className="edit-error" role="alert">
                       {error}
                     </p>
                   )}
-                </div>
+                </Fragment>
               );
             })}
             <p className="edit-hint">

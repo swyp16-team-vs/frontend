@@ -83,7 +83,23 @@ export function editChanges(before: EditForm, after: EditForm) {
   };
 }
 
-const size = (value: string) => Array.from(value.trim()).length;
+// 서버처럼 이모지도 한 글자로 센다.
+export const textSize = (value: string) => Array.from(value.trim()).length;
+const size = textSize;
+
+// 직접 쓴 이유와 AI가 만든 이유 모두 BE의 저장 상한을 따른다. AI에는 BE가 40자 이내로 요청한다.
+export const REASON_MAX = 100;
+
+const validTitle = (title: string) => size(title) >= 2 && size(title) <= 100;
+const ownTitle = (title: string, aiTitle: string) => !!title.trim() && title.trim() !== aiTitle;
+
+// AI에 보낼 제목. 비우면 AI가 제목도 만든다. 작성자가 직접 쓴 제목만 보내 그대로 지킨다.
+export const titleForAi = (title: string, aiTitle: string) =>
+  ownTitle(title, aiTitle) && validTitle(title) ? title.trim() : undefined;
+
+// AI 제목을 받은 뒤의 제목. 작성자가 쓰던 제목은 덮어쓰지 않는다.
+export const titleAfterAi = (title: string, aiTitle: string, made: string | null) =>
+  made && !ownTitle(title, aiTitle) ? made : title;
 
 export type EditErrors = {
   title?: string;

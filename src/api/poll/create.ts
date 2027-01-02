@@ -76,12 +76,15 @@ const composerSchema = z.object({
     .max(6),
   // 이유를 만들 때 쓴 내용. 지금 내용과 같으면 AI를 다시 부르지 않는다.
   generatedFor: z.string(),
+  // AI가 만든 제목. 지금 제목과 같으면 작성자가 고치지 않은 것이다. 예전 초안에는 없다.
+  aiTitle: z.string().default(''),
   request: z.object({ key: z.string(), body: z.string() }).nullable(),
 });
 export type ComposerDraft = {
   form: EditForm;
   slots: ReasonSlot[];
   generatedFor: string;
+  aiTitle: string;
   request: SentRequest | null;
 };
 
