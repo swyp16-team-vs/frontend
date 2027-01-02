@@ -117,7 +117,9 @@ function Composer({
       form: draft?.form ?? blankForm(),
       slots: draft?.slots ?? [],
       generatedFor: draft?.generatedFor ?? '',
+      aiTitle: draft?.aiTitle ?? '',
     }),
+    titleByAi: true,
     needsReasons: () => true,
     explain(error) {
       if (!(error instanceof ApiError && error.status === 401)) return createError(error);
@@ -125,16 +127,18 @@ function Composer({
       return '';
     },
   });
-  const { form, slots, generatedFor, stale, valid, setProblem, reject } = editor;
+  const { form, slots, generatedFor, aiTitle, stale, valid, setProblem, reject } = editor;
 
   useEffect(() => {
     if (done) return;
-    store(isBlank(form) ? null : draftText({ form, slots, generatedFor, request }));
-  }, [form, slots, generatedFor, request, done]);
+    store(isBlank(form) ? null : draftText({ form, slots, generatedFor, aiTitle, request }));
+  }, [form, slots, generatedFor, aiTitle, request, done]);
+
+  const login = () => location.assign(buildKakaoStartUrl({ returnTo: '/polls/new' }));
 
   async function next() {
     if (!valid() || !(await editor.passesTextCheck())) return;
-    // AI 이유는 회원만 만들 수 있다. 확인 중이면 서버의 401로 판단한다.
+    // AI 제목과 이유는 회원만 만들 수 있다. 확인 중이면 서버의 401로 판단한다.
     if (account.status === 'guest') setDialog('login');
     else editor.openReasons();
   }
@@ -152,7 +156,7 @@ function Composer({
     );
     // 응답을 받기 전에 새로고침해도 같은 키로 다시 보내도록 먼저 저장한다.
     setRequest(sending);
-    store(draftText({ form, slots, generatedFor, request: sending }));
+    store(draftText({ form, slots, generatedFor, aiTitle, request: sending }));
     try {
       const result = await create.mutateAsync(sending);
       store(null);
@@ -174,9 +178,11 @@ function Composer({
     }
   }
 
-  const story = [form.title, form.optionA, form.optionB, form.body];
+  const story = [form.optionA, form.optionB, form.body];
   const inStory = dialog === 'publish' && hasPrivateInfo(story);
-  const warn = inStory || (dialog === 'publish' && hasPrivateInfo(slots.map(({ body }) => body)));
+  const warn =
+    inStory ||
+    (dialog === 'publish' && hasPrivateInfo([form.title, ...slots.map(({ body }) => body)]));
 
   return (
     <main
@@ -194,8 +200,19 @@ function Composer({
         heading="h1"
         editor={editor}
         story={{
+          loginNote: account.status === 'guest' && (
+            <div className="edit-login">
+              <b>다음 단계부터 로그인이 필요해요</b>
+              {storable
+                ? '여기서 쓴 내용은 저장돼서 로그인한 뒤 이어서 쓸 수 있어요.'
+                : '이 브라우저에는 쓰던 내용을 저장할 수 없어요. 먼저 로그인하고 써 주세요.'}
+              <button type="button" onClick={() => (storable ? login() : setDialog('login'))}>
+                먼저 로그인하기
+              </button>
+            </div>
+          ),
           aiNote:
-            '몇대몇은 생성형 AI를 사용해요. 올린 사연으로 AI가 이유 선택지와 AI 판결을 만들어요.',
+            '몇대몇은 생성형 AI를 사용해요. 올린 사연으로 AI가 제목, 이유 선택지와 AI 판결을 만들어요.',
           restored: (
             <>
               {cancelled && (
@@ -214,8 +231,11 @@ function Composer({
             </>
           ),
         }}
-        loadingNote="이유 선택지를 만들고, 배심원이 헷갈릴 만한 곳을 살펴봐요"
+        loadingNote="제목과 이유 선택지를 만들고, 배심원이 헷갈릴 만한 곳을 살펴봐요"
         limitNote="직접 고쳐서 올려 주세요. AI 이유는 하루 15번까지 만들 수 있어요."
+        nextLabel={
+          account.status === 'guest' ? '로그인하고 제목·이유 만들기' : '다음: 제목과 이유 확인'
+        }
         confirmLabel="등록하기"
         onClose={() => router.push('/')}
         onNext={next}
@@ -228,13 +248,13 @@ function Composer({
         title="사연을 올리려면 로그인이 필요해요"
         description={
           storable
-            ? '다음 단계에서 AI가 이유 선택지를 만들어요. 쓰던 내용은 그대로 저장해 뒀어요. 판결과 둘러보기는 로그인 없이 계속할 수 있어요.'
+            ? '다음 단계에서 AI가 제목과 이유 선택지를 만들어요. 쓰던 내용은 그대로 저장해 뒀어요. 판결과 둘러보기는 로그인 없이 계속할 수 있어요.'
             : '이 브라우저에는 쓰던 내용을 저장할 수 없어요. 로그인하면 내용이 사라지니 먼저 복사해 주세요.'
         }
         cancelLabel="나중에 할게요"
         confirmLabel="카카오로 로그인"
         onClose={() => setDialog(null)}
-        onConfirm={() => location.assign(buildKakaoStartUrl({ returnTo: '/polls/new' }))}
+        onConfirm={login}
       />
       <ConfirmDialog
         open={dialog === 'reset'}
