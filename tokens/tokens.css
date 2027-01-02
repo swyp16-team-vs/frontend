@@ -189,6 +189,30 @@
     var(--category-일상-base) var(--fx-chip-tint-fg-mix),
     var(--color-ink)
   );
+  --category-취미-base: #e9a6ff;
+  --category-취미-bg: color-mix(
+    in srgb,
+    var(--category-취미-base) var(--fx-chip-tint-bg-mix),
+    var(--color-surface)
+  );
+  --category-취미-fg: color-mix(
+    in srgb,
+    var(--category-취미-base) var(--fx-chip-tint-fg-mix),
+    var(--color-ink)
+  );
+  --category-유머-base: #ffa24c;
+  --category-유머-bg: color-mix(
+    in srgb,
+    var(--category-유머-base) var(--fx-chip-tint-bg-mix),
+    var(--color-surface)
+  );
+  --category-유머-fg: color-mix(
+    in srgb,
+    var(--category-유머-base) var(--fx-chip-tint-fg-mix),
+    var(--color-ink)
+  );
+  --category-기타-bg: var(--color-fill-soft);
+  --category-기타-fg: var(--color-text-2);
 
   /* 일러스트레이션 팔레트 */
   --illustration-coral: #ff6b5b;

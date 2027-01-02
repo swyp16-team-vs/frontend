@@ -56,7 +56,9 @@ export function requestFor(
 const composerSchema = z.object({
   form: z.object({
     title: z.string(),
-    category: z.enum(['FRIEND', 'LOVE', 'FAMILY', 'SCHOOL', 'WORK', 'DAILY']).nullable(),
+    category: z
+      .enum(['FRIEND', 'LOVE', 'FAMILY', 'SCHOOL', 'WORK', 'DAILY', 'HOBBY', 'HUMOR', 'ETC'])
+      .nullable(),
     judgeType: z.enum(['BINARY', 'SCALE']).nullable(),
     duration: z.enum(['HOURS_3', 'HOURS_6', 'HOURS_12', 'HOURS_24', 'DAYS_3', 'WEEK_1']),
     optionA: z.string(),

@@ -20,6 +20,7 @@ import {
   requestFor,
   restoreComposer,
 } from '../src/api/poll/create.ts';
+import { categorySchema } from '../src/api/poll/schema.ts';
 import { readSuggestion, reasonItemRequest } from '../src/api/ai/reasons.ts';
 
 const poll = {
@@ -164,4 +165,16 @@ test('초안은 이유와 등록 키까지 되살리고, 비었거나 깨진 값
 
 test('선택지 끝 글자에 맞는 조사를 붙인다', () => {
   assert.deepEqual(['바다', '산', 'MT'].map(withObject), ['바다를', '산을', 'MT을(를)']);
+});
+
+test('피드에서 읽는 모든 카테고리를 작성 초안에서도 되살린다', () => {
+  for (const category of categorySchema.options) {
+    const draft = {
+      form: { ...blankForm(), title: '제목', category },
+      slots: [],
+      generatedFor: '',
+      request: null,
+    };
+    assert.deepEqual(restoreComposer(draftText(draft)), draft, category);
+  }
 });
