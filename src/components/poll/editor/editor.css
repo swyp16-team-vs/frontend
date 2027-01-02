@@ -156,6 +156,30 @@ textarea.edit-input {
   padding-block: var(--space-3);
   resize: vertical;
 }
+/* 같은 글을 겹쳐 두고 그 높이를 따라가게 해 전문을 보인다. */
+.edit-grow {
+  display: grid;
+  min-inline-size: 0;
+}
+.edit-grow::after {
+  content: attr(data-value);
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+.edit-grow::after,
+.edit-grow > textarea.edit-input {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  min-block-size: var(--size-btn-lg);
+  padding: var(--space-3);
+  border: var(--border-strong);
+  font: var(--type-body);
+  letter-spacing: var(--type-body-ls);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  overflow: hidden;
+  resize: none;
+}
 .edit-input[aria-invalid='true'] {
   border-color: var(--color-status-danger);
 }
@@ -279,7 +303,7 @@ textarea.edit-input {
 .edit-options label[data-side='B'] {
   color: var(--color-b-text);
 }
-.edit-options > span {
+.edit-options > [aria-hidden] {
   position: absolute;
   inset-block-start: 50%;
   inline-size: var(--size-chip-lg);
@@ -307,6 +331,7 @@ textarea.edit-input {
   background: var(--color-fill-soft);
 }
 .edit-shield b,
+.edit-login b,
 .edit-ai-done b {
   display: block;
   color: var(--color-ink);
@@ -314,6 +339,7 @@ textarea.edit-input {
 .edit-shield b {
   font: var(--type-caption-bold);
 }
+.edit-login,
 .edit-ai-done {
   padding: var(--space-3);
   border-radius: var(--radius-lg);
@@ -321,11 +347,13 @@ textarea.edit-input {
   font: var(--type-caption-regular);
   letter-spacing: var(--type-caption-regular-ls);
 }
+.edit-login b,
 .edit-ai-done b {
   margin-block-end: var(--space-1);
   font: var(--type-label);
   letter-spacing: var(--type-label-ls);
 }
+.edit-login button,
 .edit-ai-done button {
   display: block;
   min-block-size: var(--size-hit);
@@ -355,10 +383,38 @@ textarea.edit-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--size-hit) var(--size-hit);
   align-items: center;
+  border: var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
 }
-.edit-reason .edit-error {
+.edit-reason:has(textarea:focus-visible) {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: 2px;
+}
+.edit-reason textarea:focus-visible {
+  outline: none;
+}
+.edit-reason:has([aria-invalid='true']) {
+  border-color: var(--color-status-danger);
+}
+.edit-reason > .edit-grow {
   grid-column: 1 / -1;
-  margin-block-start: var(--space-1);
+}
+.edit-reason > .edit-grow::after,
+.edit-reason > .edit-grow > textarea.edit-input {
+  min-block-size: 0;
+  padding-block-end: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.edit-count {
+  padding-inline-start: var(--space-3);
+  color: var(--color-text-3);
+  font: var(--type-caption-regular);
+  letter-spacing: var(--type-caption-regular-ls);
+}
+.edit-count[data-over='true'] {
+  color: var(--color-status-danger);
 }
 .edit-reason button {
   display: grid;

@@ -9,8 +9,12 @@ import { textCheckRequest } from '@/api/moderation/text-check';
 import {
   blankReasons,
   editErrors,
+  REASON_MAX,
   rejectedFields,
   stillRejected,
+  textSize,
+  titleAfterAi,
+  titleForAi,
   type EditForm,
   type ReasonSlot,
   type Rejected,
@@ -30,24 +34,30 @@ function fieldError(code: string) {
     return '내용을 이해하기 어려워요. 조금 더 자세히 적어 주세요';
   return '이 내용은 저장할 수 없어요. 다시 확인해 주세요';
 }
-const contentKey = (form: EditForm) =>
-  JSON.stringify([form.title, form.judgeType, form.optionA, form.optionB, form.body]);
 
 // 짧은 시간에 많이 눌러 막힌 것(같은 429)은 잠시 뒤 다시 만들 수 있다.
 const overLimit = (error: unknown) =>
   error instanceof ApiError && error.code === 'AI_DAILY_LIMIT_EXCEEDED';
 
 export type AiState = 'ready' | 'limit' | 'failed';
-export type EditorStart = { form: EditForm; slots: ReasonSlot[]; generatedFor: string };
+export type EditorStart = {
+  form: EditForm;
+  slots: ReasonSlot[];
+  generatedFor: string;
+  aiTitle?: string;
+};
 
 // 사연 올리기와 고치기가 함께 쓰는 1·2단계 상태와 AI 이유 만들기.
 export function useStoryEditor({
   start,
+  titleByAi = false,
   needsReasons,
   beforeGenerate,
   explain,
 }: {
   start: () => EditorStart;
+  // 새 사연은 제목도 AI가 만들어 2단계에서 확인한다. 고치기는 이미 있는 제목을 1단계에서 고친다.
+  titleByAi?: boolean;
   // 이 내용으로 이유를 새로 만들어야 하는지. 고치기에서 기한만 바꾸면 false다.
   needsReasons: (form: EditForm) => boolean;
   // AI 횟수를 쓰기 전에 확인할 것. false면 멈춘다.
@@ -57,10 +67,11 @@ export function useStoryEditor({
   const [initial] = useState(start);
   const [form, setForm] = useState(initial.form);
   const [step, setStep] = useState<'form' | 'loading' | 'reasons'>('form');
-  const [tried, setTried] = useState(false);
+  const [tried, setTried] = useState<'form' | 'reasons' | null>(null);
   const [slots, setSlots] = useState(initial.slots);
   // 이유를 만들 때 쓴 내용. 그대로면 「이전」에 다녀와도 고친 이유를 지키고 AI를 다시 부르지 않는다.
   const [generatedFor, setGeneratedFor] = useState(initial.generatedFor);
+  const [aiTitle, setAiTitle] = useState(initial.aiTitle ?? '');
   const [ai, setAi] = useState<AiState>('ready');
   const [busy, setBusy] = useState<number | null>(null);
   const [checking, setChecking] = useState(false);
@@ -85,17 +96,28 @@ export function useStoryEditor({
     headingRef.current?.focus({ preventScroll: true });
   }, [step]);
 
+  const contentKey = (form: EditForm) =>
+    JSON.stringify([
+      titleByAi ? null : form.title,
+      form.judgeType,
+      form.optionA,
+      form.optionB,
+      form.body,
+    ]);
   const contentChanged = needsReasons(form);
   const denied = stillRejected(rejected.fields, form, slots);
-  const formErrors = (checked: boolean): FormErrors => {
+  const formErrors = (checked: typeof tried): FormErrors => {
     const own = checked ? editErrors(form) : {};
     const message = (field: (typeof denied)[number]) =>
       denied.includes(field) ? rejected.message : undefined;
     const sideA = message('optionA');
     const sideB = message('optionB');
+    // 새 사연의 제목은 2단계에만 있다. 등록을 누르기 전에는 비어 있어도 오류로 보이지 않는다.
+    const titleError = (error?: string) =>
+      titleByAi && step !== 'reasons' ? undefined : (error ?? message('title'));
     return {
       ...own,
-      title: own.title ?? message('title'),
+      title: titleError(checked === 'reasons' || !titleByAi ? own.title : undefined),
       body: own.body ?? message('body'),
       options: own.options ?? sideA ?? sideB,
       side: own.options || (sideA && sideB) ? undefined : sideA ? 'A' : 'B',
@@ -103,6 +125,12 @@ export function useStoryEditor({
     };
   };
   const errors = formErrors(tried);
+  const reasonError = (index: number) =>
+    textSize(slots[index].body) > REASON_MAX
+      ? `이유는 ${REASON_MAX}자까지 적을 수 있어요`
+      : denied.includes(index)
+        ? rejected.message
+        : undefined;
 
   function focusInvalid() {
     requestAnimationFrame(() =>
@@ -120,10 +148,11 @@ export function useStoryEditor({
     const fields = rejectedFields(names, form, slots);
     if (!fields.length) return false;
     setRejected({ fields, message: passed ? DURATION_PASSED : fieldError(error.code) });
-    // 정도형의 답과 이유는 2단계에서 고치고 나머지는 1단계에서 고친다.
+    // 이유, 새 사연의 제목, 정도형의 답은 2단계에서 고치고 나머지는 1단계에서 고친다.
     const here = fields.every(
       ({ field }) =>
         typeof field === 'number' ||
+        (titleByAi && field === 'title') ||
         (form.judgeType === 'SCALE' && (field === 'optionA' || field === 'optionB')),
     );
     setStep(contentChanged && here && step !== 'form' ? 'reasons' : 'form');
@@ -147,7 +176,8 @@ export function useStoryEditor({
   };
   const aiRequest = () =>
     requestSchema.parse({
-      title: form.title,
+      title: titleByAi ? titleForAi(form.title, aiTitle) : form.title,
+      category: form.category ?? undefined,
       optionA: form.optionA,
       optionB: form.optionB,
       judgeType: form.judgeType,
@@ -162,7 +192,9 @@ export function useStoryEditor({
     const { own, timed } = signal(CHECK_TIMEOUT_MS);
     setChecking(true);
     try {
-      const fields = await findProfanity(textCheckRequest(form), timed);
+      // 1단계에서는 아직 보이지 않는 제목을 검사하지 않는다.
+      const shown = titleByAi && step === 'form' ? { ...form, title: '' } : form;
+      const fields = await findProfanity(textCheckRequest(shown), timed);
       if (own.aborted) return false;
       if (!fields.length) return true;
       return !reject(
@@ -187,8 +219,12 @@ export function useStoryEditor({
     try {
       if (beforeGenerate && !(await beforeGenerate(own))) return;
       if (own.aborted) return;
-      const { reasons } = await suggestReasons(aiRequest(), timed);
+      const { reasons, title } = await suggestReasons(aiRequest(), timed);
       if (own.aborted) return;
+      if (titleByAi && title) {
+        setForm((current) => ({ ...current, title: titleAfterAi(current.title, aiTitle, title) }));
+        setAiTitle(title);
+      }
       setSlots(
         (['A', 'B'] as const).flatMap((side) =>
           reasons[side].map((body) => ({ side, body, ai: body })),
@@ -225,10 +261,14 @@ export function useStoryEditor({
   }
 
   function valid() {
-    setTried(true);
+    const checked = step === 'reasons' ? 'reasons' : 'form';
+    setTried(checked);
     setProblem('');
-    const found = { ...formErrors(true), side: undefined };
-    const reasonDenied = step === 'reasons' && denied.some((field) => typeof field === 'number');
+    const found = { ...formErrors(checked), side: undefined };
+    // 다시 만들면 바뀔 제목과 이유는 막지 않는다.
+    if (titleByAi && stale) found.title = undefined;
+    const reasonDenied =
+      step === 'reasons' && !stale && slots.some((_, index) => reasonError(index));
     if (!Object.values(found).some(Boolean) && !reasonDenied) return true;
     focusInvalid();
     return false;
@@ -244,6 +284,11 @@ export function useStoryEditor({
 
   async function regenerate(index: number) {
     if (busy !== null) return;
+    // 서버는 이유 하나를 다시 만들 때 제목을 꼭 받는다.
+    if (editErrors(form).title) {
+      showToast('제목을 먼저 확인해 주세요');
+      return;
+    }
     const { own, timed } = signal();
     setBusy(index);
     try {
@@ -251,7 +296,7 @@ export function useStoryEditor({
         .filter((slot, i) => i !== index && slot.body.trim())
         .map(({ side, body }) => ({ side, body: body.trim() }));
       const body = await suggestReason(
-        reasonItemRequest(aiRequest(), slots[index].side, kept),
+        reasonItemRequest({ ...aiRequest(), title: form.title.trim() }, slots[index].side, kept),
         timed,
       );
       if (own.aborted) return;
@@ -277,6 +322,8 @@ export function useStoryEditor({
     changeReason: (index: number, body: string) =>
       setSlots((list) => list.map((slot, i) => (i === index ? { ...slot, body } : slot))),
     generatedFor,
+    aiTitle,
+    titleByAi,
     ai,
     busy,
     checking,
@@ -284,7 +331,7 @@ export function useStoryEditor({
     problem,
     setProblem,
     errors,
-    reasonError: (index: number) => (denied.includes(index) ? rejected.message : undefined),
+    reasonError,
     valid,
     reject,
     passesTextCheck,
