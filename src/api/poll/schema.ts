@@ -7,9 +7,12 @@ export const categories = {
   SCHOOL: '학교',
   WORK: '직장',
   DAILY: '일상',
+  HOBBY: '취미',
+  HUMOR: '유머',
+  ETC: '기타',
 } as const;
 
-export const categorySchema = z.enum(['FRIEND', 'LOVE', 'FAMILY', 'SCHOOL', 'WORK', 'DAILY']);
+export const categorySchema = z.enum(Object.keys(categories) as (keyof typeof categories)[]);
 export type PollCategory = z.infer<typeof categorySchema>;
 
 const commonPollSchema = z.object({
