@@ -1,5 +1,6 @@
 import { http, HttpResponse, passthrough } from 'msw';
 import { mockGuest, mockPoints } from '../session';
+import type { PollCategory } from '@/api/poll/schema';
 import { voteRequestSchema, type VoteRequest } from '@/api/vote/schema';
 
 // 판결 API(투표 제출·결과·기타 의견·패스)와 사연 신고를 BE 구현과 같은 형태로 돌려주는 예시 응답이다.
@@ -11,7 +12,7 @@ const hour = 3_600_000;
 export const OTHER_REASON = '기타: 자유로운 의견';
 type Seed = {
   title: string;
-  category: 'FRIEND' | 'LOVE' | 'FAMILY' | 'SCHOOL' | 'WORK' | 'DAILY';
+  category: PollCategory;
   categoryLabel: string;
   judgeType: 'BINARY' | 'SCALE';
   optionA: string;
@@ -120,6 +121,9 @@ const samples = [
   ['SCHOOL', '학교', '도서관 자리, 가방만 두고 가도 괜찮을까?'],
   ['WORK', '직장', '점심은 꼭 팀이랑 같이 먹어야 할까?'],
   ['DAILY', '일상', '엘리베이터에서 이웃에게 먼저 인사해야 할까?'],
+  ['HOBBY', '취미', '같이 보기로 한 드라마, 먼저 봐도 될까?'],
+  ['HUMOR', '유머', '평생 여름과 평생 겨울, 하나만 고른다면?'],
+  ['ETC', '기타', '마지막 남은 한 조각, 물어보고 먹어야 할까?'],
 ] as const;
 for (let i = 1; i <= 36; i++) {
   const [category, categoryLabel, title] = samples[i % samples.length];

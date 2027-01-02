@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { KakaoSignupRequestSchema } from '../src/api/auth/schema.ts';
 import {
@@ -7,6 +8,7 @@ import {
   ChangeProfileImageRequestSchema,
 } from '../src/api/member/schema.ts';
 import {
+  categories,
   pollListSchema,
   pollDetailSchema,
   pollPreviewSchema,
@@ -34,6 +36,18 @@ test('빈 피드와 첫 페이지의 카테고리 집계를 읽는다', () => {
 });
 
 const card = { ...story, voteCount: 12, viewerState: 'VOTABLE', result: null };
+
+test('판결·결과 화면에서 쓰는 카테고리 아이콘 파일이 모두 있다', () => {
+  for (const name of Object.values(categories))
+    assert.ok(existsSync(new URL(`../public/court/cat-${name}.svg`, import.meta.url)), name);
+});
+
+test('서버가 주는 모든 카테고리의 사연을 읽는다', () => {
+  const data = ['FRIEND', 'LOVE', 'FAMILY', 'SCHOOL', 'WORK', 'DAILY', 'HOBBY', 'HUMOR', 'ETC'].map(
+    (category) => ({ ...card, judgeType: 'BINARY', category }),
+  );
+  assert.deepEqual(pollListSchema.parse({ data, meta }).data, data);
+});
 
 test('두 판결 유형과 다음 페이지 커서를 읽는다', () => {
   const page = {
